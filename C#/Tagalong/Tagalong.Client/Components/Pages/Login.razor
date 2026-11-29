@@ -5,6 +5,7 @@
 @inject IAuthService AuthService
 @inject CustomAuthStateProvider AuthStateProvider
 @inject TokenStore TokenStore
+@inject NavigationManager Nav
 
 <div class="login-container">
 
@@ -78,11 +79,7 @@
             {
                 <p class="login-error" role="alert">@error</p>
             }
-
-            @if (message is not null)
-            {
-                <p role="status">@message</p>
-            }
+            
 
             <button type="submit"
                     class="btn btn--primary btn--block"
@@ -109,7 +106,7 @@
     
     private bool loading = false;
     private string? error;
-    private string? message;
+  
 
     private async Task LoginAsync()
     {
@@ -118,7 +115,6 @@
         
         loading = true;
         error = null;
-        message = null;
 
         try
         {
@@ -140,7 +136,7 @@
             
             model.Password = string.Empty;
 
-            message = "Login successful.";
+            Nav.NavigateTo("/trips");
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
