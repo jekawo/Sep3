@@ -79,4 +79,11 @@
     .login-section {
         padding: var(--space-32);
     }
+
+    .login-error {
+        color: var(--color-danger, #B5185F);
+        font-size: var(--text-small);
+    }
+    
+    
 }

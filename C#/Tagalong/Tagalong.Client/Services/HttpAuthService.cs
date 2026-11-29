@@ -1,8 +1,36 @@
+using System.Net.Http.Json;
+using Tagalong.Client.Models;
 using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Services;
 
 public class HttpAuthService : IAuthService
 {
-    // TODO
+    private readonly HttpClient client;
+
+    public HttpAuthService(HttpClient client)
+    {
+        this.client = client;
+    }
+
+    public async Task<LoginResponse> LoginAsync(
+        string username, string password)
+    {
+        var request = new
+        {
+            Username = username,
+            Password = password
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync("/api/users/login", request);
+
+        response.EnsureSuccessStatusCode();
+
+        LoginResponse? login =
+            await response.Content.ReadFromJsonAsync<LoginResponse>();
+
+        return login ?? throw new Exception("Could not log in");
+    }
 }
+
