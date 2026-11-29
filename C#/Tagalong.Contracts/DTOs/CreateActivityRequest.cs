@@ -11,7 +11,7 @@ public class CreateActivityRequest
     public TimeOnly?  EndTime{ get; set; }
     public string? Location { get; set; }
     
-    [Range(0, double.MaxValue)] 
+    [Range(0, double.MaxValue,ErrorMessage = "Price cannot be negative.")] 
     public decimal? PricePerPerson { get; set; }
     public string? Category { get; set; }
 }

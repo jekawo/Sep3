@@ -1,3 +1,110 @@
 @page "/trips/new"
+@using Tagalong.Contracts.DTOs
+@using Tagalong.Client.Services.Interfaces
+@inject NavigationManager Navigation
 
-<h1>CreateTrip</h1>
+@inject ITripService TripService
+
+<div class="page page--form">
+
+    <h1>New trip</h1>
+    <p>Start planning – you can invite people and add activities afterwards</p>
+
+    <EditForm Model="@request"
+              OnValidSubmit="CreateTripAsync"
+              class="stack">
+        <DataAnnotationsValidator/>
+
+        <FormField Label="Trip name"
+                   Id="tripName"
+                   Required="true"
+                   For="@(() => request.Name)">
+
+            <InputText id="tripName"
+                       @bind-Value="request.Name"
+                       placeholder="e.g. Weekend in Copenhagen"/>
+        </FormField>
+
+        <FormField Label="Destination"
+                   Id="destination"
+                   For="@(() => request.Destination)"
+                   Hint="Everyone in the trip can see the destination">
+
+
+            <InputText id="destination"
+                       @bind-Value="request.Destination"
+                       placeholder="City or country"/>
+        </FormField>
+
+        <div class="form-row">
+            <FormField Label="Start date"
+                       Id="start-date"
+                       For="() => request.StartDate">
+
+                <InputDate id="start-date"
+                           @bind-Value="request.StartDate"/>
+            </FormField>
+
+            <FormField Label="End date"
+                       Id="end-date"
+                       For="() => request.EndDate">
+
+                <InputDate id="end-date"
+                           @bind-Value="request.EndDate"/>
+            </FormField>
+        </div>
+
+        <FormField Label="Group budget in DKK"
+                   Id="budget"
+                   For="() => request.Budget">
+
+            <InputNumber id="budget"
+                         @bind-Value="request.Budget"
+                         placeholder="5.000"/>
+        </FormField>
+
+        <p>* Required</p>
+
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">
+                @error
+            </div>
+        }
+
+        <button type="submit"
+                class="btn btn--primary"
+                disabled="@creating">
+
+            @(creating ? "Creating..." : "Create trip")
+
+        </button>
+    </EditForm>
+</div>
+
+@code{
+    private TripRequest request = new();
+    private bool creating = false;
+    private string? error;
+
+    private async Task CreateTripAsync()
+    {
+        creating = true;
+        error = null;
+        try
+        {
+            await TripService.CreateTripAsync(request);
+            Navigation.NavigateTo("/trips");
+
+        }
+        catch (Exception)
+        {
+            error = "We couldn't create your trip. Try again.";
+        }
+        finally
+        {
+            creating = false;
+        }
+    }
+
+}

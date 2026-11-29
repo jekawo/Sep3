@@ -1,7 +1,139 @@
 @page "/trips/{TripId:int}/edit"
+@using Tagalong.Contracts.DTOs
+@using Tagalong.Client.Services.Interfaces
+@inject ITripService TripService
+@inject NavigationManager Navigation
 
-<h1>EditTrip</h1>
+<div class="page page--form">
+    <h1>Edit trip</h1>
+    <p>Changes are visible to everyone in the trip.</p>
+
+    @if (loading)
+    {
+        <p>Loading trip...</p>
+    }
+    else if (!tripFound)
+    {
+        <div class="card card--flat card--warning">
+            @error
+        </div>
+    }
+    else
+    {
+        <EditForm Model="@request" OnValidSubmit="UpdateTripAsync"
+                  class="stack">
+            <DataAnnotationsValidator/>
+
+            <FormField Label="Trip name" Id="tripName"
+                       Required="true" For="() => request.Name">
+                <InputText id="tripName" @bind-Value="request.Name"/>
+            </FormField>
+
+            <FormField Label="Destination" Id="destination"
+                       For="() => request.Destination"
+                       Hint="Everyone in the trip can see the destination.">
+                <InputText id="destination" @bind-Value="request.Destination"/>
+            </FormField>
+
+            <div class="form-row">
+                <FormField Label="Start date" Id="start-date"
+                           For="() => request.StartDate">
+                    <InputDate id="start-date" @bind-Value="request.StartDate"/>
+                </FormField>
+
+                <FormField Label="End date" Id="end-date"
+                           For="() => request.EndDate">
+                    <InputDate id="end-date" @bind-Value="request.EndDate"/>
+                </FormField>
+            </div>
+
+            <FormField Label="Group budget in kr" Id="budget"
+                       For="() => request.Budget">
+                <InputNumber id="budget" @bind-Value="request.Budget"/>
+            </FormField>
+
+            <p>* Required</p>
+
+            @if (error is not null)
+            {
+                <div class="card card--flat card--warning">
+                    @error
+                </div>
+            }
+
+            <button type="submit"
+                    class="btn btn--primary"
+                    disabled="@saving">
+                @(saving ? "Saving..." : "Save changes")
+            </button>
+        </EditForm>
+    }
+</div>
 
 @code {
     [Parameter] public int TripId { get; set; }
+
+    private TripRequest request = new();
+
+    private bool loading = true;
+    private bool tripFound;
+    private bool saving;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            List<TripDto> trips = await TripService.GetMyTripsAsync();
+
+            TripDto? trip = trips.FirstOrDefault(t => t.Id == TripId);
+
+            if (trip is null)
+            {
+                error = "Trip not found.";
+                return;
+            }
+
+            request = new TripRequest
+            {
+                Name = trip.Name,
+                Destination = trip.Destination,
+                StartDate = trip.StartDate,
+                EndDate = trip.EndDate,
+                Budget = trip.Budget
+            };
+
+            tripFound = true;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            error = "We couldn't load your trip. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task UpdateTripAsync()
+    {
+        saving = true;
+        error = null;
+
+        try
+        {
+            await TripService.UpdateTripAsync(TripId, request);
+            Navigation.NavigateTo("/trips");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            error = "We couldn't update your trip. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
 }

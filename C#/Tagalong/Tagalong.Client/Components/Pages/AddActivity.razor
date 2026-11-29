@@ -2,6 +2,7 @@
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.DTOs
 @inject IActivityService ActivityService
+@inject NavigationManager Navigation
 
 <div class="page page--form">
     @* TODO: Add TripSwitcher when implemented *@
@@ -14,8 +15,7 @@
 
         <DataAnnotationsValidator/>
 
-        <FormField TValue="string"
-                   Label="Activity name"
+        <FormField Label="Activity name"
                    Id="activityName"
                    Required="true"
                    For="@(() => request.Name)">
@@ -25,8 +25,7 @@
                        placeholder="e.g. Eiffel Tower"/>
         </FormField>
 
-        <FormField TValue="string"
-                   Label="Description"
+        <FormField Label="Description"
                    Id="description"
                    For="@(() => request.Description)">
 
@@ -35,9 +34,8 @@
                            placeholder="Why this place?"/>
         </FormField>
 
-        <div class="date-time-row">
-            <FormField TValue="DateOnly?"
-                       Label="Date"
+        <div class="form-row">
+            <FormField Label="Date"
                        Id="date"
                        For="@(() => request.Date)">
 
@@ -47,7 +45,7 @@
 
             <div class="field time-field">
                 <label class="field__label" for="startTime">
-                    Time <span class="optional">(optional)</span>
+                    Time <span class="field__optional">(optional)</span>
                 </label>
 
                 <div class="time-inputs">
@@ -65,8 +63,7 @@
             </div>
         </div>
 
-        <FormField TValue="string"
-                   Label="Location"
+        <FormField Label="Location"
                    Id="location"
                    For="@(() => request.Location)">
 
@@ -75,8 +72,7 @@
                        placeholder="Address or place"/>
         </FormField>
 
-        <FormField TValue="decimal?"
-                   Label="Price per person in kr"
+        <FormField Label="Price per person in kr"
                    Id="price"
                    For="@(() => request.PricePerPerson)">
 
@@ -86,8 +82,7 @@
                          min="0"/>
         </FormField>
 
-        <FormField TValue="string"
-                   Label="Category"
+        <FormField Label="Category"
                    For="@(() => request.Category)">
 
             <div class="category-options">
@@ -107,11 +102,15 @@
 
         <p class="text-caption text-muted">* Required</p>
         
-        <button type="submit" class="btn btn--primary btn--block">
-            Suggest activity
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">@error</div>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block"
+                disabled="@creating">
+            @(creating ? "Creating..." : "Suggest activity")
         </button>
-        
-        <p>@message</p>
     </EditForm>
 
 </div>
@@ -136,20 +135,28 @@
             ? null
             : category;
     }
-
-    private string message = "";
+    
+    private bool creating = false;
+    private string? error;
 
     private async Task CreateActivityAsync()
     {
+        creating = true;
+        error = null;
+
         try
         {
             await ActivityService.CreateActivityAsync(TripId, request);
+            Navigation.NavigateTo($"/trips/{TripId}/activities");
 
-            message = "Activity created";
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            message = e.Message;
+            error = "We couldn't create your activity. Try again.";
+        }
+        finally
+        {
+            creating = false;
         }
     }
 
