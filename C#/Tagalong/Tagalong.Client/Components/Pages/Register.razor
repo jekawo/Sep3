@@ -1,5 +1,11 @@
+
 @page "/register"
 @layout AuthLayout
+
+@using Tagalong.Client.Services.Interfaces
+
+@inject IAuthService AuthService
+@inject NavigationManager Nav
 
 <div class="register-container">
 
@@ -32,56 +38,88 @@
         <h2>Create account</h2>
 
         <p class="register-description">
-            Your trips are private – only you and your travel group can see them.
+            Your trips are private – only you and
+            your travel group can see them.
         </p>
 
-        <form class="register-form stack">
+        <EditForm Model="@model"
+                  OnValidSubmit="RegisterAsync"
+                  class="register-form stack">
+
+            <DataAnnotationsValidator />
 
             <FormField TValue="string"
-                       Label="Name"
-                       Id="name"
-                       ShowOptional="false">
-                <input type="text"
-                       id="name"
-                       placeholder="Your name"
-                       autocomplete="name" />
+                       Label="Username"
+                       Id="username"
+                       ShowOptional="false"
+                       For="@(() => model.Username)">
+
+                <InputText id="username"
+                           @bind-Value="model.Username"
+                           placeholder="Your username"
+                           autocomplete="username" />
+
             </FormField>
 
             <FormField TValue="string"
                        Label="Email"
                        Id="email"
-                       ShowOptional="false">
-                <input type="email"
-                       id="email"
-                       placeholder="you@example.com"
-                       autocomplete="email" />
+                       ShowOptional="false"
+                       For="@(() => model.Email)">
+
+                <InputText type="email"
+                           id="email"
+                           @bind-Value="model.Email"
+                           placeholder="you@example.com"
+                           autocomplete="email" />
+
             </FormField>
 
             <FormField TValue="string"
                        Label="Password"
                        Id="password"
-                       ShowOptional="false">
-                <input type="password"
-                       id="password"
-                       placeholder="At least 8 characters"
-                       autocomplete="new-password" />
+                       ShowOptional="false"
+                       Hint="Use uppercase, lowercase, a number and a symbol."
+                       For="@(() => model.Password)">
+
+                <InputText type="password"
+                           id="password"
+                           @bind-Value="model.Password"
+                           placeholder="At least 6 characters"
+                           autocomplete="new-password" />
+
             </FormField>
 
             <FormField TValue="string"
                        Label="Repeat password"
                        Id="repeat-password"
-                       ShowOptional="false">
-                <input type="password"
-                       id="repeat-password"
-                       placeholder="••••••••"
-                       autocomplete="new-password" />
+                       ShowOptional="false"
+                       For="@(() => model.RepeatPassword)">
+
+                <InputText type="password"
+                           id="repeat-password"
+                           @bind-Value="model.RepeatPassword"
+                           placeholder="••••••••"
+                           autocomplete="new-password" />
+
             </FormField>
 
-            <button type="button" class="btn btn--primary btn--block">
-                Create account
+            @if (error is not null)
+            {
+                <p class="register-error" role="alert">
+                    @error
+                </p>
+            }
+
+            <button type="submit"
+                    class="btn btn--primary btn--block"
+                    disabled="@loading">
+
+                @(loading ? "Creating account..." : "Create account")
+
             </button>
 
-        </form>
+        </EditForm>
 
         <a href="/login" class="register-link">
             Already have an account? Log in
@@ -90,3 +128,53 @@
     </div>
 
 </div>
+
+@code {
+    private RegisterFormModel model = new();
+
+    private bool loading = false;
+    private string? error;
+
+    private async Task RegisterAsync()
+    {
+        if (loading)
+            return;
+
+        loading = true;
+        error = null;
+
+        try
+        {
+            await AuthService.RegisterAsync(
+                model.Username,
+                model.Email,
+                model.Password);
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            error = "This username is already taken.";
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "Please check your registration details.";
+        }
+        catch (Exception)
+        {
+            error = "Unable to create account. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        if (error is null)
+        {
+            model.Password = string.Empty;
+            model.RepeatPassword = string.Empty;
+
+            Nav.NavigateTo("/login");
+        }
+    }
+}

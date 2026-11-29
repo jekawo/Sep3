@@ -1,6 +1,12 @@
 @page "/login"
 @layout AuthLayout
 
+@using Tagalong.Client.Services.Interfaces
+@inject IAuthService AuthService
+@inject CustomAuthStateProvider AuthStateProvider
+@inject TokenStore TokenStore
+@inject NavigationManager Nav
+
 <div class="login-container">
 
     <div class="travel-section">
@@ -36,37 +42,55 @@
 
         <p>Plan trips together – vote, split &amp; go.</p>
 
-        <form class="login-form stack">
+        <EditForm Model="@model"
+                  OnValidSubmit="LoginAsync"
+                  class="login-form stack">
+
+        <DataAnnotationsValidator />
 
             <FormField TValue="string"
-                       Label="Email"
-                       Id="email"
-                       ShowOptional="false">
+                       Label="Username"
+                       Id="username"
+                       ShowOptional="false"
+                       For="@(() => model.Username)">
 
-                <input type="email"
-                       id="email"
-                       placeholder="you@example.com"
-                       autocomplete="email" />
-
+                <InputText id="username"
+                           @bind-Value="model.Username"
+                           placeholder="Your username"
+                           autocomplete="username" />
             </FormField>
 
             <FormField TValue="string"
                        Label="Password"
                        Id="password"
-                       ShowOptional="false">
-
-                <input type="password"
+                       ShowOptional="false"
+                       For="@(() => model.Password)">
+                
+                <InputText type="password"
                        id="password"
+                       @bind-Value="model.Password"
                        placeholder="••••••••"
-                       autocomplete="current-password" />
+                       autocomplete="current-password"/>
 
             </FormField>
 
-            <button type="button" class="btn btn--primary btn--block">
-                Log in
+           
+            @if (error is not null)
+            {
+                <p class="login-error" role="alert">@error</p>
+            }
+            
+
+            <button type="submit"
+                    class="btn btn--primary btn--block"
+                    disabled="@loading">
+
+                @(loading ? "Logging in..." : "Log in")
+
             </button>
 
-        </form>
+
+        </EditForm>
 
         <a href="/register" class="btn btn--ghost btn--block">
             Create account
@@ -78,5 +102,59 @@
 
 
 @code {
+    private LoginFormModel model = new();
     
+    private bool loading = false;
+    private string? error;
+  
+
+    private async Task LoginAsync()
+    {
+        if (loading)
+            return;
+        
+        loading = true;
+        error = null;
+
+        try
+        {
+            LoginResponse login = await AuthService.LoginAsync(
+                model.Username,
+                model.Password);
+
+            if (login.Expiry <= DateTime.UtcNow)
+            {
+                error = "The login token has expired.";
+                return;
+            }
+
+            var claims = JwtHelper.GetClaims(login.Token);
+            
+            TokenStore.SetTokens(login);
+
+            AuthStateProvider.SetAuthenticatedUser(claims);
+            
+            model.Password = string.Empty;
+
+            Nav.NavigateTo("/trips");
+        }
+        catch (HttpRequestException e)
+            when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            error = "Incorrect username or password.";
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "Please check your login details.";
+        }
+        catch (Exception)
+        {
+            error = "Unable to log in. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
 }

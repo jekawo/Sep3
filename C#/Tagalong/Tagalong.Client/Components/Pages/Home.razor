@@ -4,39 +4,41 @@
 
 <PageTitle>Home</PageTitle>
 
-<h1>Tagalong</h1>
+<div class="page stack--lg">
+    <h1>Tagalong</h1>
 
-<p role="status">Hub status: @(hubConnection?.State.ToString() ?? "Not connected")</p>
+    <p role="status" class="text-small text-muted">Hub status: @(hubConnection?.State.ToString() ?? "Not connected")</p>
 
-<div class="mb-3">
-    <input class="form-control mb-2" @bind="name" placeholder="Your name" />
-    <button class="btn btn-primary" @onclick="SayHello" disabled="@(!IsConnected)">Say hello</button>
+    <div class="stack">
+        <input class="input" @bind="name" placeholder="Your name" />
+        <button class="btn btn--primary" @onclick="SayHello" disabled="@(!IsConnected)">Say hello</button>
+    </div>
+
+    <div class="stack">
+        <input class="input" @bind="activity" placeholder="Your Activity" />
+        <button class="btn btn--primary" @onclick="SendActivity">Send Activity</button>
+    </div>
+
+    @if (reply is not null)
+    {
+        <p>@reply</p>
+    }
+
+    @if (greetings.Count > 0)
+    {
+        <section class="stack">
+            <h2>Greetings from others</h2>
+            <ul>
+                @foreach (var greeting in greetings)
+                {
+                    <li>@greeting</li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (error is not null)
+    {
+        <p class="text-danger">@error</p>
+    }
 </div>
-
-@*
-<div class="mb-3">
-    <input class="form-control mb-2" @bind="activity" placeholder="Your Activity" />
-    <button class="btn btn-primary" @onclick="SendActivity">Send Activity</button>
-</div>
-*@
-
-@if (reply is not null)
-{
-    <p>@reply</p>
-}
-
-@if (greetings.Count > 0)
-{
-    <h5>Greetings from others</h5>
-    <ul>
-        @foreach (var greeting in greetings)
-        {
-            <li>@greeting</li>
-        }
-    </ul>
-}
-
-@if (error is not null)
-{
-    <p class="text-danger">@error</p>
-}

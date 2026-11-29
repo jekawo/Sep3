@@ -24,12 +24,11 @@
 
     private bool TripsActive => Section == NavSection.Trips;
 
-    // Never active without a trip – there is no activities page to be on.
-    private bool ActivitiesActive => State.SelectedTripId is not null && Section == NavSection.Activities;
+    private bool ActivitiesActive => Section == NavSection.Activities;
 
-    // Falls back to My trips until a trip is known.
+    // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
-        State.SelectedTripId is int id ? $"trips/{id}/activities" : "trips";
+        State.SelectedTripId is int id ? $"trips/{id}/activities" : "activities";
 
     protected override void OnInitialized()
     {

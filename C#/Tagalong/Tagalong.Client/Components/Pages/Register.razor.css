@@ -137,4 +137,9 @@
     .register-link {
         margin-top: var(--space-12);
     }
+
+    .register-error {
+        color: var(--color-danger, #B5185F);
+        font-size: var(--text-small);
+    }
 }

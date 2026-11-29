@@ -1,7 +1,188 @@
 @page "/trips/{TripId:int}/activities"
+@page "/activities"
+@using Tagalong.Client.Services.Interfaces
+@inject IActivityService ActivityService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
 
-<h1>Activities</h1>
+<PageTitle>Activities – TagAlong</PageTitle>
+
+<div class="page stack--lg">
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip" />
+    }
+
+    <div class="page-header">
+        <h1>Activities</h1>
+        @if (TripId is not null)
+        {
+            <a class="btn btn--primary" href="@($"trips/{TripId}/activities/new")">+ Add activity</a>
+        }
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty-state">Loading activities…</p>
+    }
+    else if (noTrips)
+    {
+        <div class="card card--flat empty-state">
+            <p>You don't have any trips yet. Create a trip first – then you can add activities to it.</p>
+            <a class="btn btn--primary" href="trips/new">Plan your first trip</a>
+        </div>
+    }
+    else if (notFound)
+    {
+        <div class="card card--flat empty-state">
+            <p>We couldn't find this trip.</p>
+            <a class="btn btn--secondary" href="">Back to My trips</a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else if (activities.Count == 0)
+    {
+        <div class="card card--flat empty-state">
+            <p>No activities yet. Suggest the first one – the group can vote on it.</p>
+            <a class="btn btn--primary" href="@($"trips/{TripId}/activities/new")">+ Add activity</a>
+        </div>
+    }
+    else
+    {
+        <div class="card-grid">
+            @foreach (var activity in activities)
+            {
+                <ActivityCard @key="activity.Id"
+                              Activity="activity"
+                              CurrentUserId="Me.Id"
+                              HasOverlap="overlapping.Contains(activity.Id)"
+                              IsVoting="votingId == activity.Id"
+                              OnToggleVote="() => ToggleVoteAsync(activity)" />
+            }
+        </div>
+    }
+</div>
 
 @code {
-    [Parameter] public int TripId { get; set; }
+    // null when the page is opened as "/activities" – then we redirect to the selected trip
+    [Parameter] public int? TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private List<ActivityDto> activities = new();
+    private HashSet<int> overlapping = new();
+
+    private bool loading = true;
+    private bool notFound;
+    private bool noTrips;
+    private string? error;
+    private int? votingId;          // the activity whose vote is being saved
+
+    // Runs on first load AND when the route changes to another trip (TripSwitcher)
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        notFound = false;
+        noTrips = false;
+        error = null;
+        int? redirectToTripId = null;
+        try
+        {
+            if (TripId is not int tripId)
+            {
+                // "/activities": find the selected (or soonest) trip and go to its activities
+                trips = await TripService.GetMyTripsAsync();
+                State.UpdateTrips(trips);
+
+                if (State.SelectedTripId is int selectedId)
+                    redirectToTripId = selectedId;
+                else
+                    noTrips = true;
+                return;
+            }
+
+            var tripsTask = TripService.GetMyTripsAsync();
+            var activitiesTask = ActivityService.GetActivitiesAsync(tripId);
+            await Task.WhenAll(tripsTask, activitiesTask);
+
+            trips = tripsTask.Result;
+            State.UpdateTrips(trips);
+
+            if (!trips.Any(t => t.Id == tripId))
+            {
+                notFound = true;
+                return;
+            }
+
+            // Make the trip we're looking at the selected one (so the Activities tab comes back here)
+            if (State.SelectedTripId != tripId)
+                State.Select(tripId);
+
+            // Most votes first; ties by date and time; no date last
+            activities = activitiesTask.Result
+                .OrderByDescending(a => a.VoteCount)
+                .ThenBy(a => a.Date is null)
+                .ThenBy(a => a.Date)
+                .ThenBy(a => a.StartTime)
+                .ToList();
+
+            overlapping = ActivityFormatting.FindOverlapping(activities);
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load the activities. Check your connection and try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        // Outside the try: during prerendering NavigateTo works by throwing, and catch (Exception) would swallow it
+        if (redirectToTripId is int id)
+            Nav.NavigateTo($"trips/{id}/activities", replace: true);
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/activities");
+    }
+
+    private async Task ToggleVoteAsync(ActivityDto activity)
+    {
+        if (votingId is not null) return;   // one vote at a time
+        votingId = activity.Id;
+        try
+        {
+            var hasVoted = (activity.Voters ?? new()).Any(v => v.Id == Me.Id);
+            var updated = hasVoted
+                ? await ActivityService.RemoveVoteAsync(activity.Id)
+                : await ActivityService.VoteAsync(activity.Id);
+
+            // Replace just this card. Order is NOT re-sorted, so the card doesn't jump away
+            // under the user's finger – it re-sorts next time the page loads.
+            var index = activities.FindIndex(a => a.Id == activity.Id);
+            if (index >= 0) activities[index] = updated;
+        }
+        catch (Exception)
+        {
+            error = "Your vote wasn't saved. Try again.";
+        }
+        finally
+        {
+            votingId = null;
+        }
+    }
 }

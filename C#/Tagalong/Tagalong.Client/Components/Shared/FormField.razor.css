@@ -36,7 +36,7 @@
     background: var(--color-surface);
     color: var(--color-text);
     border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     font-family: var(--font-body);
     font-size: var(--text-body);
 }
