@@ -31,6 +31,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SelectedTripState>();
         services.AddScoped<CurrentUser>(); // TODO: replace when login works
         
+        services.AddScoped<TokenStore>();
+        
         services.AddScoped<CustomAuthStateProvider>();
 
         services.AddScoped<AuthenticationStateProvider>(provider =>

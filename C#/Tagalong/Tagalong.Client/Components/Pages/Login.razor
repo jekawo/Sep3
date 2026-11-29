@@ -3,6 +3,8 @@
 
 @using Tagalong.Client.Services.Interfaces
 @inject IAuthService AuthService
+@inject CustomAuthStateProvider AuthStateProvider
+@inject TokenStore TokenStore
 
 <div class="login-container">
 
@@ -123,10 +125,22 @@
             LoginResponse login = await AuthService.LoginAsync(
                 model.Username,
                 model.Password);
-            
-            // TODO: Update authentication state and store tokens.
 
-            message = "Login request succeeded.";
+            if (login.Expiry <= DateTime.UtcNow)
+            {
+                error = "The login token has expired.";
+                return;
+            }
+
+            var claims = JwtHelper.GetClaims(login.Token);
+            
+            TokenStore.SetTokens(login);
+
+            AuthStateProvider.SetAuthenticatedUser(claims);
+            
+            model.Password = string.Empty;
+
+            message = "Login successful.";
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
