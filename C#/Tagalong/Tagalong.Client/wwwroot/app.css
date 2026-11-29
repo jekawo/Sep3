@@ -80,8 +80,8 @@
         --section-gap: 40px;
         --card-padding: 24px;
 
-        --radius-md: 16px;
-        --radius-lg: 28px;
+        --radius-m: 16px;
+        --radius-l: 28px;
 
         --text-display: 40px;
         --text-h1: 32px;
@@ -157,6 +157,10 @@ small,
 
 .text-muted {
     color: var(--color-text-muted);
+}
+
+.text-danger {
+    color: var(--color-danger);
 }
 
 a {
@@ -430,7 +434,7 @@ hr,
     padding: var(--space-16);
     background: var(--color-danger-soft);
     border: var(--border-width) solid var(--color-danger);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     color: var(--color-danger);
 }
 
