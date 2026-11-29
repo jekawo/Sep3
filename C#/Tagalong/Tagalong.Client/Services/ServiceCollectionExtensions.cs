@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);
         services.AddScoped<SelectedTripState>();
+        services.AddScoped<CurrentUser>(); // TODO: replace when login works
         return services;
     }
 }

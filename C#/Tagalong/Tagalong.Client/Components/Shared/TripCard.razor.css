@@ -4,7 +4,7 @@
     display: grid;
     place-items: center;
     height: 150px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-m);
     background: var(--color-accent-lime);
     overflow: hidden;
 }
