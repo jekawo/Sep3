@@ -1,6 +1,142 @@
 @page "/trips/{TripId:int}/invite"
 
-<h1>InvitePeople</h1>
+<div class="invite-page stack">
+    <header class="invite-header">
+        <a href="@($"/trips/{TripId}/activities")"
+           class="back-link"
+           aria-label="Back to activities">
+            ←
+        </a>
+        
+        <h1>Invite people</h1>
+        
+        <div class="header-avatar">
+            <Avatar Name="A B"/>
+        </div>
+        
+    </header>
+    
+    @*Trip summary*@
+    
+    <section class="card card--selected trip-summary">
+        
+        <Stamp Label="JAPAN"
+               Color="Stamp.StampColor.Pink"
+               Size="Stamp.StampSize.Medium"
+               Rotation="6"/>
+        
+        <div class="trip-details">
+            
+            <h3>Japan </h3>
+            
+            <p class="text-caption text-muted">
+                Berlin · 5 – 7 Dec 2026
+            </p>
+            
+            <div class="participants">
+                <div class="avatar-stack">
+                    <Avatar Name="K H" Small="true" />
+                    <Avatar Name="E K" Small="true" />
+                    <Avatar Name="H C" Small="true" />
+                </div>
+                
+                <span class="text-small">
+                    3 going
+                </span>
+                
+            </div>
+            
+        </div>
+        
+    </section>
+    
+    @* Invite by email or username *@
+    
+    <section class="card card--flat">
+        <h3>Invite by email or username</h3>
+
+        <div class="invite-input-row">
+            
+            <input type="text"
+                   class="input"
+                   aria-label="Email or username"
+                   placeholder="friend@example.com" />
+            
+            <button type="button"
+                    class="btn btn--primary">
+                Send
+            </button>
+            
+        </div>
+        
+        <hr/>
+        
+        <p class="text-small text-muted">
+            Waiting for answer
+        </p>
+        
+        <div class="pending-list stack">
+            
+            <div class="pending-person">
+                
+                <Avatar Name="R E" Small="true"/>
+                
+                <span class="person-name">
+                    rumeysa@example.com
+                </span>
+                
+                <Badge Type="Badge.BadgeType.Success">
+                    Pending
+                </Badge>
+                
+            </div>
+        
+            <div class="pending-person">
+
+                <Avatar Name="J W" Small="true" />
+
+                <span class="person-name">
+                    @("@jesperkw")
+                </span>
+
+                <Badge Type="Badge.BadgeType.Success">
+                    Pending
+                </Badge>
+            </div>
+        
+        </div>
+    </section>
+    
+    @* Share an invite link *@
+    
+    <section class="card card--flat card--lime">
+        
+        <h3>Share an invite link</h3>
+        
+        <p class="text-small text-muted">
+            For people who aren´t on TagAlong yet -
+            they can sign up using the link!
+        </p>
+        
+        <div class="invite-input-row">
+            
+            <input
+                type="text"
+                class="input"
+                aria-label="Invitation link"
+                value="tagalong.app/invite/K7P-2QX"
+                readonly/>
+            
+            <button type="button"
+                    class="btn btn--primary">
+                Copy
+            </button>
+            
+        </div>
+        
+    </section>
+    
+</div>
 
 @code {
     [Parameter] public int TripId { get; set; }
