@@ -36,37 +36,44 @@
 
         <p>Plan trips together – vote, split &amp; go.</p>
 
-        <form class="login-form stack">
+        <EditForm Model="@model"
+                  OnValidSubmit="LoginAsync"
+                  class="login-form stack">
+
+        <DataAnnotationsValidator />
 
             <FormField TValue="string"
-                       Label="Email"
-                       Id="email"
-                       ShowOptional="false">
+                       Label="Username"
+                       Id="username"
+                       ShowOptional="false"
+                       For="@(() => model.Username)">
 
-                <input type="email"
-                       id="email"
-                       placeholder="you@example.com"
-                       autocomplete="email" />
-
+                <InputText id="username"
+                           @bind-Value="model.Username"
+                           placeholder="Your username"
+                           autocomplete="username" />
             </FormField>
 
             <FormField TValue="string"
                        Label="Password"
                        Id="password"
-                       ShowOptional="false">
-
-                <input type="password"
+                       ShowOptional="false"
+                       For="@(() => model.Password)">
+                
+                <InputText type="password"
                        id="password"
+                       @bind-Value="model.Password"
                        placeholder="••••••••"
-                       autocomplete="current-password" />
+                       autocomplete="current-password"/>
 
             </FormField>
 
-            <button type="button" class="btn btn--primary btn--block">
+            <button type="submit"
+                    class="btn btn--primary btn--block">
                 Log in
             </button>
 
-        </form>
+        </EditForm>
 
         <a href="/register" class="btn btn--ghost btn--block">
             Create account
@@ -78,5 +85,12 @@
 
 
 @code {
-    
+    private LoginFormModel model = new();
+
+    private Task LoginAsync()
+    {
+        //TODO: Call the authentication service. 
+
+        return Task.CompletedTask;
+    }
 }
