@@ -1,7 +1,91 @@
+
 @page "/invite/{Code}"
 @layout AuthLayout
 
-<h1>InviteLanding</h1>
+<div class="invite-landing-container">
+
+    @* Decorative travel stamps *@
+
+    <div class="travel-section">
+
+        <Stamp Label="KØBENHAVN"
+               Color="Stamp.StampColor.Cyan"
+               Size="Stamp.StampSize.Large"
+               Rotation="6" />
+
+        <Stamp Label="TIVOLI"
+               Color="Stamp.StampColor.Lime"
+               Size="Stamp.StampSize.Large"
+               Rotation="-8" />
+
+        <div class="desktop-stamp">
+            <Stamp Label="NYHAVN"
+                   Color="Stamp.StampColor.Lime"
+                   Size="Stamp.StampSize.Large"
+                   Rotation="4" />
+        </div>
+
+    </div>
+
+    @* Invitation content *@
+
+    <div class="invite-landing-section card">
+
+        <div class="logo">
+            <span class="logo-icon">t.</span>
+            <h1>tagalong</h1>
+        </div>
+
+        <h2>You've been invited!</h2>
+
+        <p class="text-small text-muted">
+            Katalina invited you to plan a trip together on TagAlong.
+        </p>
+
+        @* Trip preview *@
+
+        <article class="card trip-preview">
+
+            <div class="trip-preview-cover">
+
+                <Stamp Label="KØBENHAVN"
+                       Color="Stamp.StampColor.Lime"
+                       Size="Stamp.StampSize.Medium"
+                       Rotation="6" />
+
+            </div>
+
+            <h3>Weekend i København</h3>
+
+            <p class="text-caption text-muted">
+                København, Danmark · 12 – 14 Jun 2027
+            </p>
+
+            <div class="avatar-stack">
+                <Avatar Name="A B" Small="true" />
+                <Avatar Name="A B" Small="true" />
+                <Avatar Name="A B" Small="true" />
+                <Avatar Name="A B" Small="true" />
+                <Avatar Name="A B" Small="true" />
+            </div>
+
+        </article>
+
+        @* Account navigation *@
+
+        <a href="/register"
+           class="btn btn--primary btn--block">
+            Create account
+        </a>
+
+        <a href="/login"
+           class="btn btn--secondary btn--block">
+            I already have an account – Log in
+        </a>
+
+    </div>
+
+</div>
 
 @code {
     [Parameter] public string Code { get; set; } = string.Empty;
