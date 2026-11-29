@@ -32,5 +32,20 @@ public class HttpAuthService : IAuthService
 
         return login ?? throw new Exception("Could not log in");
     }
+    public async Task RegisterAsync(
+        string username, string email, string password)
+    {
+        var request = new
+        {
+            Username = username,
+            Email = email,
+            Password = password
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync("/api/users", request);
+
+        response.EnsureSuccessStatusCode();
+    }
 }
 
