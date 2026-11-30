@@ -1,0 +1,149 @@
+using System.Globalization;
+using WebApi.Models.Trips;
+using Proto = Tagalong.Grpc;
+
+namespace WebApi.Extensions;
+
+/// <summary>
+/// Translates between our models and the generated gRPC types. In the proto messages a text
+/// cannot be null, so an empty string means "no value". Dates and times travel as text.
+/// </summary>
+public static class ProtoMappingExtensions
+{
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string TimeFormat = "HH:mm:ss";
+
+    extension(Proto.Trip trip)
+    {
+        public Trip ToModel() => new(
+            trip.Id,
+            trip.Title,
+            NullIfEmpty(trip.Description),
+            NullIfEmpty(trip.Destination),
+            ParseDate(trip.StartDate),
+            ParseDate(trip.EndDate),
+            // "Has..." is generated for optional fields, to tell "not set" apart from 0.
+            trip.HasBudget ? (decimal)trip.Budget : null,
+            trip.CreatedBy,
+            trip.Members.Select(member => new Participant(member.UserId, member.Username)).ToList());
+    }
+
+    extension(TripCreation trip)
+    {
+        public Proto.CreateTripRequest ToProto()
+        {
+            var request = new Proto.CreateTripRequest
+            {
+                RequestingUserId = trip.CreatorId,
+                Title = trip.Title,
+                Description = trip.Description ?? string.Empty,
+                Destination = trip.Destination ?? string.Empty,
+                StartDate = trip.StartDate is { } start ? Format(start) : string.Empty,
+                EndDate = trip.EndDate is { } end ? Format(end) : string.Empty
+            };
+
+            if (trip.Budget is { } budget)
+            {
+                request.Budget = (double)budget;
+            }
+
+            return request;
+        }
+    }
+
+    extension(Proto.Activity activity)
+    {
+        public TripActivity ToModel() => new()
+        {
+            Id = activity.Id,
+            TripId = activity.TripId,
+            Title = activity.Title,
+            Description = NullIfEmpty(activity.Description),
+            Date = ParseDate(activity.Date),
+            StartTime = ParseTime(activity.StartTime),
+            EndTime = ParseTime(activity.EndTime),
+            Location = NullIfEmpty(activity.Location),
+            PricePerPerson = activity.HasPricePerPerson ? (decimal)activity.PricePerPerson : null,
+            Category = NullIfEmpty(activity.Category),
+            SuggestedBy = new Participant(activity.CreatedBy, activity.CreatedByUsername)
+        };
+    }
+
+    extension(Proto.ActivityWithVotes activity)
+    {
+        public TripActivity ToModel()
+        {
+            var model = activity.Activity.ToModel();
+            model.Upvoters = activity.Votes.Votes
+                .Where(vote => vote.Value == Proto.VoteValue.Up)
+                .Select(vote => new Participant(vote.UserId, vote.Username))
+                .ToList();
+
+            return model;
+        }
+    }
+
+    extension(ActivityCreation activity)
+    {
+        public Proto.CreateActivityRequest ToProto(long userId)
+        {
+            var request = new Proto.CreateActivityRequest
+            {
+                RequestingUserId = userId,
+                TripId = activity.TripId,
+                Title = activity.Title,
+                Description = activity.Description ?? string.Empty,
+                Date = activity.Date is { } date ? Format(date) : string.Empty,
+                StartTime = activity.StartTime is { } start ? Format(start) : string.Empty,
+                EndTime = activity.EndTime is { } end ? Format(end) : string.Empty,
+                Location = activity.Location ?? string.Empty,
+                Category = activity.Category ?? string.Empty
+            };
+
+            if (activity.PricePerPerson is { } price)
+            {
+                request.PricePerPerson = (double)price;
+            }
+
+            return request;
+        }
+    }
+
+    extension(Proto.InviteLink link)
+    {
+        public InviteLink ToModel() => new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime());
+    }
+
+    extension(Proto.DirectInvite invite)
+    {
+        public DirectInvite ToModel() =>
+            new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt.ToDateTime());
+    }
+
+    extension(Proto.PendingInvite invite)
+    {
+        public PendingInvite ToModel() => new(
+            invite.Id,
+            invite.Trip.ToModel(),
+            new Participant(invite.InvitedById, invite.InvitedByUsername),
+            invite.Recipient,
+            invite.CreatedAt.ToDateTime(),
+            invite.ExpiresAt.ToDateTime());
+    }
+
+    private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
+
+    // InvariantCulture keeps the format the same regardless of the server's language settings.
+    private static string Format(DateOnly date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
+
+    private static string Format(TimeOnly time) => time.ToString(TimeFormat, CultureInfo.InvariantCulture);
+
+    private static DateOnly? ParseDate(string value) => string.IsNullOrEmpty(value)
+        ? null
+        : DateOnly.ParseExact(value, DateFormat, CultureInfo.InvariantCulture);
+
+    // The data server may leave out the seconds, so no exact format is required.
+    private static TimeOnly? ParseTime(string value) => string.IsNullOrEmpty(value)
+        ? null
+        : TimeOnly.Parse(value, CultureInfo.InvariantCulture);
+}

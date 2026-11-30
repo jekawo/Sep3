@@ -1,0 +1,20 @@
+using WebApi.Extensions;
+using WebApi.Gateways.Interfaces;
+using WebApi.Models.Trips;
+using Proto = Tagalong.Grpc;
+
+namespace WebApi.Gateways;
+
+public class GrpcTripGateway(Proto.TripService.TripServiceClient client) : ITripGateway
+{
+    public async Task<Trip> Create(TripCreation trip) =>
+        (await client.CreateTripAsync(trip.ToProto())).ToModel();
+
+    public async Task<IReadOnlyList<Trip>> GetForUser(long userId)
+    {
+        var response = await client.ListTripsForUserAsync(
+            new Proto.ListTripsForUserRequest { RequestingUserId = userId });
+
+        return response.Trips.Select(trip => trip.ToModel()).ToList();
+    }
+}
