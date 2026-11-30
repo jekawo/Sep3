@@ -14,16 +14,15 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.AspNet.WebApi.Core" Version="5.3.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
     </ItemGroup>
 
     <ItemGroup>
-        <Protobuf Include="Proto\Tagalong.proto" GrpcServices="Client" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <Folder Include="Proto\" />
+        <!-- The proto files belong to the Java server and are compiled from there, so the two cannot drift apart. -->
+        <Protobuf Include="..\..\Java\TagalongJavaServer\src\main\proto\*.proto"
+                  ProtoRoot="..\..\Java\TagalongJavaServer\src\main\proto"
+                  GrpcServices="Client" />
     </ItemGroup>
 
     <ItemGroup>

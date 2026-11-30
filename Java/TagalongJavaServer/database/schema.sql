@@ -1,0 +1,87 @@
+-- Tables used by the Tagalong Java server. Run once against an empty database:
+--   psql -U <user> -d <database> -f database/schema.sql
+-- "IF NOT EXISTS" does not change tables that are already there.
+
+CREATE TABLE IF NOT EXISTS users (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username      TEXT NOT NULL,
+    email         TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL
+);
+
+-- Usernames and emails are unique regardless of upper and lower case.
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    token_hash TEXT PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used       BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS trips (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title       TEXT NOT NULL,
+    destination TEXT,
+    start_date  DATE,
+    end_date    DATE,
+    description TEXT,
+    budget      NUMERIC(12, 2) CHECK (budget >= 0),
+    created_by  BIGINT NOT NULL REFERENCES users (id)
+);
+
+CREATE TABLE IF NOT EXISTS trip_members (
+    trip_id   BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    user_id   BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (trip_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS activities (
+    id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id          BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    title            TEXT NOT NULL,
+    description      TEXT,
+    location         TEXT,
+    link             TEXT,
+    category         TEXT,
+    activity_date    DATE,
+    start_time       TIME,
+    end_time         TIME,
+    price_per_person NUMERIC(12, 2) CHECK (price_per_person >= 0),
+    created_by       BIGINT NOT NULL REFERENCES users (id),
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS votes (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    activity_id BIGINT NOT NULL REFERENCES activities (id) ON DELETE CASCADE,
+    user_id     BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    value       SMALLINT NOT NULL CHECK (value IN (-1, 1)),
+    UNIQUE (activity_id, user_id)
+);
+
+-- Invite links are not addressed to anyone: whoever has the token can join the trip.
+CREATE TABLE IF NOT EXISTS trip_invite_links (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    token      TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_by BIGINT NOT NULL REFERENCES users (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Direct invites are addressed to a lower case email or username, so someone can be invited
+-- before they have registered.
+CREATE TABLE IF NOT EXISTS trip_direct_invites (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    recipient  TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED')),
+    expires_at TIMESTAMPTZ NOT NULL,
+    invited_by BIGINT NOT NULL REFERENCES users (id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (trip_id, recipient)
+);

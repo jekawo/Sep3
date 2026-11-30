@@ -5,9 +5,10 @@ using WebApi.Services;
 
 namespace WebApi.Controllers;
 
+[Obsolete("This controller is leftover from POC.")]
 [ApiController]
 [Route("/Activity")]
-public class Activity(IGreetingService greetings, IHubContext<LiveHub, IHubCallbacks> hub) : ControllerBase
+public class Activity(IHubContext<LiveHub, IHubCallbacks> hub) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateActivity([FromBody] string activity)
@@ -18,7 +19,7 @@ public class Activity(IGreetingService greetings, IHubContext<LiveHub, IHubCallb
         }
 
         var name = activity + " - Activity";
-        var message = await greetings.SayHello(name);
+        var message = $"Hello {name}";
 
         // A hub can't be injected (SignalR creates it per call); IHubContext pushes to connected clients.
         await hub.Clients.All.ReceiveGreeting(name, message);

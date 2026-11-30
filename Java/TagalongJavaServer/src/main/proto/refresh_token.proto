@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service RefreshTokenService {
+  rpc CreateRefreshToken(CreateRefreshTokenRequest) returns (google.protobuf.Empty);
+  rpc GetRefreshToken(RefreshTokenHashRequest) returns (RefreshToken);
+  rpc MarkRefreshTokenUsed(RefreshTokenHashRequest) returns (MarkRefreshTokenUsedResponse);
+  rpc DeleteRefreshToken(RefreshTokenHashRequest) returns (google.protobuf.Empty);
+  rpc DeleteRefreshTokensForUser(DeleteRefreshTokensForUserRequest) returns (google.protobuf.Empty);
+}
+
+// Only the hash of a token is ever sent or stored.
+message RefreshToken {
+  int64 user_id = 1;
+  string token_hash = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  bool used = 4;
+}
+
+message CreateRefreshTokenRequest {
+  int64 user_id = 1;
+  string token_hash = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message RefreshTokenHashRequest {
+  string token_hash = 1;
+}
+
+message MarkRefreshTokenUsedResponse {
+  // False if the token was already used or does not exist.
+  bool marked = 1;
+}
+
+message DeleteRefreshTokensForUserRequest {
+  int64 user_id = 1;
+}
