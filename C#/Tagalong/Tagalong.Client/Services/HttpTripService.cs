@@ -12,7 +12,6 @@ public class HttpTripService : ITripService
     {
         this.client = client;
     }
-    
     public async Task<List<TripDto>> GetMyTripsAsync()
     {
         List<TripDto>? trips =
