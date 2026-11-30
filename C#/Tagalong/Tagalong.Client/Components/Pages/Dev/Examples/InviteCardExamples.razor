@@ -1,0 +1,63 @@
+<section class="stack">
+    <h2>InviteCard</h2>
+    <p class="text-small text-muted">Press Decline to see a card disappear (as on My trips).</p>
+
+    <div class="card-grid">
+        @foreach (var invite in invites)
+        {
+            <InviteCard Invite="invite" OnDecline="() => invites.Remove(invite)" />
+        }
+    </div>
+
+    @if (invites.Count == 0)
+    {
+        <button class="btn btn--secondary btn--small" @onclick="Reset">Bring them back</button>
+    }
+</section>
+
+@code {
+    private List<InviteDto> invites = new();
+
+    protected override void OnInitialized() => Reset();
+
+    private void Reset()
+    {
+        invites = new()
+        {
+            new InviteDto
+            {
+                Id = 1,
+                Trip = new TripDto
+                {
+                    Id = 3,
+                    Name = "Weekend i København",
+                    Destination = "København, Danmark",
+                    StartDate = new DateOnly(2027, 6, 12),
+                    EndDate = new DateOnly(2027, 6, 14),
+                    OrganizerId = 1,
+                    Participants = new() { new UserSummaryDto { Id = 1, Name = "Katalina Haritova" } }
+                },
+                InvitedBy = new UserSummaryDto { Id = 1, Name = "Katalina" },
+                InvitedEmailOrUsername = "you@example.com",
+                Status = "Pending",
+                CreatedAt = DateTime.Now
+            },
+
+            new InviteDto
+            {
+                Id = 2,
+                Trip = new TripDto
+                {
+                    Id = 4,
+                    Name = "En meget lang turnavn der skal kunne wrappe pænt",
+                    OrganizerId = 2,
+                    Participants = new() { new UserSummaryDto { Id = 2, Name = "Emre Kekec" } }
+                },
+                InvitedBy = new UserSummaryDto { Id = 2, Name = "Emre" },
+                InvitedEmailOrUsername = "you@example.com",
+                Status = "Pending",
+                CreatedAt = DateTime.Now
+            }
+        };
+    }
+}

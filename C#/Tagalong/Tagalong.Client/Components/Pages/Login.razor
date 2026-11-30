@@ -1,0 +1,160 @@
+@page "/login"
+@layout AuthLayout
+
+@using Tagalong.Client.Services.Interfaces
+@inject IAuthService AuthService
+@inject CustomAuthStateProvider AuthStateProvider
+@inject TokenStore TokenStore
+@inject NavigationManager Nav
+
+<div class="login-container">
+
+    <div class="travel-section">
+
+        <Stamp Label="BALI"
+               Color="Stamp.StampColor.Lime"
+               Size="Stamp.StampSize.Large"
+               Rotation="6" />
+
+        <Stamp Label="KØBENHAVN"
+               Color="Stamp.StampColor.Cyan"
+               Size="Stamp.StampSize.Large"
+               Rotation="-4" />
+
+        <Stamp Label="ROMA"
+               Color="Stamp.StampColor.Pink"
+               Size="Stamp.StampSize.Large"
+               Rotation="-8" />
+
+        <Stamp Label="NORGE"
+               Color="Stamp.StampColor.Lime"
+               Size="Stamp.StampSize.Large"
+               Rotation="5" />
+
+    </div>
+
+    <div class="login-section card">
+
+        <div class="logo">
+            <span class="logo-icon">t.</span>
+            <h1>tagalong</h1>
+        </div>
+
+        <p>Plan trips together – vote, split &amp; go.</p>
+
+        <EditForm Model="@model"
+                  OnValidSubmit="LoginAsync"
+                  class="login-form stack">
+
+        <DataAnnotationsValidator />
+
+            <FormField TValue="string"
+                       Label="Username"
+                       Id="username"
+                       ShowOptional="false"
+                       For="@(() => model.Username)">
+
+                <InputText id="username"
+                           @bind-Value="model.Username"
+                           placeholder="Your username"
+                           autocomplete="username" />
+            </FormField>
+
+            <FormField TValue="string"
+                       Label="Password"
+                       Id="password"
+                       ShowOptional="false"
+                       For="@(() => model.Password)">
+                
+                <InputText type="password"
+                       id="password"
+                       @bind-Value="model.Password"
+                       placeholder="••••••••"
+                       autocomplete="current-password"/>
+
+            </FormField>
+
+           
+            @if (error is not null)
+            {
+                <p class="login-error" role="alert">@error</p>
+            }
+            
+
+            <button type="submit"
+                    class="btn btn--primary btn--block"
+                    disabled="@loading">
+
+                @(loading ? "Logging in..." : "Log in")
+
+            </button>
+
+
+        </EditForm>
+
+        <a href="/register" class="btn btn--ghost btn--block">
+            Create account
+        </a>
+
+    </div>
+
+</div>
+
+
+@code {
+    private LoginFormModel model = new();
+    
+    private bool loading = false;
+    private string? error;
+  
+
+    private async Task LoginAsync()
+    {
+        if (loading)
+            return;
+        
+        loading = true;
+        error = null;
+
+        try
+        {
+            LoginResponse login = await AuthService.LoginAsync(
+                model.Username,
+                model.Password);
+
+            if (login.Expiry <= DateTime.UtcNow)
+            {
+                error = "The login token has expired.";
+                return;
+            }
+
+            var claims = JwtHelper.GetClaims(login.Token);
+            
+            TokenStore.SetTokens(login);
+
+            AuthStateProvider.SetAuthenticatedUser(claims);
+            
+            model.Password = string.Empty;
+
+            Nav.NavigateTo("/trips");
+        }
+        catch (HttpRequestException e)
+            when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            error = "Incorrect username or password.";
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "Please check your login details.";
+        }
+        catch (Exception)
+        {
+            error = "Unable to log in. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

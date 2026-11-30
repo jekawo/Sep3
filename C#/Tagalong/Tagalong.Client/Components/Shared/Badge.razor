@@ -1,0 +1,11 @@
+<span class="badge badge--@Type.ToString().ToLowerInvariant()">@ChildContent</span>
+
+@code {
+    public enum BadgeType { Info, Success, Warning, Danger }
+
+    /// <summary>Figma: Type. Info = cherry tint, Success = lime, Warning = amber, Danger = pink.</summary>
+    [Parameter] public BadgeType Type { get; set; } = BadgeType.Info;
+
+    /// <summary>The text inside the badge.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

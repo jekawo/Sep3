@@ -1,0 +1,127 @@
+
+@page "/invites/{InviteId:int}"
+
+<div class="accept-invite-page stack">
+
+    @* Mobile header *@
+
+    <header class="invite-header">
+
+        <a href="/trips"
+           class="back-link"
+           aria-label="Back to trips">
+            ←
+        </a>
+
+        <h2>Trip invite</h2>
+
+        <Avatar Name="A B" />
+
+    </header>
+
+    @* Invitation heading *@
+
+    <div class="invitation-heading">
+
+        <div class="new-invite">
+            <Badge Type="Badge.BadgeType.Info">
+                New invite
+            </Badge>
+        </div>
+
+        <h1>Join “Weekend i København”?</h1>
+
+    </div>
+
+    @* Trip preview *@
+
+    <article class="card trip-preview">
+
+        <div class="trip-preview-cover">
+
+            <Stamp Label="KØBENHAVN"
+                   Color="Stamp.StampColor.Lime"
+                   Size="Stamp.StampSize.Medium"
+                   Rotation="6" />
+
+        </div>
+
+        <h3>Weekend i København</h3>
+
+        <p class="text-caption text-muted">
+            København, Danmark · 12 – 14 Jun 2027
+        </p>
+
+        <div class="avatar-stack">
+            <Avatar Name="A B" Small="true" />
+            <Avatar Name="A B" Small="true" />
+            <Avatar Name="A B" Small="true" />
+            <Avatar Name="A B" Small="true" />
+            <Avatar Name="A B" Small="true" />
+        </div>
+
+    </article>
+
+    @* Invitation details *@
+
+    <section class="card invitation-details">
+
+        <div class="detail-row">
+
+            <span class="text-muted">
+                Invited by
+            </span>
+
+            <span class="detail-value">
+                Katalina Haritova (organizer)
+            </span>
+
+        </div>
+
+        <div class="detail-row">
+
+            <span class="text-muted">
+                Participants
+            </span>
+
+            <span class="detail-value">
+                4 people have joined
+            </span>
+
+        </div>
+
+        <div class="detail-row">
+
+            <span class="text-muted">
+                Activities
+            </span>
+
+            <span class="detail-value">
+                3 suggested so far
+            </span>
+
+        </div>
+
+    </section>
+
+    @* Invitation actions *@
+
+    <div class="form-row invitation-actions">
+
+        <button type="button"
+                class="btn btn--secondary">
+            Decline
+        </button>
+
+        <button type="button"
+                class="btn btn--primary">
+            Accept invite
+        </button>
+
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public int InviteId { get; set; }
+}

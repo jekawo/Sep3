@@ -1,0 +1,163 @@
+@page "/trips/{TripId:int}/activities/new"
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.DTOs
+@inject IActivityService ActivityService
+@inject NavigationManager Navigation
+
+<div class="page page--form">
+    @* TODO: Add TripSwitcher when implemented *@
+
+    <h1>Add activity</h1>
+
+    <EditForm Model="@request"
+              OnValidSubmit="CreateActivityAsync"
+              class="stack">
+
+        <DataAnnotationsValidator/>
+
+        <FormField Label="Activity name"
+                   Id="activityName"
+                   Required="true"
+                   For="@(() => request.Name)">
+
+            <InputText id="activityName"
+                       @bind-Value="request.Name"
+                       placeholder="e.g. Eiffel Tower"/>
+        </FormField>
+
+        <FormField Label="Description"
+                   Id="description"
+                   For="@(() => request.Description)">
+
+            <InputTextArea id="description"
+                           @bind-Value="request.Description"
+                           placeholder="Why this place?"/>
+        </FormField>
+
+        <div class="form-row">
+            <FormField Label="Date"
+                       Id="date"
+                       For="@(() => request.Date)">
+
+                <InputDate id="date"
+                           @bind-Value="request.Date"/>
+            </FormField>
+
+            <div class="field time-field">
+                <label class="field__label" for="startTime">
+                    Time <span class="field__optional">(optional)</span>
+                </label>
+
+                <div class="time-inputs">
+                    <InputDate id="startTime"
+                               aria-label="Start time"
+                               Type="InputDateType.Time"
+                               @bind-Value="request.StartTime"/>
+                    <span>–</span>
+
+                    <InputDate id="endTime"
+                               aria-label="End time"
+                               Type="InputDateType.Time"
+                               @bind-Value="request.EndTime"/>
+                </div>
+            </div>
+        </div>
+
+        <FormField Label="Location"
+                   Id="location"
+                   For="@(() => request.Location)">
+
+            <InputText id="location"
+                       @bind-Value="request.Location"
+                       placeholder="Address or place"/>
+        </FormField>
+
+        <FormField Label="Price per person in kr"
+                   Id="price"
+                   For="@(() => request.PricePerPerson)">
+
+            <InputNumber id="price"
+                         @bind-Value="request.PricePerPerson"
+                         placeholder="0"
+                         min="0"/>
+        </FormField>
+
+        <FormField Label="Category"
+                   For="@(() => request.Category)">
+
+            <div class="category-options">
+                @foreach (var category in categories)
+                {
+                    <button type="button"
+                            class="@(request.Category == category
+                                       ? "category-button selected"
+                                       : "category-button")"
+                            aria-pressed="@(request.Category == category)"
+                            @onclick="() => SelectCategory(category)">
+                        @category
+                    </button>
+                }
+            </div>
+        </FormField>
+
+        <p class="text-caption text-muted">* Required</p>
+        
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">@error</div>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block"
+                disabled="@creating">
+            @(creating ? "Creating..." : "Suggest activity")
+        </button>
+    </EditForm>
+
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+
+    private CreateActivityRequest request = new();
+
+    private readonly string[] categories =
+    {
+        "Sightseeing",
+        "Food",
+        "Nightlife",
+        "Outdoor",
+        "Culture"
+    };
+
+    private void SelectCategory(string category)
+    {
+        request.Category = request.Category == category
+            ? null
+            : category;
+    }
+    
+    private bool creating = false;
+    private string? error;
+
+    private async Task CreateActivityAsync()
+    {
+        creating = true;
+        error = null;
+
+        try
+        {
+            await ActivityService.CreateActivityAsync(TripId, request);
+            Navigation.NavigateTo($"/trips/{TripId}/activities");
+
+        }
+        catch (Exception)
+        {
+            error = "We couldn't create your activity. Try again.";
+        }
+        finally
+        {
+            creating = false;
+        }
+    }
+
+}
