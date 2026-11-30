@@ -1,0 +1,250 @@
+﻿using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Tagalong.Contracts.Request;
+using WebApi.Models.Trips;
+using WebApi.Services;
+
+namespace WebApi.Extensions;
+
+/// <summary>
+/// Each Validate method records its failures in the model state and returns true
+/// when the request is valid and the model state has no errors.
+/// </summary>
+public static class RequestExtensions
+{
+    private const string PasswordRule =
+        "Password must be at least 6 characters with a lowercase letter, an uppercase letter, a digit and a symbol.";
+
+    private const string EmailRule = "A valid email address is required.";
+    private const string TimeOrderRule = "End time cannot be before start time.";
+    private const string UsernameRule = "User name cannot contain @.";
+    private const int MaxInviteValidDays = 365;
+
+    // A rough shape check (something@something.something), not proof that the address exists.
+    private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
+
+    // Each (?=...) is a lookahead: it requires a character type somewhere in the text without
+    // consuming it, so the order does not matter. [^\w\s] is the symbol rule. Note that \w
+    // includes the underscore, so "_" does not count as a symbol.
+    private static readonly Regex PasswordRegex = new(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{6,}$");
+
+    // An extension block (C# 14) adds methods to a type from outside it, so the shared contract
+    // classes stay free of server logic. The compiler picks the Validate matching the request type.
+    extension(CreateUserRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Username, nameof(request.Username), "User name is required.");
+            RejectAtSign(modelState, request.Username, nameof(request.Username));
+
+            if (string.IsNullOrWhiteSpace(request.Password) || !PasswordRegex.IsMatch(request.Password))
+            {
+                modelState.AddModelError(nameof(request.Password), PasswordRule);
+            }
+
+            if (string.IsNullOrWhiteSpace(request.Email) || !EmailRegex.IsMatch(request.Email))
+            {
+                modelState.AddModelError(nameof(request.Email), EmailRule);
+            }
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(UpdateUserRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.PreviousPassword, nameof(request.PreviousPassword),
+                "Previous password is required.");
+
+            // Empty fields are left unchanged, so only provided values are checked.
+            RejectAtSign(modelState, request.Username, nameof(request.Username));
+
+            if (!string.IsNullOrWhiteSpace(request.Password) && !PasswordRegex.IsMatch(request.Password))
+            {
+                modelState.AddModelError(nameof(request.Password), PasswordRule);
+            }
+
+            if (!string.IsNullOrWhiteSpace(request.Email) && !EmailRegex.IsMatch(request.Email))
+            {
+                modelState.AddModelError(nameof(request.Email), EmailRule);
+            }
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(LoginRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.UsernameOrEmail, nameof(request.UsernameOrEmail),
+                "Username or email is required.");
+            Require(modelState, request.Password, nameof(request.Password), "Password is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(RefreshTokenRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.RefreshToken, nameof(request.RefreshToken), "Refresh token is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(CreateTripRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Title, nameof(request.Title), "Title is required.");
+            // Comparing nullable values gives false if either side is null,
+            // so the order is only checked when both dates are given.
+            if (request.EndDate < request.StartDate)
+            {
+                modelState.AddModelError(nameof(request.EndDate), "End date cannot be before start date.");
+            }
+
+            RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(CreateActivityRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Title, nameof(request.Title), "Title is required.");
+            RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
+            RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(UpdateActivityRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
+            RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
+
+            return modelState.IsValid;
+        }
+
+        /// <summary>
+        /// Checks the times the activity would have after the update, since the request may hold only one of them.
+        /// </summary>
+        public ServiceResult ValidateAgainst(TripActivity current)
+        {
+            var startTime = request.StartTime ?? current.StartTime;
+            var endTime = request.EndTime ?? current.EndTime;
+
+            return endTime < startTime ? ServiceResult.Invalid(TimeOrderRule) : ServiceResult.Success();
+        }
+    }
+
+    extension(CreateInviteLinkRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireTripId(modelState, request.TripId, nameof(request.TripId));
+            RequireValidDays(modelState, request.ValidDays, nameof(request.ValidDays));
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(AcceptInviteLinkRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Token, nameof(request.Token), "Invite token is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(CreateDirectInviteRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireTripId(modelState, request.TripId, nameof(request.TripId));
+            RequireValidDays(modelState, request.ValidDays, nameof(request.ValidDays));
+
+            // The list itself is null if the client sends "recipients": null.
+            if (request.Recipients is null || request.Recipients.Count == 0)
+            {
+                modelState.AddModelError(nameof(request.Recipients), "At least one recipient is required.");
+            }
+            // A recipient with "@" is meant as an email, anything else as a username.
+            else if (request.Recipients.Any(recipient =>
+                         string.IsNullOrWhiteSpace(recipient) ||
+                         (recipient.Contains('@') && !EmailRegex.IsMatch(recipient.Trim()))))
+            {
+                modelState.AddModelError(nameof(request.Recipients),
+                    "Every recipient must be a username or a valid email address.");
+            }
+
+            return modelState.IsValid;
+        }
+    }
+
+    private static void RequireTripId(ModelStateDictionary modelState, long tripId, string key)
+    {
+        if (tripId <= 0)
+        {
+            modelState.AddModelError(key, "Trip id is required.");
+        }
+    }
+
+    // Null is allowed and means the default.
+    private static void RequireValidDays(ModelStateDictionary modelState, int? validDays, string key)
+    {
+        if (validDays is < 1 or > MaxInviteValidDays)
+        {
+            modelState.AddModelError(key, $"Valid days must be between 1 and {MaxInviteValidDays}.");
+        }
+    }
+
+    private static void RequireTimeOrder(ModelStateDictionary modelState, TimeOnly? startTime, TimeOnly? endTime,
+        string key)
+    {
+        // False when either time is missing. Both times are on the same date,
+        // so an activity cannot continue past midnight.
+        if (endTime < startTime)
+        {
+            modelState.AddModelError(key, TimeOrderRule);
+        }
+    }
+
+    private static void RequireNotNegative(ModelStateDictionary modelState, decimal? value, string key)
+    {
+        if (value < 0)
+        {
+            modelState.AddModelError(key, $"{key} cannot be negative.");
+        }
+    }
+
+    // Login accepts a username or an email, so a username must not look like an email.
+    private static void RejectAtSign(ModelStateDictionary modelState, string? username, string key)
+    {
+        if (username?.Contains('@') == true)
+        {
+            modelState.AddModelError(key, UsernameRule);
+        }
+    }
+
+    private static void Require(ModelStateDictionary modelState, string? value, string key, string message)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            modelState.AddModelError(key, message);
+        }
+    }
+}
