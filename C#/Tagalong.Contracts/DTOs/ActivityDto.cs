@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
 namespace Tagalong.Contracts.DTOs;
 public class ActivityDto
 {
     public int Id { get; set; }
     public int TripId { get; set; }
+    [JsonPropertyName("title")]
     public string Name { get; set; } = string.Empty; 
     
     public string? Description { get; set; }

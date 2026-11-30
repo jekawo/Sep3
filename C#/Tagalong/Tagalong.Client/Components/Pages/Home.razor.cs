@@ -32,7 +32,8 @@ public partial class Home
 
         var hubUrl = Configuration["WebApi:HubUrl"] ?? "https://localhost:7092/hub";
         hubConnection = new HubConnectionBuilder()
-            .WithUrl(hubUrl)
+            .WithUrl(hubUrl, options =>
+                options.AccessTokenProvider = () => Task.FromResult(TokenStore.Tokens?.Token))
             .WithAutomaticReconnect()
             .Build();
 

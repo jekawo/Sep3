@@ -1,7 +1,9 @@
+using System.Text.Json.Serialization;
 namespace Tagalong.Contracts.DTOs;
 public class TripDto
 {
     public int Id { get; set; }
+    [JsonPropertyName("title")]
     public string Name { get; set; } = string.Empty;
     public string? Destination { get; set; }
     public DateOnly? StartDate { get; set; }

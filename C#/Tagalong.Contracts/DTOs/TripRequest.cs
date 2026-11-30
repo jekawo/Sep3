@@ -1,9 +1,11 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System.Text.Json.Serialization;
+using System.ComponentModel.DataAnnotations;
 namespace Tagalong.Contracts.DTOs;
 
 public class TripRequest
 {
     [Required]
+    [JsonPropertyName("title")]
     public string Name { get; set; } = string.Empty;
     public string? Destination { get; set; }
     public DateOnly? StartDate { get; set; }

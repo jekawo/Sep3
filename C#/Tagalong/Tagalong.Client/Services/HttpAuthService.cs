@@ -18,7 +18,7 @@ public class HttpAuthService : IAuthService
     {
         var request = new
         {
-            Username = username,
+            UsernameOrEmail = username,
             Password = password
         };
 

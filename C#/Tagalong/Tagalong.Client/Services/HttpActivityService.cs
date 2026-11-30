@@ -1,24 +1,26 @@
 using System.Net.Http.Json;
-using Tagalong.Contracts.DTOs;
+using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
+using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Services;
 
 public class HttpActivityService : IActivityService
 {
     private readonly HttpClient client;
+    private readonly TokenStore tokenStore;
 
-    public HttpActivityService(HttpClient client)
+    public HttpActivityService(HttpClient client, TokenStore tokenStore)
     {
         this.client = client;
+        this.tokenStore = tokenStore;
     }
+
     public async Task<ActivityDto> CreateActivityAsync(
         int tripId, CreateActivityRequest request)
     {
-        HttpResponseMessage response =
-            await client.PostAsJsonAsync($"/trips/{tripId}/activity", request);
-        
-        response.EnsureSuccessStatusCode();
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Post, $"/api/trips/{tripId}/activities", request);
 
         ActivityDto? activity =
             await response.Content.ReadFromJsonAsync<ActivityDto>();
@@ -28,18 +30,19 @@ public class HttpActivityService : IActivityService
 
     public async Task<List<ActivityDto>> GetActivitiesAsync(int tripId)
     {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Get, $"/api/trips/{tripId}/activities");
+
         List<ActivityDto>? activities =
-            await client.GetFromJsonAsync<List<ActivityDto>>($"/trips/{tripId}/activities");
+            await response.Content.ReadFromJsonAsync<List<ActivityDto>>();
 
         return activities ?? new List<ActivityDto>();
     }
 
     public async Task<ActivityDto> VoteAsync(int activityId)
     {
-        HttpResponseMessage response =
-            await client.PostAsync($"/activities/{activityId}/vote", null);
-
-        response.EnsureSuccessStatusCode();
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Post, $"/api/activities/{activityId}/vote");
 
         ActivityDto? activity =
             await response.Content.ReadFromJsonAsync<ActivityDto>();
@@ -49,10 +52,8 @@ public class HttpActivityService : IActivityService
 
     public async Task<ActivityDto> RemoveVoteAsync(int activityId)
     {
-        HttpResponseMessage response =
-            await client.DeleteAsync($"/activities/{activityId}/vote");
-
-        response.EnsureSuccessStatusCode();
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Delete, $"/api/activities/{activityId}/vote");
 
         ActivityDto? activity =
             await response.Content.ReadFromJsonAsync<ActivityDto>();

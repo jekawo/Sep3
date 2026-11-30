@@ -29,7 +29,7 @@ public static class ServiceCollectionExtensions
             client.BaseAddress = ApiBaseAddress);
         
         services.AddScoped<SelectedTripState>();
-        services.AddScoped<CurrentUser>(); // TODO: replace when login works
+        services.AddScoped<CurrentUser>();
         
         services.AddScoped<TokenStore>();
         

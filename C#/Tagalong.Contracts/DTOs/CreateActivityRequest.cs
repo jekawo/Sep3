@@ -1,9 +1,11 @@
+using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 
 namespace Tagalong.Contracts.DTOs;
 public class CreateActivityRequest
 {
     [Required(ErrorMessage = "Activity name is required")]
+    [JsonPropertyName("title")]
     public string Name { get; set; } = string.Empty;
     public string? Description { get; set; }
     public DateOnly? Date { get; set; } 

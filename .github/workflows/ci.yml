@@ -42,3 +42,6 @@ jobs:
 
       - name: Build .NET Solution
         run: dotnet build "C#/Sep3.slnx" --configuration Release
+
+      - name: Test .NET Solution
+        run: dotnet test "C#/Sep3.slnx" --configuration Release --no-build
