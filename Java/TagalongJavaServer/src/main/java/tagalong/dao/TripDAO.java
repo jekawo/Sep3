@@ -10,7 +10,7 @@ import java.util.Optional;
 public interface TripDAO
 {
     Trip create(long userId, String title, String destination,
-                String startDate, String endDate, String description) throws SQLException;
+                String startDate, String endDate, String description, Double budget) throws SQLException;
 
     Optional<Trip> findById(long tripId) throws SQLException;
 

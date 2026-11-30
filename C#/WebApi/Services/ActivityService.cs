@@ -7,39 +7,29 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class ActivityService(ITripService trips, IActivityGateway activities, IVoteGateway votes) : IActivityService
+// Trip membership is checked by the data server, which is why the user id is passed along.
+public class ActivityService(IActivityGateway activities, IVoteGateway votes) : IActivityService
 {
-    public async Task<ServiceResult<ActivityResponse>> Add(long userId, CreateActivityRequest request)
+    public async Task<ActivityResponse> Add(long userId, long tripId, CreateActivityRequest request)
     {
-        var access = await trips.GetTripForMember(userId, request.TripId);
-
-        if (!access.Succeeded)
-        {
-            return ServiceResult<ActivityResponse>.Failure(access);
-        }
-
-        var activity = await activities.Create(new ActivityCreation(
-            request.TripId,
+        var activity = await activities.Create(userId, new ActivityCreation(
+            tripId,
             request.Title,
             request.Description,
-            request.Location,
+            request.Date,
             request.StartTime,
-            request.EndTime));
+            request.EndTime,
+            request.Location,
+            request.PricePerPerson,
+            request.Category));
 
-        return ToResponse(activity, [], userId);
+        return activity.ToResponse(userId);
     }
 
     public async Task<ServiceResult<ActivityResponse>> Update(long userId, long activityId,
         UpdateActivityRequest request)
     {
-        var access = await GetActivityForMember(userId, activityId);
-
-        if (!access.Succeeded)
-        {
-            return ServiceResult<ActivityResponse>.Failure(access);
-        }
-
-        var activity = access.Value!;
+        var activity = await activities.GetById(userId, activityId);
         // Validate before changing anything, so a rejected request leaves the activity untouched.
         var validation = request.ValidateAgainst(activity);
 
@@ -63,95 +53,42 @@ public class ActivityService(ITripService trips, IActivityGateway activities, IV
             activity.Location = request.Location;
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Category))
+        {
+            activity.Category = request.Category;
+        }
+
+        activity.Date = request.Date ?? activity.Date;
         activity.StartTime = request.StartTime ?? activity.StartTime;
         activity.EndTime = request.EndTime ?? activity.EndTime;
+        activity.PricePerPerson = request.PricePerPerson ?? activity.PricePerPerson;
 
-        await activities.Update(activity);
+        await activities.Update(userId, activity);
 
-        return ToResponse(activity, await votes.GetForActivity(activityId), userId);
+        return activity.ToResponse(userId);
     }
 
-    public async Task<ServiceResult<IReadOnlyList<ActivityResponse>>> GetForTrip(long userId, long tripId)
+    public async Task<IReadOnlyList<ActivityResponse>> GetForTrip(long userId, long tripId)
     {
-        var access = await trips.GetTripForMember(userId, tripId);
+        var tripActivities = await activities.GetForTrip(userId, tripId);
 
-        if (!access.Succeeded)
-        {
-            return ServiceResult<IReadOnlyList<ActivityResponse>>.Failure(access);
-        }
-
-        var tripActivities = await activities.GetForTrip(tripId);
-        // Fetch all the trip's votes in one call instead of one call per activity. A lookup groups
-        // them by activity and gives an empty list for activities without votes.
-        var tripVotes = (await votes.GetForTrip(tripId)).ToLookup(vote => vote.ActivityId);
-
-        return tripActivities
-            .Select(activity => ToResponse(activity, tripVotes[activity.Id], userId))
-            .ToList();
+        return tripActivities.Select(activity => activity.ToResponse(userId)).ToList();
     }
 
-    public async Task<ServiceResult<ActivityResponse>> GetById(long userId, long activityId)
+    public async Task<ActivityResponse> GetById(long userId, long activityId) =>
+        (await activities.GetById(userId, activityId)).ToResponse(userId);
+
+    public async Task<ActivityResponse> Upvote(long userId, long activityId)
     {
-        var access = await GetActivityForMember(userId, activityId);
+        await votes.Upvote(userId, activityId);
 
-        if (!access.Succeeded)
-        {
-            return ServiceResult<ActivityResponse>.Failure(access);
-        }
-
-        return ToResponse(access.Value!, await votes.GetForActivity(activityId), userId);
+        return await GetById(userId, activityId);
     }
 
-    public async Task<ServiceResult> Vote(long userId, long activityId, bool approve)
+    public async Task<ActivityResponse> RemoveVote(long userId, long activityId)
     {
-        var access = await GetActivityForMember(userId, activityId);
+        await votes.Remove(userId, activityId);
 
-        if (!access.Succeeded)
-        {
-            // A ServiceResult<T> is also a ServiceResult, so the failure can be passed straight on.
-            return access;
-        }
-
-        await votes.Save(new Vote(activityId, userId, approve));
-
-        return ServiceResult.Success();
-    }
-
-    private async Task<ServiceResult<TripActivity>> GetActivityForMember(long userId, long activityId)
-    {
-        var activity = await activities.GetById(activityId);
-
-        if (activity is null)
-        {
-            return ServiceResult<TripActivity>.Failure(ServiceResult.NotFound("The activity does not exist."));
-        }
-
-        var access = await trips.GetTripForMember(userId, activity.TripId);
-
-        if (!access.Succeeded)
-        {
-            return ServiceResult<TripActivity>.Failure(access);
-        }
-
-        return activity;
-    }
-
-    private static ActivityResponse ToResponse(TripActivity activity, IEnumerable<Vote> activityVotes, long userId)
-    {
-        // ToList because we go through the votes several times below.
-        var all = activityVotes.ToList();
-
-        return new ActivityResponse(
-            activity.Id,
-            activity.TripId,
-            activity.Title,
-            activity.Description,
-            activity.Location,
-            activity.StartTime,
-            activity.EndTime,
-            all.Count(vote => vote.Approve),
-            all.Count(vote => !vote.Approve),
-            // null when the user has not voted, which is different from false (voted no).
-            all.FirstOrDefault(vote => vote.UserId == userId)?.Approve);
+        return await GetById(userId, activityId);
     }
 }

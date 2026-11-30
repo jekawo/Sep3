@@ -23,11 +23,13 @@ message Trip {
   string end_date = 5;
   string description = 6;
   int64 created_by = 7;
+  optional double budget = 8;
+  repeated Member members = 9;
 }
 
 message Member {
   int64 user_id = 1;
-  string name = 2;
+  string username = 2;
   google.protobuf.Timestamp joined_at = 3;
 }
 
@@ -38,6 +40,7 @@ message CreateTripRequest {
   string start_date = 4;
   string end_date = 5;
   string description = 6;
+  optional double budget = 7;
 }
 
 message GetTripRequest {

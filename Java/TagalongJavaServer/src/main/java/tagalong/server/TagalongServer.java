@@ -3,17 +3,11 @@ package tagalong.server;
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
 import tagalong.dao.*;
-import tagalong.dao.ActivityDAOImpl;
-import tagalong.dao.VoteDAOImpl;
 import tagalong.database.DatabaseConnection;
-import tagalong.grpc.Member;
-import tagalong.grpc.Trip;
 
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.List;
-import java.util.Optional;
 
 public class TagalongServer
 {
@@ -28,11 +22,12 @@ public class TagalongServer
 
     Server server = ServerBuilder
         .forPort(5001)
-        .addService(new TagalongImpl(new GreetingDAO()))
-            .addService(new UserServiceImpl(new UserDAOImpl()))
-            .addService(new TripServiceImpl(tripDAO))
-            .addService(new InviteServiceImpl(new InviteDAOImpl(), tripDAO))
-            .addService(new ActivityServiceImpl(activityDAO,voteDAO,tripAccess))
+        .addService(new UserServiceImpl(new UserDAOImpl()))
+        .addService(new RefreshTokenServiceImpl(new RefreshTokenDAOImpl()))
+        .addService(new TripServiceImpl(tripDAO))
+        .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO))
+        .addService(new ActivityServiceImpl(activityDAO, voteDAO, tripAccess))
+        .addService(new VoteServiceImpl(activityDAO, voteDAO, tripAccess))
         .build();
 
     try (Connection connection = DatabaseConnection.getConnection())

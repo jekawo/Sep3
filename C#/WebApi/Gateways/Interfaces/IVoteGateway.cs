@@ -1,11 +1,10 @@
-using WebApi.Models.Trips;
-
 namespace WebApi.Gateways.Interfaces;
 
+/// <summary>The data server checks that the user is a member of the activity's trip.</summary>
 public interface IVoteGateway
 {
-    /// <summary>Stores the vote, replacing any earlier vote by the same user on the same activity.</summary>
-    Task Save(Vote vote);
-    Task<IReadOnlyList<Vote>> GetForActivity(long activityId);
-    Task<IReadOnlyList<Vote>> GetForTrip(long tripId);
+    /// <summary>Upvoting twice still counts as one vote.</summary>
+    Task Upvote(long userId, long activityId);
+
+    Task Remove(long userId, long activityId);
 }

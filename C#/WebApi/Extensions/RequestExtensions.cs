@@ -17,6 +17,8 @@ public static class RequestExtensions
 
     private const string EmailRule = "A valid email address is required.";
     private const string TimeOrderRule = "End time cannot be before start time.";
+    private const string UsernameRule = "User name cannot contain @.";
+    private const int MaxInviteValidDays = 365;
 
     // A rough shape check (something@something.something), not proof that the address exists.
     private static readonly Regex EmailRegex = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
@@ -33,6 +35,7 @@ public static class RequestExtensions
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Username, nameof(request.Username), "User name is required.");
+            RejectAtSign(modelState, request.Username, nameof(request.Username));
 
             if (string.IsNullOrWhiteSpace(request.Password) || !PasswordRegex.IsMatch(request.Password))
             {
@@ -56,6 +59,8 @@ public static class RequestExtensions
                 "Previous password is required.");
 
             // Empty fields are left unchanged, so only provided values are checked.
+            RejectAtSign(modelState, request.Username, nameof(request.Username));
+
             if (!string.IsNullOrWhiteSpace(request.Password) && !PasswordRegex.IsMatch(request.Password))
             {
                 modelState.AddModelError(nameof(request.Password), PasswordRule);
@@ -74,7 +79,8 @@ public static class RequestExtensions
     {
         public bool Validate(ModelStateDictionary modelState)
         {
-            Require(modelState, request.Username, nameof(request.Username), "Username is required.");
+            Require(modelState, request.UsernameOrEmail, nameof(request.UsernameOrEmail),
+                "Username or email is required.");
             Require(modelState, request.Password, nameof(request.Password), "Password is required.");
 
             return modelState.IsValid;
@@ -95,25 +101,15 @@ public static class RequestExtensions
     {
         public bool Validate(ModelStateDictionary modelState)
         {
-            Require(modelState, request.Name, nameof(request.Name), "Name is required.");
-            Require(modelState, request.Destination, nameof(request.Destination), "Destination is required.");
-
-            if (request.StartDate is null)
-            {
-                modelState.AddModelError(nameof(request.StartDate), "Start date is required.");
-            }
-
-            if (request.EndDate is null)
-            {
-                modelState.AddModelError(nameof(request.EndDate), "End date is required.");
-            }
-
+            Require(modelState, request.Title, nameof(request.Title), "Title is required.");
             // Comparing nullable values gives false if either side is null,
-            // so missing dates are only reported by the checks above.
+            // so the order is only checked when both dates are given.
             if (request.EndDate < request.StartDate)
             {
                 modelState.AddModelError(nameof(request.EndDate), "End date cannot be before start date.");
             }
+
+            RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
 
             return modelState.IsValid;
         }
@@ -123,13 +119,9 @@ public static class RequestExtensions
     {
         public bool Validate(ModelStateDictionary modelState)
         {
-            if (request.TripId <= 0)
-            {
-                modelState.AddModelError(nameof(request.TripId), "Trip id is required.");
-            }
-
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
             RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
+            RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
 
             return modelState.IsValid;
         }
@@ -140,6 +132,7 @@ public static class RequestExtensions
         public bool Validate(ModelStateDictionary modelState)
         {
             RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
+            RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
 
             return modelState.IsValid;
         }
@@ -156,27 +149,94 @@ public static class RequestExtensions
         }
     }
 
-    extension(VoteRequest request)
+    extension(CreateInviteLinkRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)
         {
-            if (request.ActivityId <= 0)
+            RequireTripId(modelState, request.TripId, nameof(request.TripId));
+            RequireValidDays(modelState, request.ValidDays, nameof(request.ValidDays));
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(AcceptInviteLinkRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Token, nameof(request.Token), "Invite token is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(CreateDirectInviteRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireTripId(modelState, request.TripId, nameof(request.TripId));
+            RequireValidDays(modelState, request.ValidDays, nameof(request.ValidDays));
+
+            // The list itself is null if the client sends "recipients": null.
+            if (request.Recipients is null || request.Recipients.Count == 0)
             {
-                modelState.AddModelError(nameof(request.ActivityId), "Activity id is required.");
+                modelState.AddModelError(nameof(request.Recipients), "At least one recipient is required.");
+            }
+            // A recipient with "@" is meant as an email, anything else as a username.
+            else if (request.Recipients.Any(recipient =>
+                         string.IsNullOrWhiteSpace(recipient) ||
+                         (recipient.Contains('@') && !EmailRegex.IsMatch(recipient.Trim()))))
+            {
+                modelState.AddModelError(nameof(request.Recipients),
+                    "Every recipient must be a username or a valid email address.");
             }
 
             return modelState.IsValid;
         }
     }
 
-    private static void RequireTimeOrder(ModelStateDictionary modelState, DateTime? startTime, DateTime? endTime,
+    private static void RequireTripId(ModelStateDictionary modelState, long tripId, string key)
+    {
+        if (tripId <= 0)
+        {
+            modelState.AddModelError(key, "Trip id is required.");
+        }
+    }
+
+    // Null is allowed and means the default.
+    private static void RequireValidDays(ModelStateDictionary modelState, int? validDays, string key)
+    {
+        if (validDays is < 1 or > MaxInviteValidDays)
+        {
+            modelState.AddModelError(key, $"Valid days must be between 1 and {MaxInviteValidDays}.");
+        }
+    }
+
+    private static void RequireTimeOrder(ModelStateDictionary modelState, TimeOnly? startTime, TimeOnly? endTime,
         string key)
     {
-        // False when either time is missing. DateTime comparison also ignores time zones,
-        // so both times are assumed to be in the same one.
+        // False when either time is missing. Both times are on the same date,
+        // so an activity cannot continue past midnight.
         if (endTime < startTime)
         {
             modelState.AddModelError(key, TimeOrderRule);
+        }
+    }
+
+    private static void RequireNotNegative(ModelStateDictionary modelState, decimal? value, string key)
+    {
+        if (value < 0)
+        {
+            modelState.AddModelError(key, $"{key} cannot be negative.");
+        }
+    }
+
+    // Login accepts a username or an email, so a username must not look like an email.
+    private static void RejectAtSign(ModelStateDictionary modelState, string? username, string key)
+    {
+        if (username?.Contains('@') == true)
+        {
+            modelState.AddModelError(key, UsernameRule);
         }
     }
 

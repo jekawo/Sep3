@@ -9,15 +9,22 @@ namespace WebApi.Services;
 public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens) : IUserService
 {
     private const string UsernameTaken = "The username is already taken.";
+    private const string EmailTaken = "The email is already in use.";
     private const string UnknownUser = "The user does not exist.";
 
     public async Task<ServiceResult> Create(CreateUserRequest request)
     {
-        // Two simultaneous registrations could both pass this check,
-        // so the database should also require usernames to be unique.
-        if (await users.GetByUsername(request.Username) is not null)
+        // Two simultaneous registrations could both pass these checks,
+        // so the database also requires usernames and emails to be unique.
+        // A username cannot contain "@", so each lookup can only match its own kind.
+        if (await users.GetByLogin(request.Username) is not null)
         {
             return ServiceResult.Conflict(UsernameTaken);
+        }
+
+        if (await users.GetByLogin(request.Email) is not null)
+        {
+            return ServiceResult.Conflict(EmailTaken);
         }
 
         var (salt, hash) = HashPassword(request.Password);
@@ -45,7 +52,7 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
 
         if (!string.IsNullOrWhiteSpace(request.Username))
         {
-            var owner = await users.GetByUsername(request.Username);
+            var owner = await users.GetByLogin(request.Username);
 
             if (owner is not null && owner.Id != id)
             {
@@ -57,6 +64,13 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
 
         if (!string.IsNullOrWhiteSpace(request.Email))
         {
+            var owner = await users.GetByLogin(request.Email);
+
+            if (owner is not null && owner.Id != id)
+            {
+                return ServiceResult.Conflict(EmailTaken);
+            }
+
             user.Email = request.Email;
         }
 
@@ -84,16 +98,17 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
             return ServiceResult.NotFound(UnknownUser);
         }
 
-        // Tokens first: if this fails, the account still exists and the request can be retried.
-        await refreshTokens.DeleteAllForUser(id);
+        // The account first: if that fails, the user stays logged in. If removing the tokens
+        // fails afterwards, they are useless, because refreshing requires the user to exist.
         await users.Delete(id);
+        await refreshTokens.DeleteAllForUser(id);
 
         return ServiceResult.Success();
     }
 
-    public async Task<User?> LoginByUsernameAndPassword(string username, string password)
+    public async Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password)
     {
-        var user = await users.GetByUsername(username);
+        var user = await users.GetByLogin(usernameOrEmail);
 
         return user is not null && VerifyPassword(password, user)
             ? user

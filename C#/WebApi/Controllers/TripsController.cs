@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
@@ -9,7 +9,7 @@ namespace WebApi.Controllers;
 [Route("api/[controller]")]
 [Authorize]
 [ApiController]
-public class TripController(ITripService tripService) : ControllerBase
+public class TripsController(ITripService tripService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateTrip([FromBody] CreateTripRequest request)

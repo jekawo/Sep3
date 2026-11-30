@@ -1,12 +1,13 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
-using TagalongClient = Tagalong.Grpc.Tagalong.TagalongClient;
 using WebApi.Gateways;
 using WebApi.Gateways.Interfaces;
 using WebApi.Infrastructure;
 using WebApi.Services;
 using WebApi.Services.Interfaces;
+using Proto = Tagalong.Grpc;
+
 namespace WebApi;
 
 public class Program
@@ -25,6 +26,7 @@ public class Program
 
         builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<NotImplementedExceptionHandler>();
+        builder.Services.AddExceptionHandler<RpcExceptionHandler>();
 
         builder.Services.AddSignalR();
 
@@ -38,42 +40,32 @@ public class Program
                 .AllowCredentials());
         });
 
-        builder.Services.AddGrpcClient<TagalongClient>(o =>
-        {
-            o.Address = new Uri("http://localhost:5001");
-        });
+        // The Java data server. Each gRPC service gets its own generated client.
+        var dataServer = new Uri("http://localhost:5001");
+
+        builder.Services.AddGrpcClient<Proto.UserService.UserServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o =>
+            o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.TripService.TripServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.ActivityService.ActivityServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.VoteService.VoteServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.InviteService.InviteServiceClient>(o => o.Address = dataServer);
 
         // Services only know the gateway interfaces, so changing the registration here swaps the
         // data source without touching them. If one interface is registered twice, the last one wins.
-        // TODO: once a gRPC service has its .proto and server side, uncomment its client and gateway
-        // registrations and remove the matching Unimplemented one.
-
-        // builder.Services.AddGrpcClient<Tagalong.Grpc.Users.UsersClient>(o => o.Address = new Uri("http://localhost:5001"));
-        // builder.Services.AddScoped<IUserGateway, GrpcUserGateway>();
-        builder.Services.AddScoped<IUserGateway, UnimplementedUserGateway>();
-
-        // builder.Services.AddGrpcClient<Tagalong.Grpc.RefreshTokens.RefreshTokensClient>(o => o.Address = new Uri("http://localhost:5001"));
-        // builder.Services.AddScoped<IRefreshTokenGateway, GrpcRefreshTokenGateway>();
-        builder.Services.AddScoped<IRefreshTokenGateway, UnimplementedRefreshTokenGateway>();
-
-        // builder.Services.AddGrpcClient<Tagalong.Grpc.Trips.TripsClient>(o => o.Address = new Uri("http://localhost:5001"));
-        // builder.Services.AddScoped<ITripGateway, GrpcTripGateway>();
-        builder.Services.AddScoped<ITripGateway, UnimplementedTripGateway>();
-
-        // builder.Services.AddGrpcClient<Tagalong.Grpc.Activities.ActivitiesClient>(o => o.Address = new Uri("http://localhost:5001"));
-        // builder.Services.AddScoped<IActivityGateway, GrpcActivityGateway>();
-        builder.Services.AddScoped<IActivityGateway, UnimplementedActivityGateway>();
-
-        // builder.Services.AddGrpcClient<Tagalong.Grpc.Votes.VotesClient>(o => o.Address = new Uri("http://localhost:5001"));
-        // builder.Services.AddScoped<IVoteGateway, GrpcVoteGateway>();
-        builder.Services.AddScoped<IVoteGateway, UnimplementedVoteGateway>();
-
         // Scoped means one instance per HTTP request.
-        builder.Services.AddScoped<IGreetingService, GreetingService>();
+        builder.Services.AddScoped<IUserGateway, GrpcUserGateway>();
+        builder.Services.AddScoped<IRefreshTokenGateway, GrpcRefreshTokenGateway>();
+        builder.Services.AddScoped<ITripGateway, GrpcTripGateway>();
+        builder.Services.AddScoped<IActivityGateway, GrpcActivityGateway>();
+        builder.Services.AddScoped<IVoteGateway, GrpcVoteGateway>();
+        builder.Services.AddScoped<IInviteGateway, GrpcInviteGateway>();
+
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddScoped<IUserService, UserService>();
         builder.Services.AddScoped<ITripService, TripService>();
         builder.Services.AddScoped<IActivityService, ActivityService>();
+        builder.Services.AddScoped<IInviteService, InviteService>();
 
         var jwtKey = builder.Configuration[Constants.JwtKey]
                      ?? throw new InvalidOperationException($"Missing configuration value {Constants.JwtKey}.");

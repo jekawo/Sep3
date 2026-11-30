@@ -19,11 +19,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Protobuf Include="Proto\Tagalong.proto" GrpcServices="Client" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <Folder Include="Proto\" />
+        <!-- The proto files belong to the Java server and are compiled from there, so the two cannot drift apart. -->
+        <Protobuf Include="..\..\Java\TagalongJavaServer\src\main\proto\*.proto"
+                  ProtoRoot="..\..\Java\TagalongJavaServer\src\main\proto"
+                  GrpcServices="Client" />
     </ItemGroup>
 
     <ItemGroup>

@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using WebApi.Gateways.Interfaces;
 using WebApi.Helpers;
+using Tagalong.Contracts.Response;
 using WebApi.Models.User;
 using WebApi.Services.Interfaces;
 
@@ -19,7 +20,7 @@ public class AuthenticationService(
     private static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
-    public async Task<Login> CreateLogin(User user)
+    public async Task<LoginResponse> CreateLogin(User user)
     {
         // UTC, because token lifetimes are compared in UTC regardless of the server's time zone.
         var now = DateTime.UtcNow;
@@ -30,7 +31,7 @@ public class AuthenticationService(
         await refreshTokens.Create(new StoredRefreshToken(
             user.Id, RefreshTokenGenerator.Hash(refreshToken), refreshExpiry));
 
-        return new Login
+        return new LoginResponse
         {
             Token = GenerateJwt(user, expiry),
             Expiry = expiry,
@@ -39,7 +40,7 @@ public class AuthenticationService(
         };
     }
 
-    public async Task<Login?> Refresh(string refreshToken)
+    public async Task<LoginResponse?> Refresh(string refreshToken)
     {
         var hash = RefreshTokenGenerator.Hash(refreshToken);
         var stored = await refreshTokens.GetByHash(hash);

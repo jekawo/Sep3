@@ -45,7 +45,7 @@ public class VoteDAOImpl implements VoteDAO
     @Override
     public ActivityVotes getVotes(long activityId, long currentUserId) throws SQLException
     {
-        String sql = "SELECT v.user_id, u.name, v.value FROM votes v "
+        String sql = "SELECT v.user_id, u.username, v.value FROM votes v "
                 + "JOIN users u ON u.id = v.user_id WHERE v.activity_id = ? ORDER BY v.id";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -82,7 +82,7 @@ public class VoteDAOImpl implements VoteDAO
 
                     result.addVotes(VoteInfo.newBuilder()
                             .setUserId(userId)
-                            .setUserName(rs.getString("name"))
+                            .setUsername(rs.getString("username"))
                             .setValue(value));
                 }
             }

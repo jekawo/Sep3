@@ -37,6 +37,12 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
             return;
         }
 
+        if (request.hasBudget() && request.getBudget() < 0)
+        {
+            responseObserver.onError(invalid("Budgettet kan ikke være negativt"));
+            return;
+        }
+
         LocalDate start;
         LocalDate end;
         try
@@ -60,7 +66,8 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         {
             Trip trip = tripDAO.create(request.getRequestingUserId(),
                     request.getTitle().trim(), request.getDestination().trim(),
-                    request.getStartDate(), request.getEndDate(), request.getDescription());
+                    request.getStartDate(), request.getEndDate(), request.getDescription(),
+                    request.hasBudget() ? request.getBudget() : null);
             responseObserver.onNext(trip);
             responseObserver.onCompleted();
         }

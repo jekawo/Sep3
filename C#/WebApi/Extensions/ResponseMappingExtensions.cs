@@ -1,0 +1,71 @@
+using Tagalong.Contracts.Response;
+using WebApi.Models.Trips;
+
+namespace WebApi.Extensions;
+
+/// <summary>Translates our models into what the API sends to the client.</summary>
+public static class ResponseMappingExtensions
+{
+    extension(Participant participant)
+    {
+        public UserSummaryResponse ToResponse() => new(participant.Id, participant.Name);
+    }
+
+    extension(Trip trip)
+    {
+        public TripResponse ToResponse() => new(
+            trip.Id,
+            trip.Title,
+            trip.Description,
+            trip.Destination,
+            trip.StartDate,
+            trip.EndDate,
+            trip.Budget,
+            trip.OrganizerId,
+            trip.Participants.Select(participant => participant.ToResponse()).ToList());
+    }
+
+    extension(TripActivity activity)
+    {
+        /// <param name="userId">The calling user, used to tell whether they have voted.</param>
+        public ActivityResponse ToResponse(long userId) => new(
+            activity.Id,
+            activity.TripId,
+            activity.Title,
+            activity.Description,
+            activity.Date,
+            activity.StartTime,
+            activity.EndTime,
+            activity.Location,
+            activity.PricePerPerson,
+            activity.Category,
+            activity.SuggestedBy.ToResponse(),
+            activity.Upvoters.Count,
+            activity.Upvoters.Any(voter => voter.Id == userId),
+            activity.Upvoters.Select(voter => voter.ToResponse()).ToList());
+    }
+
+    extension(InviteLink link)
+    {
+        public InviteLinkResponse ToResponse() => new(link.Id, link.TripId, link.Token, link.ExpiresAt);
+    }
+
+    extension(DirectInvite invite)
+    {
+        public DirectInviteResponse ToResponse() =>
+            new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt);
+    }
+
+    extension(PendingInvite invite)
+    {
+        public PendingInviteResponse ToResponse() => new(
+            invite.Id,
+            invite.Trip.ToResponse(),
+            invite.InvitedBy.ToResponse(),
+            invite.Recipient,
+            // Only open invitations are listed, so the status is always the same.
+            "Pending",
+            invite.CreatedAt,
+            invite.ExpiresAt);
+    }
+}

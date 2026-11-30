@@ -9,30 +9,34 @@ option csharp_namespace = "Tagalong.Grpc";
 service UserService{
   rpc CreateUser(CreateUserRequest) returns (User);
   rpc GetUserById(GetUserByIdRequest) returns (User);
-  rpc GetCredentialsByEmail(GetCredentialsByEmailRequest) returns (UserCredentials);
+  rpc GetCredentialsById(GetUserByIdRequest) returns (UserCredentials);
+  rpc GetCredentialsByLogin(GetCredentialsByLoginRequest) returns (UserCredentials);
 }
 
 message User {
   int64 id = 1;
   string email = 2;
-  string name = 3;
+  string username = 3;
 }
 
 message UserCredentials{
   User user = 1;
   string password_hash = 2;
+  string password_salt = 3;
 }
 
 message CreateUserRequest{
   string email = 1;
-  string name = 2;
+  string username = 2;
   string password_hash = 3;
+  string password_salt = 4;
 }
 
 message GetUserByIdRequest {
   int64 id = 1;
 }
 
-message GetCredentialsByEmailRequest {
-  string email = 1;
+// Matches either the username or the email, ignoring case.
+message GetCredentialsByLoginRequest {
+  string username_or_email = 1;
 }

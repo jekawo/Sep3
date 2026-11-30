@@ -1,20 +1,24 @@
 namespace WebApi.Models.Trips;
 
-public class Trip
-{
-    public long Id { get; set; }
-    public required string Name { get; set; }
-    public string? Description { get; set; }
-    public required string Destination { get; set; }
-    public DateOnly StartDate { get; set; }
-    public DateOnly EndDate { get; set; }
-    public List<long> MemberIds { get; set; } = [];
-}
+/// <summary>The little we show about another user.</summary>
+public record Participant(long Id, string Name);
+
+public record Trip(
+    long Id,
+    string Title,
+    string? Description,
+    string? Destination,
+    DateOnly? StartDate,
+    DateOnly? EndDate,
+    decimal? Budget,
+    long OrganizerId,
+    IReadOnlyList<Participant> Participants);
 
 public record TripCreation(
-    string Name,
+    string Title,
     string? Description,
-    string Destination,
-    DateOnly StartDate,
-    DateOnly EndDate,
+    string? Destination,
+    DateOnly? StartDate,
+    DateOnly? EndDate,
+    decimal? Budget,
     long CreatorId);

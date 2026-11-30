@@ -1,6 +1,6 @@
-namespace WebApi.Models.User;
+namespace Tagalong.Contracts.Response;
 
-public class Login
+public class LoginResponse
 {
     public required string Token { get; set; }
     public DateTime Expiry { get; set; }

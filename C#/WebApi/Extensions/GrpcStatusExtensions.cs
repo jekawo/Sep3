@@ -1,0 +1,27 @@
+using Grpc.Core;
+
+namespace WebApi.Extensions;
+
+public static class GrpcStatusExtensions
+{
+    extension(StatusCode status)
+    {
+        /// <summary>
+        /// The HTTP status for an error from the data server, or null for errors the client cannot
+        /// do anything about. Those get the normal 500 handling.
+        /// </summary>
+        public int? ToHttpStatus() => status switch
+        {
+            StatusCode.NotFound => StatusCodes.Status404NotFound,
+            StatusCode.PermissionDenied => StatusCodes.Status403Forbidden,
+            StatusCode.AlreadyExists => StatusCodes.Status409Conflict,
+            StatusCode.InvalidArgument => StatusCodes.Status422UnprocessableEntity,
+            // For example an expired invite: the request is fine, but no longer possible.
+            StatusCode.FailedPrecondition => StatusCodes.Status409Conflict,
+            StatusCode.Unimplemented => StatusCodes.Status501NotImplemented,
+            // The data server cannot be reached.
+            StatusCode.Unavailable => StatusCodes.Status503ServiceUnavailable,
+            _ => null
+        };
+    }
+}

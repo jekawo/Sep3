@@ -14,6 +14,9 @@ import tagalong.grpc.ListActivitiesRequest;
 import tagalong.grpc.ListActivitiesResponse;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 
 public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImplBase
 {
@@ -37,7 +40,7 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
             responseObserver.onError(invalid("Titel skal udfyldes"));
             return;
         }
-        if (request.hasPrice() && request.getPrice() < 0)
+        if (request.hasPricePerPerson() && request.getPricePerPerson() < 0)
         {
             responseObserver.onError(invalid("Prisen kan ikke være negativ"));
             return;
@@ -45,16 +48,29 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
 
         try
         {
+            if (!request.getDate().isBlank())
+            {
+                LocalDate.parse(request.getDate());
+            }
+            LocalTime start = parseTime(request.getStartTime());
+            LocalTime end = parseTime(request.getEndTime());
+            if (start != null && end != null && end.isBefore(start))
+            {
+                responseObserver.onError(invalid("Sluttidspunktet kan ikke ligge før starttidspunktet"));
+                return;
+            }
+        }
+        catch (DateTimeParseException e)
+        {
+            responseObserver.onError(invalid("Dato skal være yyyy-MM-dd og tidspunkter HH:mm"));
+            return;
+        }
+
+        try
+        {
             tripAccess.checkMember(request.getTripId(), request.getRequestingUserId());
 
-            Activity activity = activityDAO.create(
-                    request.getRequestingUserId(),
-                    request.getTripId(),
-                    request.getTitle().trim(),
-                    request.getDescription(),
-                    request.hasPrice() ? request.getPrice() : null,
-                    request.getLocation(),
-                    request.getLink());
+            Activity activity = activityDAO.create(request);
 
             responseObserver.onNext(activity);
             responseObserver.onCompleted();
@@ -133,6 +149,11 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
                 .setActivity(activity)
                 .setVotes(voteDAO.getVotes(activity.getId(), currentUserId))
                 .build();
+    }
+
+    private LocalTime parseTime(String value)
+    {
+        return value.isBlank() ? null : LocalTime.parse(value);
     }
 
     private StatusRuntimeException invalid(String message)

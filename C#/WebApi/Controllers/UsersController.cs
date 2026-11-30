@@ -13,7 +13,10 @@ namespace WebApi.Controllers;
 [ApiController]
 // The parameters on the class line are a primary constructor: they are injected by
 // dependency injection and can be used in every method.
-public class UsersController(IUserService userService, IAuthenticationService authenticationService) : ControllerBase
+public class UsersController(
+    IUserService userService,
+    IAuthenticationService authenticationService,
+    IInviteService inviteService) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
@@ -60,9 +63,9 @@ public class UsersController(IUserService userService, IAuthenticationService au
             return UnprocessableEntity(ModelState);
         }
 
-        var user = await userService.LoginByUsernameAndPassword(request.Username, request.Password);
+        var user = await userService.LoginByUsernameOrEmail(request.UsernameOrEmail, request.Password);
 
-        // The same answer for an unknown username and a wrong password,
+        // The same answer for an unknown user and a wrong password,
         // so login does not reveal which of the two was wrong.
         if (user is null)
         {
@@ -70,6 +73,29 @@ public class UsersController(IUserService userService, IAuthenticationService au
         }
 
         return Ok(await authenticationService.CreateLogin(user));
+    }
+
+    [HttpGet("invites/pending")]
+    [Authorize]
+    public async Task<IActionResult> GetPendingInvites()
+    {
+        return Ok(await inviteService.GetPending(User.GetUserId()));
+    }
+
+    [HttpPost("invites/{inviteId:long}/accept")]
+    [Authorize]
+    public async Task<IActionResult> AcceptInvite(long inviteId)
+    {
+        return Ok(await inviteService.AcceptDirect(User.GetUserId(), inviteId));
+    }
+
+    [HttpPost("invites/{inviteId:long}/decline")]
+    [Authorize]
+    public async Task<IActionResult> DeclineInvite(long inviteId)
+    {
+        await inviteService.DeclineDirect(User.GetUserId(), inviteId);
+
+        return NoContent();
     }
 
     // No [Authorize] on refresh and logout: the access token has often expired when they are

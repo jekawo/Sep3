@@ -5,11 +5,13 @@ import tagalong.grpc.Member;
 import tagalong.grpc.Trip;
 import tagalong.database.DatabaseConnection;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -20,10 +22,11 @@ public class TripDAOImpl implements TripDAO
 {
     @Override
     public Trip create(long userId, String title, String destination,
-                       String startDate, String endDate, String description) throws SQLException
+                       String startDate, String endDate, String description,
+                       Double budget) throws SQLException
     {
         String tripSql = "INSERT INTO trips (title, destination, start_date, end_date, "
-                + "description, created_by) VALUES (?, ?, ?, ?, ?, ?) RETURNING id";
+                + "description, created_by, budget) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id";
         String memberSql = "INSERT INTO trip_members (trip_id, user_id) VALUES (?, ?)";
 
         try (Connection connection = DatabaseConnection.getConnection())
@@ -35,11 +38,19 @@ public class TripDAOImpl implements TripDAO
                 try (PreparedStatement statement = connection.prepareStatement(tripSql))
                 {
                     statement.setString(1, title);
-                    statement.setString(2, destination);
+                    statement.setString(2, destination.isBlank() ? null : destination);
                     statement.setDate(3, toDate(startDate));
                     statement.setDate(4, toDate(endDate));
                     statement.setString(5, description);
                     statement.setLong(6, userId);
+                    if (budget == null)
+                    {
+                        statement.setNull(7, Types.NUMERIC);
+                    }
+                    else
+                    {
+                        statement.setBigDecimal(7, BigDecimal.valueOf(budget));
+                    }
 
                     try (ResultSet rs = statement.executeQuery())
                     {
@@ -57,15 +68,8 @@ public class TripDAOImpl implements TripDAO
 
                 connection.commit();
 
-                return Trip.newBuilder()
-                        .setId(tripId)
-                        .setTitle(title)
-                        .setDestination(nullToEmpty(destination))
-                        .setStartDate(nullToEmpty(startDate))
-                        .setEndDate(nullToEmpty(endDate))
-                        .setDescription(nullToEmpty(description))
-                        .setCreatedBy(userId)
-                        .build();
+                // Read it back, so the answer includes the member list.
+                return findById(tripId).orElseThrow();
             }
             catch (SQLException e)
             {
@@ -79,7 +83,7 @@ public class TripDAOImpl implements TripDAO
     public Optional<Trip> findById(long tripId) throws SQLException
     {
         String sql = "SELECT id, title, destination, start_date, end_date, description, "
-                + "created_by FROM trips WHERE id = ?";
+                + "created_by, budget FROM trips WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql))
@@ -101,7 +105,7 @@ public class TripDAOImpl implements TripDAO
     public List<Trip> findByUser(long userId) throws SQLException
     {
         String sql = "SELECT t.id, t.title, t.destination, t.start_date, t.end_date, "
-                + "t.description, t.created_by FROM trips t "
+                + "t.description, t.created_by, t.budget FROM trips t "
                 + "JOIN trip_members m ON m.trip_id = t.id "
                 + "WHERE m.user_id = ? ORDER BY t.start_date NULLS LAST, t.id";
 
@@ -125,7 +129,7 @@ public class TripDAOImpl implements TripDAO
     @Override
     public List<Member> findMembers(long tripId) throws SQLException
     {
-        String sql = "SELECT m.user_id, u.name, m.joined_at FROM trip_members m "
+        String sql = "SELECT m.user_id, u.username, m.joined_at FROM trip_members m "
                 + "JOIN users u ON u.id = m.user_id WHERE m.trip_id = ? ORDER BY m.joined_at";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -141,7 +145,7 @@ public class TripDAOImpl implements TripDAO
                     Instant joinedAt = rs.getTimestamp("joined_at").toInstant();
                     members.add(Member.newBuilder()
                             .setUserId(rs.getLong("user_id"))
-                            .setName(rs.getString("name"))
+                            .setUsername(rs.getString("username"))
                             .setJoinedAt(Timestamp.newBuilder()
                                     .setSeconds(joinedAt.getEpochSecond())
                                     .setNanos(joinedAt.getNano())
@@ -191,7 +195,7 @@ public class TripDAOImpl implements TripDAO
         Date start = rs.getDate("start_date");
         Date end = rs.getDate("end_date");
 
-        return Trip.newBuilder()
+        Trip.Builder builder = Trip.newBuilder()
                 .setId(rs.getLong("id"))
                 .setTitle(rs.getString("title"))
                 .setDestination(nullToEmpty(rs.getString("destination")))
@@ -199,7 +203,14 @@ public class TripDAOImpl implements TripDAO
                 .setEndDate(end == null ? "" : end.toString())
                 .setDescription(nullToEmpty(rs.getString("description")))
                 .setCreatedBy(rs.getLong("created_by"))
-                .build();
+                .addAllMembers(findMembers(rs.getLong("id")));
+
+        BigDecimal budget = rs.getBigDecimal("budget");
+        if (budget != null)
+        {
+            builder.setBudget(budget.doubleValue());
+        }
+        return builder.build();
     }
 
     private Date toDate(String value)

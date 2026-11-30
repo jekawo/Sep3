@@ -6,8 +6,6 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
-import "google/protobuf/timestamp.proto";
-
 service VoteService {
   rpc SetVote(SetVoteRequest) returns (ActivityVotes);
   rpc RemoveVote(RemoveVoteRequest) returns (ActivityVotes);
@@ -21,7 +19,7 @@ enum VoteValue {
 
 message VoteInfo {
   int64 user_id = 1;
-  string user_name = 2;
+  string username = 2;
   VoteValue value = 3;
 }
 

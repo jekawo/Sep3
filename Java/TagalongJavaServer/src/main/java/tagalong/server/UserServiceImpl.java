@@ -1,7 +1,7 @@
 package tagalong.server;
 
 import tagalong.grpc.CreateUserRequest;
-import tagalong.grpc.GetCredentialsByEmailRequest;
+import tagalong.grpc.GetCredentialsByLoginRequest;
 import tagalong.grpc.GetUserByIdRequest;
 import tagalong.grpc.User;
 import tagalong.grpc.UserCredentials;
@@ -11,6 +11,7 @@ import io.grpc.stub.StreamObserver;
 import tagalong.dao.UserDAO;
 
 import java.sql.SQLException;
+import java.util.Optional;
 
 public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase
 {
@@ -26,11 +27,20 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase
     @Override
     public void createUser(CreateUserRequest request, StreamObserver<User> responseObserver)
     {
-        if (request.getEmail().isBlank() || request.getName().isBlank()
-                || request.getPasswordHash().isBlank())
+        if (request.getEmail().isBlank() || request.getUsername().isBlank()
+                || request.getPasswordHash().isBlank() || request.getPasswordSalt().isBlank())
         {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("email, name og password_hash skal udfyldes")
+                    .withDescription("email, username, password_hash og password_salt skal udfyldes")
+                    .asRuntimeException());
+            return;
+        }
+
+        // Login accepts either a username or an email, so a username must not look like an email.
+        if (request.getUsername().contains("@"))
+        {
+            responseObserver.onError(Status.INVALID_ARGUMENT
+                    .withDescription("Brugernavnet må ikke indeholde @")
                     .asRuntimeException());
             return;
         }
@@ -38,7 +48,8 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase
         try
         {
             User user = userDAO.create(request.getEmail().trim().toLowerCase(),
-                    request.getName().trim(), request.getPasswordHash());
+                    request.getUsername().trim(), request.getPasswordHash(),
+                    request.getPasswordSalt());
             responseObserver.onNext(user);
             responseObserver.onCompleted();
         }
@@ -47,7 +58,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase
             if (UNIQUE_VIOLATION.equals(e.getSQLState()))
             {
                 responseObserver.onError(Status.ALREADY_EXISTS
-                        .withDescription("E-mailen er allerede i brug")
+                        .withDescription("E-mailen eller brugernavnet er allerede i brug")
                         .asRuntimeException());
             }
             else
@@ -79,25 +90,46 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase
     }
 
     @Override
-    public void getCredentialsByEmail(GetCredentialsByEmailRequest request,
-                                      StreamObserver<UserCredentials> responseObserver)
+    public void getCredentialsById(GetUserByIdRequest request,
+                                   StreamObserver<UserCredentials> responseObserver)
     {
         try
         {
-            userDAO.findCredentialsByEmail(request.getEmail().trim().toLowerCase()).ifPresentOrElse(
-                    credentials ->
-                    {
-                        responseObserver.onNext(credentials);
-                        responseObserver.onCompleted();
-                    },
-                    () -> responseObserver.onError(Status.NOT_FOUND
-                            .withDescription("Bruger findes ikke")
-                            .asRuntimeException()));
+            respond(userDAO.findCredentialsById(request.getId()), responseObserver);
         }
         catch (SQLException e)
         {
             responseObserver.onError(internalError(e));
         }
+    }
+
+    @Override
+    public void getCredentialsByLogin(GetCredentialsByLoginRequest request,
+                                      StreamObserver<UserCredentials> responseObserver)
+    {
+        try
+        {
+            respond(userDAO.findCredentialsByLogin(request.getUsernameOrEmail().trim()),
+                    responseObserver);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
+        }
+    }
+
+    private void respond(Optional<UserCredentials> credentials,
+                         StreamObserver<UserCredentials> responseObserver)
+    {
+        credentials.ifPresentOrElse(
+                found ->
+                {
+                    responseObserver.onNext(found);
+                    responseObserver.onCompleted();
+                },
+                () -> responseObserver.onError(Status.NOT_FOUND
+                        .withDescription("Bruger findes ikke")
+                        .asRuntimeException()));
     }
 
     private io.grpc.StatusRuntimeException internalError(SQLException e)
