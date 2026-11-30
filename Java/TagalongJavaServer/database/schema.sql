@@ -1,7 +1,3 @@
--- Tables used by the Tagalong Java server. Run once against an empty database:
---   psql -U <user> -d <database> -f database/schema.sql
--- "IF NOT EXISTS" does not change tables that are already there.
-
 CREATE TABLE IF NOT EXISTS users (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username      TEXT NOT NULL,
@@ -10,7 +6,6 @@ CREATE TABLE IF NOT EXISTS users (
     password_salt TEXT NOT NULL
 );
 
--- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
 
@@ -63,7 +58,6 @@ CREATE TABLE IF NOT EXISTS votes (
     UNIQUE (activity_id, user_id)
 );
 
--- Invite links are not addressed to anyone: whoever has the token can join the trip.
 CREATE TABLE IF NOT EXISTS trip_invite_links (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -73,8 +67,6 @@ CREATE TABLE IF NOT EXISTS trip_invite_links (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Direct invites are addressed to a lower case email or username, so someone can be invited
--- before they have registered.
 CREATE TABLE IF NOT EXISTS trip_direct_invites (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
