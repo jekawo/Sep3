@@ -1,0 +1,94 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Side-1" id="kPFYabvWuUgHf10a6nMq">
+    <mxGraphModel dx="3172" dy="2563" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="fIz4F-mapk0SwbMEptyW-47" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-44" value="henter/gemmer stemmedata">
+          <mxGeometry relative="1" x="0.0162" y="20" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-48" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-35" value="henter og gemmer brugerdata">
+          <mxGeometry relative="1" x="-0.3798" y="-10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-49" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-39" value="henter og gemmer rejsedata">
+          <mxGeometry relative="1" x="0.4944" y="-15" as="geometry">
+            <mxPoint x="15" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-50" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-37" value="henter og gemmer aktivitetsdata">
+          <mxGeometry relative="1" x="0.5213" y="-15" as="geometry">
+            <mxPoint x="15" y="-15" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-51" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-41" value="henter og gemmer budgetdata">
+          <mxGeometry relative="1" x="-0.3156" y="10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-52" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="fIz4F-mapk0SwbMEptyW-46" value="henter og gemmer deltagerdata">
+          <mxGeometry relative="1" x="0.0624" y="-20" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="eQHFf37EasU7vbzVZtsd-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#e1d5e7;strokeColor=#9673a6;" value="Java server - Spring boot&lt;div&gt;&lt;font size=&quot;1&quot;&gt;Modtager requests fra Web API via gRPC&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="250" x="270" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="eQHFf37EasU7vbzVZtsd-13" edge="1" parent="1" source="eQHFf37EasU7vbzVZtsd-12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" target="eQHFf37EasU7vbzVZtsd-1" value="grpc request/response">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eQHFf37EasU7vbzVZtsd-12" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="WEB API" vertex="1">
+          <mxGeometry height="80" width="120" x="335" y="-50" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-34" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-35" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="fIz4F-mapk0SwbMEptyW-42" value="SQL-Forespørgsler">
+          <mxGeometry relative="1" x="0.3493" y="-15" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-35" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="UserRepository" vertex="1">
+          <mxGeometry height="60" width="120" x="72" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-36" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="fIz4F-mapk0SwbMEptyW-42" value="SQL-Forespørgsler">
+          <mxGeometry relative="1" x="-0.1456" y="15" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-37" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="ActivityRepository" vertex="1">
+          <mxGeometry height="60" width="120" x="433" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-38" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="fIz4F-mapk0SwbMEptyW-42" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-39" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="Trip&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(0, 0, 0), rgb(255, 255, 255));&quot;&gt;Repository&lt;/span&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="247" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-40" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-41" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="fIz4F-mapk0SwbMEptyW-42" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="653" y="320" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-41" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="BudgetRepository" vertex="1">
+          <mxGeometry height="60" width="120" x="603" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-42" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Database&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="120" x="337" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-43" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="fIz4F-mapk0SwbMEptyW-42">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-44" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="VoteRepository" vertex="1">
+          <mxGeometry height="60" width="120" x="-103" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-45" edge="1" parent="1" source="fIz4F-mapk0SwbMEptyW-46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="fIz4F-mapk0SwbMEptyW-42">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fIz4F-mapk0SwbMEptyW-46" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#f8cecc;strokeColor=#b85450;" value="TripMember Repository" vertex="1">
+          <mxGeometry height="60" width="120" x="773" y="230" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
