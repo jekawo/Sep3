@@ -1,0 +1,67 @@
+/* ExpenseRow – a plain list row (no card). The page puts the rows inside a card or list. */
+
+.expense-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-12) 0;
+}
+
+.expense-row__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.expense-row__text p {
+    margin: 0;
+}
+
+.expense-row__description {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* small grey "edited" tag */
+.expense-row__edited {
+    padding: 0 var(--space-8);
+    border-radius: var(--radius-full);
+    background: var(--color-wire-light);
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.expense-row__amount {
+    flex-shrink: 0;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* small grey pencil button */
+.expense-row__edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.expense-row__edit:hover {
+    background: var(--color-wire-light);
+    color: var(--color-text);
+}

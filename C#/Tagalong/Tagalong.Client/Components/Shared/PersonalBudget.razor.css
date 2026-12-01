@@ -1,0 +1,108 @@
+/* PersonalBudget – Figma "Budget / Personal".
+   Note: --radius-l, --card-padding and the --text-* sizes grow a little at ≥ 768px (see app.css),
+   so the Figma px values below are the phone sizes. */
+
+.budget {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    padding: var(--card-padding);                 /* 16px */
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-l);               /* 24px */
+    box-shadow: var(--shadow-hard);               /* 3px 3px 0 border colour */
+}
+
+/* Top row: "Your budget" ··· "1.720 / 3.000 kr" */
+.budget__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-12);
+}
+
+.budget__title {
+    margin: 0;
+    font-size: var(--text-h3);                    /* 17px */
+    font-weight: 700;
+}
+
+.budget__used {
+    font-size: var(--text-body);                  /* 15px */
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Bar: Spent (lime) + Planned (cyan) side by side */
+.budget__bar {
+    display: flex;
+    height: 16px;
+    overflow: hidden;
+    background: var(--color-wire-light);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-full);
+}
+
+.budget__part {
+    height: 100%;
+    transition: width 0.2s ease;
+}
+
+.budget__part--spent,
+.budget__swatch--spent {
+    background: var(--color-accent-lime);
+}
+
+.budget__part--planned,
+.budget__swatch--planned {
+    background: var(--color-accent-cyan);
+}
+
+/* Legend: ■ Spent 1.240 kr   ■ Planned 480 kr   Left 1.280 kr */
+.budget__legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-12);
+    font-size: var(--text-caption);               /* 11px */
+}
+
+.budget__legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.budget__swatch {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;                           /* no 3px radius variable in app.css */
+}
+
+.budget__left {
+    color: var(--color-text-muted);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.budget__note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);               /* 11px */
+}
+
+/* ----- Over budget ----- */
+
+.budget--over .budget__used,
+.budget--over .budget__left {
+    color: var(--color-danger);
+}
+
+.budget--over .budget__part--planned,
+.budget--over .budget__swatch--planned {
+    background: var(--color-accent-cherry);
+}

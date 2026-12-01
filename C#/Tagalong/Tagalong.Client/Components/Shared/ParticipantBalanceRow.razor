@@ -1,0 +1,81 @@
+@using System.Globalization
+@* One person on the Budget page: avatar, name, "Owes you / You owe / Settled" pill.
+   If ChildContent is given, the row gets a chevron and can be expanded: divider, the expense lines
+   (ChildContent – usually BalanceExpenseLine), and a "Net: …" summary. *@
+<div class="balance-row @(expanded ? "balance-row--expanded" : "")">
+    @if (CanExpand)
+    {
+        <button type="button" class="balance-row__header balance-row__header--button"
+                aria-expanded="@(expanded ? "true" : "false")" @onclick="Toggle">
+            @HeaderContent
+            @* ▾ chevron – turns upside down when expanded *@
+            <svg class="balance-row__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+            </svg>
+        </button>
+    }
+    else
+    {
+        <div class="balance-row__header">
+            @HeaderContent
+        </div>
+    }
+
+    @if (expanded && CanExpand)
+    {
+        <div class="balance-row__content">
+            @ChildContent
+            <p class="balance-row__net">@NetText</p>
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>The other person's name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>+ = they owe you, − = you owe them, 0 = settled.</summary>
+    [Parameter] public decimal Balance { get; set; }
+
+    /// <summary>The shared expense lines (usually BalanceExpenseLine). No ChildContent = the row can't be expanded.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    // Only this component needs to know if it is open, so it is not a parameter
+    private bool expanded;
+
+    private bool CanExpand => ChildContent is not null;
+
+    private void Toggle() => expanded = !expanded;
+
+    // Always positive – the text says who owes whom. "318 kr", "312.5 kr"
+    private string AmountText => $"{Math.Abs(Balance).ToString("0.##", Culture)} kr";
+
+    private string NetText =>
+        Balance > 0 ? $"Net: {Name} owes you {AmountText}"
+        : Balance < 0 ? $"Net: you owe {Name} {AmountText}"
+        : "Net: settled";
+
+    // Avatar, name and pill – the same in the button and the non-expandable version
+    private RenderFragment HeaderContent => __builder =>
+    {
+        <Avatar Name="@Name" />
+
+        <span class="balance-row__name">@Name</span>
+
+        @if (Balance > 0)
+        {
+            <Badge Type="Badge.BadgeType.Success">Owes you @AmountText</Badge>
+        }
+        else if (Balance < 0)
+        {
+            <Badge Type="Badge.BadgeType.Info">You owe @AmountText</Badge>
+        }
+        else
+        {
+            <span class="balance-row__settled">Settled</span>
+        }
+    };
+}

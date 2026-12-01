@@ -1,0 +1,17 @@
+/* SettingsList – card with the app's outline + hard shadow. No padding: the rows go edge to edge. */
+
+.settings-list {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;                 /* keeps the rows' hover background inside the rounded corners */
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-hard);
+}
+
+/* 1px divider between rows. ::deep is needed because the rows come from ChildContent
+   (they belong to the page's CSS scope, not this component's). */
+.settings-list ::deep > :not(:last-child) {
+    border-bottom: 1px solid var(--color-wire-light);
+}

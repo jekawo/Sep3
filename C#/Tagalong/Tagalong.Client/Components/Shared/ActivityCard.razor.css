@@ -25,6 +25,26 @@
     min-width: 0;
 }
 
+/* "Edit" – a <button> that looks like a link */
+.activity-card__edit {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.activity-card__edit:hover {
+    text-decoration: underline;
+}
+
 .activity-card__footer {
     display: flex;
     align-items: center;

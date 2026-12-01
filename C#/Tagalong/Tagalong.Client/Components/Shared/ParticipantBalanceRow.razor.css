@@ -1,0 +1,72 @@
+/* ParticipantBalanceRow – plain list row (no card). Expandable only when it has ChildContent. */
+
+.balance-row__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    width: 100%;
+    padding: var(--space-12) var(--space-8);
+    border: none;
+    border-radius: var(--radius-m);
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+}
+
+.balance-row__header--button {
+    cursor: pointer;
+}
+
+.balance-row__header--button:hover {
+    background: var(--color-wire-light);
+}
+
+.balance-row__name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* Grey "Settled" pill – same size and outline as Badge (Badge has no grey type) */
+.balance-row__settled {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-4) var(--space-12);
+    border: var(--border-thin) solid var(--color-border);
+    border-radius: var(--radius-full);
+    background: var(--color-wire-light);
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.balance-row__chevron {
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    transition: transform 0.15s ease;
+}
+
+.balance-row--expanded .balance-row__chevron {
+    transform: rotate(180deg);
+}
+
+/* Expanded area: thin divider on top, lines up with the name
+   (header padding 8 + avatar 40 + gap 12 = 60px) */
+.balance-row__content {
+    margin: 0 var(--space-8) var(--space-8) 60px;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-wire-light);
+}
+
+.balance-row__net {
+    margin: var(--space-4) 0 0;
+    padding-top: var(--space-8);
+    border-top: 1px dashed var(--color-wire-light);
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+    font-weight: 600;
+}

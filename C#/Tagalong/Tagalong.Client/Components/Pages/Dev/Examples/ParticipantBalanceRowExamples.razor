@@ -1,0 +1,38 @@
+<section class="stack">
+    <h2>ParticipantBalanceRow + BalanceExpenseLine</h2>
+    <p class="text-small text-muted">
+        Click a row to expand it. The lines inside are BalanceExpenseLine (ChildContent written by this page);
+        their + / − shares add up to the balance in the pill. Rows without ChildContent have no chevron and don't expand.
+    </p>
+    <p class="text-small">Last edit click: <strong>@(lastEdit ?? "none yet")</strong></p>
+
+    <div class="card card--flat balance-examples">
+        @* +525 − 207 = +318 → Emre owes you 318 kr *@
+        <ParticipantBalanceRow Name="Emre Kekec" Balance="318m">
+            <BalanceExpenseLine Description="Hotel, 2 nights" PaidByYou="true" OtherName="Emre" Share="525m"
+                                ShowEdit="true" OnEdit="@(() => lastEdit = "Hotel, 2 nights")" />
+            <BalanceExpenseLine Description="Dinner at Mustafa's" PaidByYou="false" OtherName="Emre" Share="207m"
+                                Edited="true" ShowEdit="true" OnEdit="@(() => lastEdit = "Dinner at Mustafa's")" />
+        </ParticipantBalanceRow>
+
+        @* −312.5 + 40 = −272.5 → you owe Katalina 272.5 kr *@
+        <ParticipantBalanceRow Name="Katalina Haritova" Balance="-272.5m">
+            <BalanceExpenseLine Description="Groceries for the flat" PaidByYou="false" OtherName="Katalina" Share="312.5m" />
+            <BalanceExpenseLine Description="Museum tickets" PaidByYou="true" OtherName="Katalina" Share="40m" />
+        </ParticipantBalanceRow>
+
+        @* +100 − 100 = 0 → settled *@
+        <ParticipantBalanceRow Name="Hatice Cevirici" Balance="0m">
+            <BalanceExpenseLine Description="Train to Potsdam" PaidByYou="true" OtherName="Hatice" Share="100m" />
+            <BalanceExpenseLine Description="Coffee and cake" PaidByYou="false" OtherName="Hatice" Share="100m" />
+        </ParticipantBalanceRow>
+
+        @* No ChildContent → no chevron, not expandable *@
+        <ParticipantBalanceRow Name="Jesper Wohlgemuth" Balance="0m" />
+    </div>
+    <p class="text-caption text-muted">Owes you (lime) · You owe (primary-soft) · Settled (grey) · no shared expenses (not expandable)</p>
+</section>
+
+@code {
+    private string? lastEdit;
+}

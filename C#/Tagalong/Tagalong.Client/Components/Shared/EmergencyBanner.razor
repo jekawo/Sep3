@@ -1,0 +1,16 @@
+@* Big danger-coloured banner at the top of the Emergency page. The whole banner is a tel: link. *@
+<a class="emergency-banner" href="@TelHref">
+    <span class="emergency-banner__number">Emergency: @Number</span>
+    <span class="emergency-banner__details">@Details</span>
+</a>
+
+@code {
+    /// <summary>The local emergency number, e.g. "112".</summary>
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>Small text under the number, e.g. "Police, fire and ambulance in Germany".</summary>
+    [Parameter, EditorRequired] public string Details { get; set; } = "";
+
+    // Spaces removed so every phone can dial it
+    private string TelHref => "tel:" + string.Concat(Number.Where(c => !char.IsWhiteSpace(c)));
+}

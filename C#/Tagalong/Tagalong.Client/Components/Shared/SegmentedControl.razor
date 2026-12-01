@@ -1,0 +1,38 @@
+@* Two equal options in a pill, e.g. "Total" / "Per person". Use with @bind-SelectedIndex. *@
+<div class="segmented" role="group">
+    <button type="button"
+            class="segmented__option @(SelectedIndex == 0 ? "segmented__option--selected" : "")"
+            aria-pressed="@(SelectedIndex == 0 ? "true" : "false")"
+            @onclick="() => Select(0)">
+        @First
+    </button>
+    <button type="button"
+            class="segmented__option @(SelectedIndex == 1 ? "segmented__option--selected" : "")"
+            aria-pressed="@(SelectedIndex == 1 ? "true" : "false")"
+            @onclick="() => Select(1)">
+        @Second
+    </button>
+</div>
+
+@code {
+    /// <summary>Text of the left option (index 0).</summary>
+    [Parameter, EditorRequired] public string First { get; set; } = "";
+
+    /// <summary>Text of the right option (index 1).</summary>
+    [Parameter, EditorRequired] public string Second { get; set; } = "";
+
+    /// <summary>0 = First is selected, 1 = Second is selected.</summary>
+    [Parameter] public int SelectedIndex { get; set; }
+
+    /// <summary>Called with the new index when the user picks the other option.</summary>
+    [Parameter] public EventCallback<int> SelectedIndexChanged { get; set; }
+
+    private async Task Select(int index)
+    {
+        // Clicking the option that is already selected does nothing
+        if (index == SelectedIndex)
+            return;
+
+        await SelectedIndexChanged.InvokeAsync(index);
+    }
+}

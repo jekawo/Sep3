@@ -1,0 +1,33 @@
+<section class="stack">
+    <h2>SettingsList + SettingsRow</h2>
+    <p class="text-small text-muted">Like the Account page. Click a row to test OnClick.</p>
+    <p class="text-small">Last click: <strong>@(lastClick ?? "none yet")</strong></p>
+
+    <div class="settings-examples">
+        <p class="text-caption text-muted">With subtitles</p>
+        <SettingsList>
+            <SettingsRow Title="Change password" Subtitle="Last changed 3 months ago" Icon="lock" OnClick="@(() => lastClick = "Change password")" />
+            <SettingsRow Title="Emergency contacts" Subtitle="2 contacts" Icon="phone" OnClick="@(() => lastClick = "Emergency contacts")" />
+            <SettingsRow Title="My trips" Subtitle="Berlin Christmas trip and 2 more" Icon="trips" OnClick="@(() => lastClick = "My trips")" />
+        </SettingsList>
+
+        <p class="text-caption text-muted">No subtitles + a single row (no divider)</p>
+        <SettingsList>
+            <SettingsRow Title="Change password" Icon="lock" OnClick="@(() => lastClick = "Change password (no subtitle)")" />
+            <SettingsRow Title="Log out" Icon="login" OnClick="@(() => lastClick = "Log out")" />
+        </SettingsList>
+        <SettingsList>
+            <SettingsRow Title="Only one row" Subtitle="A very long subtitle that has to wrap onto a second line on a small phone screen" Icon="activities" OnClick="@(() => lastClick = "Only one row")" />
+        </SettingsList>
+
+        <p class="text-caption text-muted">New NavIcons</p>
+        <div class="row">
+            <NavIcon Name="lock" /> lock
+            <NavIcon Name="phone" /> phone
+        </div>
+    </div>
+</section>
+
+@code {
+    private string? lastClick;
+}

@@ -1,0 +1,38 @@
+@* One emergency contact: name, "relation · phone" under it, and a Call button.
+   Phones (< 768px): Call button on the right. Bigger screens: no Call button, the number is shown there instead. *@
+<div class="contact-row @(ShowCall ? "contact-row--call" : "")">
+    <div class="contact-row__text">
+        <p class="contact-row__name">@Name</p>
+        <p class="text-small text-muted">
+            @if (!string.IsNullOrWhiteSpace(Relation))
+            {
+                <span>@Relation</span>
+                <span class="contact-row__sub-phone"> · </span>
+            }
+            <span class="contact-row__sub-phone">@Phone</span>
+        </p>
+    </div>
+
+    @if (ShowCall)
+    {
+        <a class="btn btn--secondary btn--small contact-row__call" href="@TelHref" aria-label="Call @Name">Call</a>
+        <a class="contact-row__number" href="@TelHref">@Phone</a>
+    }
+</div>
+
+@code {
+    /// <summary>The contact's name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>Phone number with country code, e.g. "+45 12 34 56 78".</summary>
+    [Parameter, EditorRequired] public string Phone { get; set; } = "";
+
+    /// <summary>e.g. "Mother", "Partner" (optional).</summary>
+    [Parameter] public string? Relation { get; set; }
+
+    /// <summary>false = no Call button / number on the right (the phone is still shown under the name).</summary>
+    [Parameter] public bool ShowCall { get; set; } = true;
+
+    // "tel:+4512345678" – spaces removed so every phone can dial it
+    private string TelHref => "tel:" + string.Concat(Phone.Where(c => !char.IsWhiteSpace(c)));
+}

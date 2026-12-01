@@ -1,6 +1,8 @@
 <section class="stack">
     <h2>ActivityCard</h2>
-    <p class="text-small text-muted">You are "Rumeysa" (id 5). Click Vote / Voted to toggle – the "You" avatar and the label update.</p>
+    <p class="text-small text-muted">You are "Rumeysa" (id 5). Click Vote / Voted to toggle – the "You" avatar and the label update.
+        "Edit" is shown on the cards you suggested.</p>
+    <p class="text-small">Last edit click: <strong>@(lastEdit ?? "none yet")</strong></p>
 
     <div class="card-grid">
         @foreach (var item in items)
@@ -11,7 +13,9 @@
                               CurrentUserId="me.Id"
                               HasOverlap="item.Overlap"
                               ShowDetails="item.Details"
-                              OnToggleVote="() => Toggle(item)" />
+                              ShowEdit="item.Edit"
+                              OnToggleVote="() => Toggle(item)"
+                              OnEdit="() => lastEdit = item.Activity.Name" />
             </div>
         }
     </div>
@@ -31,7 +35,10 @@
         public required ActivityDto Activity { get; set; }
         public bool Overlap { get; init; }
         public bool Details { get; init; }
+        public bool Edit { get; init; }
     }
+
+    private string? lastEdit;
 
     private List<Item> items = new();
 
@@ -54,7 +61,13 @@
 
             new() { Caption = "Suggested by you, no votes, no date/time",
                     Activity = Make(4, "Find a good currywurst", null, null, null,
-                                    null, null, me, new()) }
+                                    null, null, me, new()),
+                    Edit = true },
+
+            new() { Caption = "Suggested by you, Edit + time overlap (long title)",
+                    Activity = Make(5, "Late-night döner crawl through Kreuzberg", new(2026, 12, 5), new(17, 30), new(20, 0),
+                                    null, 12, me, new() { me, emre }),
+                    Overlap = true, Edit = true }
         };
     }
 
