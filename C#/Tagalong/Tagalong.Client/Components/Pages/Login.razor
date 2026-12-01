@@ -92,7 +92,7 @@
 
         </EditForm>
 
-        <a href="/register" class="btn btn--ghost btn--block">
+        <a href="@RegisterUrl" class="btn btn--ghost btn--block">
             Create account
         </a>
 
@@ -136,7 +136,15 @@
             
             model.Password = string.Empty;
 
-            Nav.NavigateTo("/trips");
+            if (!string.IsNullOrWhiteSpace(InviteCode))
+            {
+                Nav.NavigateTo(
+                    $"/invite/{Uri.EscapeDataString(InviteCode)}");
+            }
+            else
+            {
+                Nav.NavigateTo("/trips");
+            }
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -157,4 +165,12 @@
             loading = false;
         }
     }
+    
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? InviteCode { get; set; }
+
+    private string RegisterUrl =>
+        string.IsNullOrWhiteSpace(InviteCode)
+            ? "/register"
+            : $"/register?invite={Uri.EscapeDataString(InviteCode)}";
 }

@@ -130,3 +130,8 @@
         height: 130px;
     }
 }
+
+.invite-error {
+    color: var(--color-danger, #B5185F);
+    font-size: var(--text-small);
+}
