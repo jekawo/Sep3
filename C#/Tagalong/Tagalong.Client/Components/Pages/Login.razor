@@ -3,7 +3,6 @@
 
 @using Tagalong.Client.Services.Interfaces
 @inject IAuthService AuthService
-@inject CustomAuthStateProvider AuthStateProvider
 @inject TokenStore TokenStore
 @inject NavigationManager Nav
 
@@ -128,11 +127,7 @@
                 return;
             }
 
-            var claims = JwtHelper.GetClaims(login.Token);
-            
-            TokenStore.SetTokens(login);
-
-            AuthStateProvider.SetAuthenticatedUser(claims);
+            await TokenStore.SetTokensAsync(login);
             
             model.Password = string.Empty;
 
