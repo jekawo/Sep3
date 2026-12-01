@@ -1,6 +1,12 @@
 
 @page "/invites/{InviteId:int}"
 
+@using Tagalong.Client.Services.Interfaces
+
+@inject IInviteService InviteService
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
 <div class="accept-invite-page stack">
 
     @* Mobile header *@
@@ -15,113 +21,245 @@
 
         <h2>Trip invite</h2>
 
-        <Avatar Name="A B" />
+        <Avatar Name="@Me.Name" />
 
     </header>
 
-    @* Invitation heading *@
-
-    <div class="invitation-heading">
-
-        <div class="new-invite">
-            <Badge Type="Badge.BadgeType.Info">
-                New invite
-            </Badge>
-        </div>
-
-        <h1>Join “Weekend i København”?</h1>
-
-    </div>
-
-    @* Trip preview *@
-
-    <article class="card trip-preview">
-
-        <div class="trip-preview-cover">
-
-            <Stamp Label="KØBENHAVN"
-                   Color="Stamp.StampColor.Lime"
-                   Size="Stamp.StampSize.Medium"
-                   Rotation="6" />
-
-        </div>
-
-        <h3>Weekend i København</h3>
-
-        <p class="text-caption text-muted">
-            København, Danmark · 12 – 14 Jun 2027
+    @if (loading)
+    {
+        <p class="empty-state">
+            Loading invitation...
         </p>
+    }
+    else if (invite is null)
+    {
+        <div class="card card--flat card--warning">
 
-        <div class="avatar-stack">
-            <Avatar Name="A B" Small="true" />
-            <Avatar Name="A B" Small="true" />
-            <Avatar Name="A B" Small="true" />
-            <Avatar Name="A B" Small="true" />
-            <Avatar Name="A B" Small="true" />
-        </div>
+            <p>@error</p>
 
-    </article>
+            <button type="button"
+                    class="btn btn--secondary"
+                    @onclick="LoadInviteAsync">
+                Try again
+            </button>
 
-    @* Invitation details *@
-
-    <section class="card invitation-details">
-
-        <div class="detail-row">
-
-            <span class="text-muted">
-                Invited by
-            </span>
-
-            <span class="detail-value">
-                Katalina Haritova (organizer)
-            </span>
+            <a href="/trips"
+               class="btn btn--primary">
+                Back to trips
+            </a>
 
         </div>
+    }
+    else
+    {
+        @* Invitation heading *@
 
-        <div class="detail-row">
+        <div class="invitation-heading">
 
-            <span class="text-muted">
-                Participants
-            </span>
+            <div class="new-invite">
+                <Badge Type="Badge.BadgeType.Info">
+                    New invite
+                </Badge>
+            </div>
 
-            <span class="detail-value">
-                4 people have joined
-            </span>
+            <h1>Join “@invite.Trip.Name”?</h1>
 
         </div>
 
-        <div class="detail-row">
+        @* Trip preview *@
 
-            <span class="text-muted">
-                Activities
-            </span>
+        <article class="card trip-preview">
 
-            <span class="detail-value">
-                3 suggested so far
-            </span>
+            <div class="trip-preview-cover">
+
+                <Stamp Label="@Stamp.LabelFor(
+                           invite.Trip.Destination,
+                           invite.Trip.Name)"
+                       Color="@Stamp.ColorFor(invite.Trip.Id)"
+                       Size="Stamp.StampSize.Medium"
+                       Rotation="6" />
+
+            </div>
+
+            <h3>@invite.Trip.Name</h3>
+
+            <p class="text-caption text-muted">
+                @TripFormatting.Meta(invite.Trip)
+            </p>
+
+            <div class="avatar-stack">
+
+                @foreach (var participant in invite.Trip.Participants.Take(5))
+                {
+                    <Avatar Name="@participant.Name"
+                            Small="true" />
+                }
+
+            </div>
+
+        </article>
+
+        @* Invitation details *@
+
+        <section class="card invitation-details">
+
+            <div class="detail-row">
+
+                <span class="text-muted">
+                    Invited by
+                </span>
+
+                <span class="detail-value">
+                    @invite.InvitedBy.Name
+
+                    @if (invite.InvitedBy.Id == invite.Trip.OrganizerId)
+                    {
+                        <span>(organizer)</span>
+                    }
+                </span>
+
+            </div>
+
+            <div class="detail-row">
+
+                <span class="text-muted">
+                    Participants
+                </span>
+
+                <span class="detail-value">
+                    @invite.Trip.Participants.Count people have joined
+                </span>
+
+            </div>
+
+        </section>
+
+        @* Invitation actions *@
+
+        <div class="form-row invitation-actions">
+
+            <button type="button"
+                    class="btn btn--secondary"
+                    @onclick="DeclineInviteAsync"
+                    disabled="@processing">
+
+                @(declining ? "Declining..." : "Decline")
+
+            </button>
+
+            <button type="button"
+                    class="btn btn--primary"
+                    @onclick="AcceptInviteAsync"
+                    disabled="@processing">
+
+                @(accepting ? "Accepting..." : "Accept invite")
+
+            </button>
 
         </div>
 
-    </section>
-
-    @* Invitation actions *@
-
-    <div class="form-row invitation-actions">
-
-        <button type="button"
-                class="btn btn--secondary">
-            Decline
-        </button>
-
-        <button type="button"
-                class="btn btn--primary">
-            Accept invite
-        </button>
-
-    </div>
+        @if (error is not null)
+        {
+            <p class="invite-error" role="alert">
+                @error
+            </p>
+        }
+    }
 
 </div>
 
 @code {
     [Parameter] public int InviteId { get; set; }
+
+    private InviteDto? invite;
+
+    private bool loading = true;
+    private bool accepting;
+    private bool declining;
+
+    private bool processing => accepting || declining;
+
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadInviteAsync();
+    }
+
+    private async Task LoadInviteAsync()
+    {
+        loading = true;
+        error = null;
+        invite = null;
+
+        try
+        {
+            var invites =
+                await InviteService.GetPendingInvitesAsync();
+
+            invite = invites.FirstOrDefault(
+                i => i.Id == InviteId);
+
+            if (invite is null)
+            {
+                error = "This invitation is no longer available.";
+            }
+        }
+        catch (Exception)
+        {
+            error = "Unable to load invitation. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task AcceptInviteAsync()
+    {
+        if (processing || invite is null)
+            return;
+
+        accepting = true;
+        error = null;
+
+        try
+        {
+            await InviteService.AcceptDirectInviteAsync(InviteId);
+
+            Nav.NavigateTo("/trips");
+        }
+        catch (Exception)
+        {
+            error = "Unable to accept invitation. Please try again.";
+        }
+        finally
+        {
+            accepting = false;
+        }
+    }
+
+    private async Task DeclineInviteAsync()
+    {
+        if (processing || invite is null)
+            return;
+
+        declining = true;
+        error = null;
+
+        try
+        {
+            await InviteService.DeclineAsync(InviteId);
+
+            Nav.NavigateTo("/trips");
+        }
+        catch (Exception)
+        {
+            error = "Unable to decline invitation. Please try again.";
+        }
+        finally
+        {
+            declining = false;
+        }
+    }
 }
