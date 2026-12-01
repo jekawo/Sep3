@@ -1,0 +1,52 @@
+@using System.Globalization
+@* One person in "Split between": checkbox, avatar, name, and their share when checked. Use with @bind-Checked.
+   The whole row is a <label>, so clicking anywhere on it toggles the (real, keyboard-accessible) checkbox. *@
+<label class="split-row @(Checked ? "split-row--checked" : "")">
+    <input type="checkbox" class="split-row__input" checked="@Checked" @onchange="Toggle" />
+    <span class="split-row__box" aria-hidden="true">
+        @if (Checked)
+        {
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+        }
+    </span>
+
+    <Avatar Name="@Name" IsYou="IsYou" Small="true" />
+
+    <span class="split-row__name">
+        @Name
+        @if (IsYou)
+        {
+            <span class="text-muted"> (you)</span>
+        }
+    </span>
+
+    @if (Checked && Share is not null)
+    {
+        <span class="split-row__share">@Share.Value.ToString("0.##", Culture) kr</span>
+    }
+</label>
+
+@code {
+    /// <summary>The person's name.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    /// <summary>true for the logged-in user – shows the "You" avatar and "(you)" after the name.</summary>
+    [Parameter] public bool IsYou { get; set; }
+
+    /// <summary>Is this person part of the split?</summary>
+    [Parameter] public bool Checked { get; set; }
+
+    /// <summary>Called with the new value when the row is clicked.</summary>
+    [Parameter] public EventCallback<bool> CheckedChanged { get; set; }
+
+    /// <summary>This person's share of the amount. Only shown when the row is checked.</summary>
+    [Parameter] public decimal? Share { get; set; }
+
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    private Task Toggle(ChangeEventArgs e) =>
+        CheckedChanged.InvokeAsync(e.Value is bool b ? b : !Checked);
+}

@@ -1,0 +1,29 @@
+/* Modal – dim overlay above everything (the bottom nav uses z-index 1000) + centred card. */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-16);
+    /* dim with the app's dark teal instead of a hard-coded black */
+    background: color-mix(in srgb, var(--color-border) 55%, transparent);
+    outline: none;                     /* it only gets focus so Escape works */
+}
+
+.modal-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    width: 100%;
+    max-width: 480px;
+    max-height: calc(100dvh - 2 * var(--space-16));
+    overflow-y: auto;
+    padding: var(--card-padding);
+    background: var(--color-surface);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-hard);
+}

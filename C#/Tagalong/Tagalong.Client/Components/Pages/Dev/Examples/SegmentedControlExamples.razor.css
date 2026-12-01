@@ -1,0 +1,7 @@
+/* Keep the examples at a phone-like width so they don't stretch across the gallery */
+.segmented-examples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    max-width: 360px;
+}

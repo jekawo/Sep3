@@ -1,0 +1,83 @@
+/* BalanceExpenseLine – compact row (no avatar) inside an expanded ParticipantBalanceRow. */
+
+.balance-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    padding: var(--space-8) 0;
+}
+
+.balance-line__text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.balance-line__text p {
+    margin: 0;
+}
+
+.balance-line__description {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-8);
+    font-size: var(--text-small);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.balance-line__sub {
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    overflow-wrap: anywhere;
+}
+
+/* small grey "edited" tag – same look as in ExpenseRow */
+.balance-line__edited {
+    padding: 0 var(--space-8);
+    border-radius: var(--radius-full);
+    background: var(--color-wire-light);
+    color: var(--color-text-muted);
+    font-size: var(--text-caption);
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.balance-line__effect {
+    flex-shrink: 0;
+    font-size: var(--text-small);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* --color-success is the dark lime – the light lime accent is not readable as text on white */
+.balance-line__effect--plus {
+    color: var(--color-success);
+}
+
+.balance-line__effect--minus {
+    color: var(--color-primary);
+}
+
+.balance-line__edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.balance-line__edit:hover {
+    background: var(--color-wire-light);
+    color: var(--color-text);
+}

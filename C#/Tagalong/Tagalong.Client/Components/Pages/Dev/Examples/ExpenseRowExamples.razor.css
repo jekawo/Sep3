@@ -1,0 +1,5 @@
+/* Phone-like width so the examples look like the Budget page */
+.expense-examples {
+    max-width: 420px;
+    gap: var(--space-4);
+}

@@ -1,0 +1,38 @@
+<section class="stack">
+    <h2>ExpenseRow</h2>
+    <p class="text-small text-muted">Rows inside a card, like on the Budget page. Click a pencil to test OnEdit.</p>
+    <p class="text-small">Last edit click: <strong>@(lastEdit ?? "none yet")</strong></p>
+
+    <div class="card card--flat expense-examples">
+        @foreach (var e in expenses)
+        {
+            <div>
+                <p class="text-caption text-muted">@e.Caption</p>
+                <ExpenseRow Description="@e.Description"
+                            Amount="e.Amount"
+                            PaidByName="@e.PaidBy"
+                            Date="e.Date"
+                            Edited="e.Edited"
+                            ShowPaidBy="e.ShowPaidBy"
+                            ShowEdit="e.ShowEdit"
+                            OnEdit="() => lastEdit = e.Description" />
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private string? lastEdit;
+
+    private record Sample(string Caption, string Description, decimal Amount, string PaidBy,
+        DateOnly? Date, bool Edited = false, bool ShowPaidBy = true, bool ShowEdit = false);
+
+    private readonly List<Sample> expenses = new()
+    {
+        new("Default: paid by + date", "Dinner at Mustafa's", 620m, "Emre Kekec", new DateOnly(2026, 12, 5)),
+        new("Edited + edit button", "Museum tickets", 76m, "Rumeysa Erdogan", new DateOnly(2026, 12, 6), Edited: true, ShowEdit: true),
+        new("No date", "Groceries for the flat", 312.5m, "Katalina Haritova", null, ShowEdit: true),
+        new("ShowPaidBy = false (personal payment)", "Souvenir magnet", 35m, "Rumeysa Erdogan", new DateOnly(2026, 12, 7), ShowPaidBy: false),
+        new("Long description + big amount", "Airport taxi for all five of us, including the extra luggage fee", 1849.99m, "Jesper Wohlgemuth", new DateOnly(2026, 12, 4), Edited: true, ShowEdit: true)
+    };
+}

@@ -1,0 +1,7 @@
+/* Phone-like width */
+.settings-examples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    max-width: 420px;
+}

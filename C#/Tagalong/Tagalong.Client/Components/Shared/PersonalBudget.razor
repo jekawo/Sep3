@@ -1,0 +1,70 @@
+@using System.Globalization
+@* Figma: "Budget / Personal". One card: title + "used / budget", a two-part bar (Spent lime, Planned cyan),
+   a legend with Spent / Planned / Left, and a short note. Left = Budget − Spent − Planned; below 0 = over budget. *@
+<section class="budget @(IsOver ? "budget--over" : "")">
+    <div class="budget__top">
+        <h3 class="budget__title">Your budget</h3>
+        <span class="budget__used">@N(Spent + Planned) / @N(Budget) kr</span>
+    </div>
+
+    <div class="budget__bar" role="img" aria-label="@BarLabel">
+        <span class="budget__part budget__part--spent" style="width: @Css(SpentPercent)%"></span>
+        <span class="budget__part budget__part--planned" style="width: @Css(PlannedPercent)%"></span>
+    </div>
+
+    <div class="budget__legend">
+        <span class="budget__legend-item">
+            <span class="budget__swatch budget__swatch--spent" aria-hidden="true"></span>
+            Spent @N(Spent) kr
+        </span>
+        <span class="budget__legend-item">
+            <span class="budget__swatch budget__swatch--planned" aria-hidden="true"></span>
+            Planned @N(Planned) kr
+        </span>
+        <span class="budget__left">Left @N(Left) kr</span>
+    </div>
+
+    <p class="budget__note">
+        @(IsOver
+            ? "Planned = activities you voted for. Joining all of them takes you over budget."
+            : "Planned = prices of activities you voted for.")
+    </p>
+</section>
+
+@code {
+    /// <summary>The user's personal budget for the trip.</summary>
+    [Parameter] public decimal Budget { get; set; }
+
+    /// <summary>The user's share of the expenses so far.</summary>
+    [Parameter] public decimal Spent { get; set; }
+
+    /// <summary>Prices of the activities the user voted for.</summary>
+    [Parameter] public decimal Planned { get; set; }
+
+    // Danish thousands separator: 1.720
+    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
+
+    private decimal Left => Budget - Spent - Planned;
+    private bool IsOver => Left < 0;
+
+    // Spent = Spent / Budget, clamped to 0–100 %.
+    private decimal SpentPercent => Clamp(PercentOfBudget(Spent), 0, 100);
+
+    // Planned gets whatever room is left, so the two parts never go past 100 %.
+    private decimal PlannedPercent => Clamp(PercentOfBudget(Planned), 0, 100 - SpentPercent);
+
+    // No budget (0) but money used → that part fills the bar instead of dividing by zero
+    private decimal PercentOfBudget(decimal value) =>
+        Budget > 0 ? value / Budget * 100 : (value > 0 ? 100 : 0);
+
+    private static decimal Clamp(decimal value, decimal min, decimal max) => Math.Min(Math.Max(value, min), max);
+
+    private string BarLabel =>
+        $"Spent {N(Spent)} kr and planned {N(Planned)} kr of {N(Budget)} kr" + (IsOver ? ", over budget" : "");
+
+    // "1.720", "-160"
+    private static string N(decimal amount) => amount.ToString("N0", Danish);
+
+    // CSS widths need a dot as decimal separator
+    private static string Css(decimal percent) => percent.ToString("0.##", CultureInfo.InvariantCulture);
+}

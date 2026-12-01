@@ -1,0 +1,7 @@
+/* Phone-like width */
+.emergency-examples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+    max-width: 420px;
+}
