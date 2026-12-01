@@ -11,6 +11,7 @@
     flex-shrink: 0;
     border-radius: 50%;
     border: var(--border-width) solid var(--color-border);
+    border-width: thin;
     background: var(--color-accent-cyan);
     color: var(--color-text);
     font-size: var(--text-small);

@@ -1,0 +1,9 @@
+@* Card that groups SettingsRows (e.g. on the Account page). Draws a thin divider between the rows. *@
+<div class="settings-list">
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The rows – usually SettingsRow components.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

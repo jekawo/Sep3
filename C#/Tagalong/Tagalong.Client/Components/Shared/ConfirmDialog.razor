@@ -1,0 +1,40 @@
+@* "Are you sure?" dialog built on Modal. Cancel / dim area / Escape → OnCancel. *@
+<Modal Show="Show" OnClose="OnCancel" Width="380px">
+    <div class="confirm">
+        <h2 class="confirm__title">@Title</h2>
+        <p class="confirm__body">@Body</p>
+
+        <div class="confirm__buttons">
+            <button type="button" class="btn btn--secondary" @onclick="OnCancel">@CancelText</button>
+            <button type="button"
+                    class="btn btn--primary @(Danger ? "confirm__danger" : "")"
+                    @onclick="OnConfirm">
+                @ConfirmText
+            </button>
+        </div>
+    </div>
+</Modal>
+
+@code {
+    /// <summary>true = the dialog is open.</summary>
+    [Parameter] public bool Show { get; set; }
+
+    /// <summary>e.g. "Delete expense?"</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>e.g. "This can't be undone."</summary>
+    [Parameter, EditorRequired] public string Body { get; set; } = "";
+
+    [Parameter] public string ConfirmText { get; set; } = "Delete";
+
+    [Parameter] public string CancelText { get; set; } = "Cancel";
+
+    /// <summary>true = the confirm button uses the danger colour.</summary>
+    [Parameter] public bool Danger { get; set; } = true;
+
+    /// <summary>Called when the confirm button is clicked. The page does the action and closes the dialog.</summary>
+    [Parameter] public EventCallback OnConfirm { get; set; }
+
+    /// <summary>Called on Cancel, a click on the dim area, or Escape. The page closes the dialog.</summary>
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

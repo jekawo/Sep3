@@ -1,0 +1,62 @@
+@using System.Globalization
+<section class="stack">
+    <h2>SplitParticipantRow</h2>
+    <p class="text-small text-muted">
+        "Split between" for a 620 kr expense. Click anywhere on a row (or Tab + Space) to toggle –
+        the shares are recalculated by this page, like the real form will do.
+    </p>
+
+    <div class="card card--flat split-examples">
+        @foreach (var p in people)
+        {
+            <SplitParticipantRow Name="@p.Name"
+                                 IsYou="p.IsYou"
+                                 @bind-Checked="p.Checked"
+                                 Share="ShareFor(p)" />
+        }
+    </div>
+    <p class="text-small">
+        Checked: <strong>@people.Count(p => p.Checked)</strong> of @people.Count ·
+        each pays <strong>@(EachShare is null ? "–" : EachShare.Value.ToString("0.##", CultureInfo.InvariantCulture) + " kr")</strong>
+    </p>
+
+    <p class="text-small text-muted">Static states</p>
+    <div class="card card--flat split-examples">
+        <SplitParticipantRow Name="Emre Kekec" Checked="false" Share="207m" />
+        <SplitParticipantRow Name="Emre Kekec" Checked="true" Share="207m" />
+        <SplitParticipantRow Name="Emre Kekec" Checked="true" />
+        <SplitParticipantRow Name="Rumeysa Erdogan" IsYou="true" Checked="true" Share="206.67m" />
+    </div>
+    <p class="text-caption text-muted">Unchecked (share hidden) · checked with share · checked, no share given · you</p>
+</section>
+
+@code {
+    private const decimal Amount = 620m;
+
+    private class Person
+    {
+        public required string Name { get; init; }
+        public bool IsYou { get; init; }
+        public bool Checked { get; set; }
+    }
+
+    private readonly List<Person> people = new()
+    {
+        new() { Name = "Rumeysa Erdogan", IsYou = true, Checked = true },
+        new() { Name = "Emre Kekec", Checked = true },
+        new() { Name = "Katalina Haritova", Checked = true },
+        new() { Name = "Hatice Cevirici" },
+        new() { Name = "Jesper Wohlgemuth" }
+    };
+
+    private decimal? EachShare
+    {
+        get
+        {
+            var n = people.Count(p => p.Checked);
+            return n == 0 ? null : Math.Round(Amount / n, 2);
+        }
+    }
+
+    private decimal? ShareFor(Person p) => p.Checked ? EachShare : null;
+}

@@ -1,0 +1,5 @@
+/* No max-width here, so you can see the ≥ 768px layout by making the window wider */
+.contact-examples {
+    max-width: 640px;
+    gap: var(--space-4);
+}

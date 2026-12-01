@@ -1,0 +1,6 @@
+/* Phone-like width */
+.balance-examples {
+    max-width: 420px;
+    gap: var(--space-4);
+    padding: var(--space-8);
+}
