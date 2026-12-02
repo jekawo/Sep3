@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+service EmergencyContactService {
+  rpc AddEmergencyContact(AddEmergencyContactRequest)
+      returns (EmergencyContact);
+}
+
+message EmergencyContact {
+  int64 user_id = 1;
+  string name = 2;
+  string phone = 3;
+  string relation = 4;
+}
+
+message AddEmergencyContactRequest {
+  int64 request_user_id = 1;
+  string name = 2;
+  string phone = 3;
+  string relation = 4;
+}
