@@ -33,6 +33,7 @@ public static class ResponseMappingExtensions
             activity.TripId,
             activity.Title,
             activity.Description,
+            activity.Link,
             activity.Date,
             activity.StartTime,
             activity.EndTime,

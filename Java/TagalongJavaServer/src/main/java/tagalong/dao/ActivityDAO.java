@@ -15,4 +15,6 @@ public interface ActivityDAO
     Optional<Activity> findById(long activityId) throws SQLException;
 
     List<Activity> findByTrip(long tripId) throws SQLException;
+
+    Activity update(Activity activity) throws SQLException;
 }

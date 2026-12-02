@@ -31,7 +31,8 @@ public class GrpcActivityGateway(Proto.ActivityService.ActivityServiceClient cli
         return response.Activities.Select(activity => activity.ToModel()).ToList();
     }
 
-    // The data server has no call for this yet. The exception is reported as 501 Not Implemented.
-    public Task Update(long userId, TripActivity activity) =>
-        throw new NotImplementedException("Updating activities is not implemented yet.");
+    public async Task Update(long userId, TripActivity activity)
+    {
+        await client.UpdateActivityAsync(activity.ToProto(userId));
+    }
 }

@@ -1,8 +1,6 @@
 ﻿using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tagalong.Contracts.Request;
-using WebApi.Models.Trips;
-using WebApi.Services;
 
 namespace WebApi.Extensions;
 
@@ -131,21 +129,12 @@ public static class RequestExtensions
     {
         public bool Validate(ModelStateDictionary modelState)
         {
+            Require(modelState, request.Title, nameof(request.Title), "Title is required.");
             RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
             RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
+            RequireValidLink(modelState, request.Link, nameof(request.Link));
 
             return modelState.IsValid;
-        }
-
-        /// <summary>
-        /// Checks the times the activity would have after the update, since the request may hold only one of them.
-        /// </summary>
-        public ServiceResult ValidateAgainst(TripActivity current)
-        {
-            var startTime = request.StartTime ?? current.StartTime;
-            var endTime = request.EndTime ?? current.EndTime;
-
-            return endTime < startTime ? ServiceResult.Invalid(TimeOrderRule) : ServiceResult.Success();
         }
     }
 
@@ -245,6 +234,22 @@ public static class RequestExtensions
         if (string.IsNullOrWhiteSpace(value))
         {
             modelState.AddModelError(key, message);
+        }
+    }
+    
+    private static void RequireValidLink(
+        ModelStateDictionary modelState, string? link, string key)
+    {
+        if (string.IsNullOrWhiteSpace(link))
+        {
+            return;
+        }
+        if (!Uri.TryCreate(link, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp
+                && uri.Scheme != Uri.UriSchemeHttps)
+            || string.IsNullOrEmpty(uri.Host))
+        {
+            modelState.AddModelError(key, "A valid link is required.");
         }
     }
 }
