@@ -1,7 +1,6 @@
 using System.Net.Http.Json;
 using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
-using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 
@@ -18,19 +17,24 @@ public class HttpInviteService : IInviteService
         this.tokenStore = tokenStore;
     }
 
-    public async Task<List<InviteDto>> GetPendingInvitesAsync()
+  
+    public async Task<List<PendingInviteResponse>> GetPendingInvitesAsync()
     {
         using HttpResponseMessage response =
             await client.SendAuthorizedAsync(
-            tokenStore,
-            HttpMethod.Get,
-            "/api/users/invites/pending");
+                tokenStore,
+                HttpMethod.Get,
+                "/api/users/invites/pending");
 
-        List<InviteDto>? invites = await response.Content.ReadFromJsonAsync<List<InviteDto>>();
-        return invites ?? new List<InviteDto>();
+        List<PendingInviteResponse>? invites =
+            await response.Content
+                .ReadFromJsonAsync<List<PendingInviteResponse>>();
+
+        return invites ?? new List<PendingInviteResponse>();
     }
 
-    public async Task DeclineAsync(int inviteId)
+
+    public async Task DeclineAsync(long inviteId)
     {
         using HttpResponseMessage response =
             await client.SendAuthorizedAsync(

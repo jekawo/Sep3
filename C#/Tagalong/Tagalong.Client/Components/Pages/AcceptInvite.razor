@@ -1,7 +1,8 @@
 
-@page "/invites/{InviteId:int}"
+@page "/invites/{InviteId:long}"
 
 @using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Response
 
 @inject IInviteService InviteService
 @inject CurrentUser Me
@@ -62,7 +63,7 @@
                 </Badge>
             </div>
 
-            <h1>Join “@invite.Trip.Name”?</h1>
+            <h1>Join “@invite.Trip.Title”?</h1>
 
         </div>
 
@@ -74,14 +75,14 @@
 
                 <Stamp Label="@Stamp.LabelFor(
                            invite.Trip.Destination,
-                           invite.Trip.Name)"
+                           invite.Trip.Title)"
                        Color="@Stamp.ColorFor(invite.Trip.Id)"
                        Size="Stamp.StampSize.Medium"
                        Rotation="6" />
 
             </div>
 
-            <h3>@invite.Trip.Name</h3>
+            <h3>@invite.Trip.Title</h3>
 
             <p class="text-caption text-muted">
                 @TripFormatting.Meta(invite.Trip)
@@ -169,9 +170,9 @@
 </div>
 
 @code {
-    [Parameter] public int InviteId { get; set; }
+    [Parameter] public long InviteId { get; set; }
 
-    private InviteDto? invite;
+    private PendingInviteResponse? invite;
 
     private bool loading = true;
     private bool accepting;
