@@ -1,6 +1,8 @@
 package tagalong.server;
 
+import com.google.protobuf.Empty;
 import tagalong.grpc.CreateTripRequest;
+import tagalong.grpc.SetMemberBudgetRequest;
 import tagalong.grpc.GetTripRequest;
 import tagalong.grpc.ListMembersRequest;
 import tagalong.grpc.ListMembersResponse;
@@ -133,6 +135,33 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
             responseObserver.onNext(ListMembersResponse.newBuilder()
                     .addAllMembers(tripDAO.findMembers(request.getTripId()))
                     .build());
+            responseObserver.onCompleted();
+        }
+        catch (StatusRuntimeException e)
+        {
+            responseObserver.onError(e);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
+        }
+    }
+
+    @Override
+    public void setMemberBudget(SetMemberBudgetRequest request, StreamObserver<Empty> responseObserver)
+    {
+        if (request.hasBudget() && request.getBudget() < 0)
+        {
+            responseObserver.onError(invalid("Budgettet kan ikke være negativt"));
+            return;
+        }
+
+        try
+        {
+            checkMember(request.getTripId(), request.getRequestingUserId());
+            tripDAO.setMemberBudget(request.getTripId(), request.getRequestingUserId(),
+                    request.hasBudget() ? request.getBudget() : null);
+            responseObserver.onNext(Empty.getDefaultInstance());
             responseObserver.onCompleted();
         }
         catch (StatusRuntimeException e)

@@ -17,4 +17,17 @@ public class GrpcTripGateway(Proto.TripService.TripServiceClient client) : ITrip
 
         return response.Trips.Select(trip => trip.ToModel()).ToList();
     }
+
+    public async Task SetMemberBudget(long userId, long tripId, decimal? budget)
+    {
+        var request = new Proto.SetMemberBudgetRequest { RequestingUserId = userId, TripId = tripId };
+
+        // An optional field that is never assigned means "no budget".
+        if (budget is { } value)
+        {
+            request.Budget = (double)value;
+        }
+
+        await client.SetMemberBudgetAsync(request);
+    }
 }

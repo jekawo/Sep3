@@ -3,7 +3,8 @@ namespace Tagalong.Client.Components.Layout;
 public enum NavSection
 {
     Trips,
-    Activities
+    Activities,
+    Budget
 }
 
 public static class NavSections
@@ -15,8 +16,11 @@ public static class NavSections
         var path = relativePath.Split('?', '#')[0];
 
         var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return segments.Any(s => s.Equals("activities", StringComparison.OrdinalIgnoreCase))
-            ? NavSection.Activities
+        if (segments.Any(s => s.Equals("activities", StringComparison.OrdinalIgnoreCase)))
+            return NavSection.Activities;
+
+        return segments.Any(s => s.Equals("budget", StringComparison.OrdinalIgnoreCase))
+            ? NavSection.Budget
             : NavSection.Trips;
     }
 }

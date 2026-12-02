@@ -110,3 +110,5 @@ CREATE TABLE IF NOT EXISTS expense_participants (
     share           NUMERIC(12, 2) NOT NULL CHECK (share >= 0),
     PRIMARY KEY (expense_id, user_id)
 );
+
+ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);

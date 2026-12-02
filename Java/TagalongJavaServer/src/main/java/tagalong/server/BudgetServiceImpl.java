@@ -8,7 +8,6 @@ import tagalong.grpc.BudgetServiceGrpc.*;
 import tagalong.grpc.BudgetSummaryRequest;
 import tagalong.grpc.BudgetSummary;
 
-
 import java.sql.SQLException;
 
 public class BudgetServiceImpl extends BudgetServiceImplBase {
@@ -22,23 +21,23 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
 
     @Override
     public void getBudgetSummary(BudgetSummaryRequest request, StreamObserver<BudgetSummary> responseObserver) {
-        var tripId= request.getTripId();
+        var tripId = request.getTripId();
         var userId = request.getUser();
         if (tripId <= 0) {
             responseObserver.onError(invalid("en rejse skal bruges for at kunne finde data"));
             return;
         }
-        try{
-            tripAccess.checkMember(tripId,userId);
-
-
-        }
-        catch(SQLException|StatusRuntimeException ex){
+        try {
+            tripAccess.checkMember(tripId, userId);
+            var summary = budgetDao.getBudgetSummary(tripId, userId);
+            responseObserver.onNext(summary);
+            responseObserver.onCompleted();
+            return;
+        } catch (StatusRuntimeException ex) {
             responseObserver.onError(ex);
+        } catch (SQLException e) {
+            responseObserver.onError(internalError(e));
         }
-        
-
-        super.getBudgetSummary(request, responseObserver);
     }
 
     private StatusRuntimeException invalid(String message) {

@@ -24,7 +24,10 @@ public static class ServiceCollectionExtensions
         
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);
-        
+
+        services.AddHttpClient<IBudgetService, HttpBudgetService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+
         services.AddHttpClient<IAuthService, HttpAuthService>(client =>
             client.BaseAddress = ApiBaseAddress);
         

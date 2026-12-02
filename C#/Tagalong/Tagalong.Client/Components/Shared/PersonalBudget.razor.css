@@ -53,9 +53,11 @@
     background: var(--color-accent-lime);
 }
 
+/* Figma: the planned cyan is drawn at 55 % opacity, the over-budget cherry at full strength. */
 .budget__part--planned,
 .budget__swatch--planned {
     background: var(--color-accent-cyan);
+    opacity: 0.55;
 }
 
 /* Legend: ■ Spent 1.240 kr   ■ Planned 480 kr   Left 1.280 kr */
@@ -105,4 +107,5 @@
 .budget--over .budget__part--planned,
 .budget--over .budget__swatch--planned {
     background: var(--color-accent-cherry);
+    opacity: 1;
 }

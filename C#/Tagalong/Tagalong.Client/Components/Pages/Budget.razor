@@ -1,0 +1,210 @@
+@page "/trips/{TripId:int}/budget"
+@page "/budget"
+@using Tagalong.Client.Services.Interfaces
+@inject IBudgetService BudgetService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject NavigationManager Nav
+
+<PageTitle>Budget – TagAlong</PageTitle>
+
+@* Figma: "D-16 Budget" (with a budget) and "D-16b Budget – no budget set".
+   Not built yet: Add expense, Personal payments and Shared with others. The WebApi has no expenses. *@
+<div class="page stack--lg">
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip" />
+    }
+
+    <div class="page-header">
+        <h1>Budget</h1>
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty-state">Loading budget…</p>
+    }
+    else if (noTrips)
+    {
+        <div class="card card--flat empty-state">
+            <p>You don't have any trips yet. Create a trip first – then you can set a budget for it.</p>
+            <a class="btn btn--primary" href="trips/new">Plan your first trip</a>
+        </div>
+    }
+    else if (notFound)
+    {
+        <div class="card card--flat empty-state">
+            <p>We couldn't find this trip.</p>
+            <a class="btn btn--secondary" href="">Back to My trips</a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else if (summary is not null)
+    {
+        if (HasBudget)
+        {
+            @* Spent is 0 until the app has expenses. Planned = the activities the user voted for. *@
+            <PersonalBudget Budget="(decimal)summary.Budget!.Value"
+                            Spent="0"
+                            Planned="(decimal)summary.SpentBudget" />
+
+            <div>
+                <button type="button" class="btn btn--ghost btn--small" @onclick="OpenForm">Change budget</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="btn btn--secondary btn--block" @onclick="OpenForm">+ Add your budget</button>
+        }
+    }
+</div>
+
+<Modal Show="showForm" OnClose="CloseForm">
+    <h2>@(HasBudget ? "Change your budget" : "Add your budget")</h2>
+    <p class="text-muted">Only you can see your budget. Planned costs are the activities you voted for.</p>
+
+    <EditForm Model="form" OnValidSubmit="SaveAsync" class="stack">
+        <DataAnnotationsValidator />
+
+        <FormField Label="Your budget in kr" Id="personal-budget" Required="true" For="() => form.Amount">
+            <InputNumber id="personal-budget" @bind-Value="form.Amount" />
+        </FormField>
+
+        @if (formError is not null)
+        {
+            <div class="card card--flat card--warning">@formError</div>
+        }
+
+        <div class="row">
+            <button type="submit" class="btn btn--primary" disabled="@saving">@(saving ? "Saving…" : "Save")</button>
+            <button type="button" class="btn btn--ghost" disabled="@saving" @onclick="CloseForm">Cancel</button>
+            @if (HasBudget)
+            {
+                <button type="button" class="btn btn--ghost" disabled="@saving" @onclick="RemoveAsync">Remove budget</button>
+            }
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    // null when the page is opened as "/budget" – then we redirect to the selected trip
+    [Parameter] public int? TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private BudgetSummaryDto? summary;
+    private BudgetFormModel form = new();
+
+    private bool loading = true;
+    private bool notFound;
+    private bool noTrips;
+    private string? error;
+
+    private bool showForm;
+    private bool saving;
+    private string? formError;
+
+    // The API leaves the budget out when none is set. A budget of 0 is a budget.
+    private bool HasBudget => summary?.Budget is not null;
+
+    // Runs on first load AND when the route changes to another trip (TripSwitcher)
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        notFound = false;
+        noTrips = false;
+        error = null;
+        summary = null;
+        showForm = false;
+        int? redirectToTripId = null;
+        try
+        {
+            trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+
+            if (TripId is not int tripId)
+            {
+                // "/budget": find the selected (or soonest) trip and go to its budget
+                if (State.SelectedTripId is int selectedId)
+                    redirectToTripId = selectedId;
+                else
+                    noTrips = true;
+                return;
+            }
+
+            if (!trips.Any(t => t.Id == tripId))
+            {
+                notFound = true;
+                return;
+            }
+
+            // Make the trip we're looking at the selected one (so the Budget tab comes back here)
+            if (State.SelectedTripId != tripId)
+                State.Select(tripId);
+
+            summary = await BudgetService.GetBudgetSummaryAsync(tripId);
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load the budget. Check your connection and try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        // Outside the try: during prerendering NavigateTo works by throwing, and catch (Exception) would swallow it
+        if (redirectToTripId is int id)
+            Nav.NavigateTo($"trips/{id}/budget", replace: true);
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/budget");
+    }
+
+    private void OpenForm()
+    {
+        form = new BudgetFormModel { Amount = summary?.Budget is { } budget ? (decimal)budget : null };
+        formError = null;
+        showForm = true;
+    }
+
+    private void CloseForm() => showForm = false;
+
+    private Task SaveAsync() => SetBudgetAsync(form.Amount);
+
+    private Task RemoveAsync() => SetBudgetAsync(null);
+
+    private async Task SetBudgetAsync(decimal? budget)
+    {
+        if (saving || TripId is not int tripId) return;
+        saving = true;
+        formError = null;
+        try
+        {
+            await BudgetService.SetBudgetAsync(tripId, budget);
+            summary = await BudgetService.GetBudgetSummaryAsync(tripId);
+            showForm = false;
+        }
+        catch (Exception)
+        {
+            formError = "We couldn't save your budget. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

@@ -6,5 +6,5 @@ import tagalong.grpc.BudgetSummary;
 
 public interface BudgetDAO
 {
-    BudgetSummary getBudgetSummary(long tripId) throws SQLException;
+    BudgetSummary getBudgetSummary(long tripId, long userId) throws SQLException;
 }

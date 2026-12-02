@@ -115,6 +115,16 @@ public static class RequestExtensions
         }
     }
 
+    extension(SetBudgetRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(CreateActivityRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)

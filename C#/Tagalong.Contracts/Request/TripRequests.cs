@@ -10,3 +10,10 @@ public class CreateTripRequest
     /// <summary>Optional. Stored and returned, no calculations are made with it.</summary>
     public decimal? Budget { get; set; }
 }
+
+/// <summary>The caller's own budget for a trip. The trip is given by the route.</summary>
+public class SetBudgetRequest
+{
+    /// <summary>Left out or null removes the budget.</summary>
+    public decimal? Budget { get; set; }
+}

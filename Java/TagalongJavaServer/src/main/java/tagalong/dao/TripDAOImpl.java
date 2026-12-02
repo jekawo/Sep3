@@ -190,6 +190,28 @@ public class TripDAOImpl implements TripDAO
         }
     }
 
+    @Override
+    public void setMemberBudget(long tripId, long userId, Double budget) throws SQLException
+    {
+        String sql = "UPDATE trip_members SET budget = ? WHERE trip_id = ? AND user_id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            if (budget == null)
+            {
+                statement.setNull(1, Types.NUMERIC);
+            }
+            else
+            {
+                statement.setBigDecimal(1, BigDecimal.valueOf(budget));
+            }
+            statement.setLong(2, tripId);
+            statement.setLong(3, userId);
+            statement.executeUpdate();
+        }
+    }
+
     private Trip toTrip(ResultSet rs) throws SQLException
     {
         Date start = rs.getDate("start_date");

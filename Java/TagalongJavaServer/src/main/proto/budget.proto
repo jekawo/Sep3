@@ -8,32 +8,56 @@ option csharp_namespace = "Tagalong.Grpc";
 
 import "google/protobuf/timestamp.proto";
 
+// Budget figures for one member of a trip. A budget is personal: every member has their own.
 service BudgetService {
+  // Returns the user's budget for the trip and what they have planned to spend.
+  // The user must be a member of the trip.
+  // Errors: INVALID_ARGUMENT when the trip id is missing, NOT_FOUND when the trip does not exist,
+  // PERMISSION_DENIED when the user is not a member.
   rpc GetBudgetSummary(BudgetSummaryRequest) returns (BudgetSummary);
 }
 
+// Asks for one member's budget summary for one trip.
 message BudgetSummaryRequest{
+  // The trip the summary is for.
   int64 TripId = 1;
+  // The id of the user the summary is for.
   int64 User   = 2;
 }
 
+// One member's budget for a trip and the costs counted against it.
 message BudgetSummary {
-  double                   TripBudget                 = 1;
+  // The member's own budget for the trip.
+  // Not set when the user has no budget for the trip. A budget of 0 is set and is a valid budget.
+  optional double          TripBudget                 = 1;
+  // Expenses the member has registered. Not filled yet, since expenses are not stored.
   repeated Expense         RegisteredExpenses         = 2;
+  // The activities the member voted for (upvotes only), with their price per person.
   repeated ActivityExpense RegisteredActivityExpenses = 3;
 }
 
+// An expense registered on a trip. Not used yet: nothing stores or returns expenses.
 message Expense{
+  // What the expense was for.
   string                    Title  = 1;
+  // The total amount.
   double                    Price  = 2;
+  // When the expense happened.
   google.protobuf.Timestamp Date   = 3;
+  // True when the expense is shared between the people in Owers.
   bool                      Split  = 4;
+  // The id of the user who paid.
   int64                     Payee  = 5;
+  // The ids of the users who owe a share of the expense.
   repeated int64            Owers  = 6;
+  // True when the expense was changed after it was registered.
   bool                      Edited = 7;
 }
 
+// The cost of an activity the member voted for.
 message ActivityExpense{
+  // The title of the activity.
   string Title = 1;
+  // The activity's price per person.
   double Price = 2;
 }
