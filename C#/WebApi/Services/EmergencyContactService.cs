@@ -13,7 +13,7 @@ public class EmergencyContactService(
         var contact = await gateway.Add(
             userId,
             request.Name.Trim(),
-            request.Phone.Replace(" ", " "),
+            request.Phone,
             string.IsNullOrWhiteSpace(request.Relation)
                 ? null
                 : request.Relation.Trim());
