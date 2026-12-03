@@ -25,7 +25,8 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
-        services.AddHttpClient<IAuthService, HttpAuthService>(client => client.BaseAddress = ApiBaseAddress); services.AddHttpClient<IEmergencyContactService, HttpEmergencyContactService>(client => client.BaseAddress = ApiBaseAddress);   
+        services.AddHttpClient<IAuthService, HttpAuthService>(client => client.BaseAddress = ApiBaseAddress);
+        services.AddHttpClient<IEmergencyContactService, HttpEmergencyContactService>(client => client.BaseAddress = ApiBaseAddress);   
         services.AddScoped<SelectedTripState>();
         services.AddScoped<CurrentUser>();
         
