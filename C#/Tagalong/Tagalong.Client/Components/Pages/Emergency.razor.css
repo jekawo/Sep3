@@ -1,0 +1,36 @@
+.emergency-page {
+    min-width: 0;
+}
+
+.emergency-privacy {
+    gap: var(--space-8);
+}
+
+.emergency-participant {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.emergency-participant__header {
+    padding-bottom: var(--space-12);
+}
+
+.emergency-participant__header h3 {
+    overflow-wrap: anywhere;
+}
+
+.emergency-contact {
+    border-top: var(--border-thin) solid var(--color-wire-light);
+    min-width: 0;
+}
+
+.emergency-empty {
+    padding: var(--space-8) 0;
+}
+
+@media (max-width: 767px) {
+    .emergency-participant {
+        padding: var(--space-16);
+    }
+}
