@@ -10,6 +10,8 @@ public interface IUserGateway
     Task<User?> GetByLogin(string usernameOrEmail);
 
     Task Create(UserCreation user);
-    Task Update(User user);
+    /// <summary>Changes only the fields that are set.</summary>
+    /// <returns>False if nothing was changed.</returns>
+    Task<bool> Update(UserUpdate update);
     Task Delete(long id);
 }

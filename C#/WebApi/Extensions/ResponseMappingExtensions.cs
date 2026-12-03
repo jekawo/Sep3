@@ -1,11 +1,18 @@
 using Tagalong.Contracts.Response;
 using WebApi.Models.Trips;
+using WebApi.Models.User;
 
 namespace WebApi.Extensions;
 
 /// <summary>Translates our models into what the API sends to the client.</summary>
 public static class ResponseMappingExtensions
 {
+    extension(User user)
+    {
+        // Never includes the password hash or salt.
+        public UserResponse ToResponse() => new(user.Id, user.Username, user.Email, user.Name);
+    }
+
     extension(Participant participant)
     {
         public UserSummaryResponse ToResponse() => new(participant.Id, participant.Name);

@@ -31,6 +31,15 @@ public class UsersController(
         return result.Succeeded ? Created() : this.Failure(result);
     }
 
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetMe()
+    {
+        var user = await userService.Get(User.GetUserId());
+
+        return user is null ? NotFound() : Ok(user.ToResponse());
+    }
+
     [HttpPut]
     [Authorize]
     public async Task<IActionResult> UpdateUser([FromBody] UpdateUserRequest request)
