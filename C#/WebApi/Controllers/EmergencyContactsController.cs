@@ -9,11 +9,12 @@ namespace WebApi.Controllers;
 [Route("api/[controller]")]
 [Authorize]
 [ApiController]
-public class EmergencyContactsController (
+public class EmergencyContactsController(
     IEmergencyContactService emergencyContactService) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> AddEmergencyContact([FromBody] AddEmergencyContactRequest request)
+    public async Task<IActionResult> AddEmergencyContact(
+        [FromBody] AddEmergencyContactRequest request)
     {
         if (!request.Validate(ModelState))
         {
@@ -22,6 +23,22 @@ public class EmergencyContactsController (
 
         var contact = await emergencyContactService.Add(
             User.GetUserId(), request);
+
         return StatusCode(StatusCodes.Status201Created, contact);
+    }
+
+    [HttpGet("trips/{tripId:long}")]
+    public async Task<IActionResult> GetTripEmergencyContacts(
+        long tripId)
+    {
+        if (tripId <= 0)
+        {
+            return UnprocessableEntity("Invalid trip ID.");
+        }
+
+        var response = await emergencyContactService.GetByTrip(
+            tripId, User.GetUserId());
+
+        return Ok(response);
     }
 }
