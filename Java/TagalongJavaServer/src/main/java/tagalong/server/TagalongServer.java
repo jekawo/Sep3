@@ -18,6 +18,7 @@ public class TagalongServer
     TripDAOImpl tripDAO = new TripDAOImpl();
     ActivityDAOImpl activityDAO = new ActivityDAOImpl();
     VoteDAOImpl voteDAO = new VoteDAOImpl();
+    ExpenseDAOImpl expenseDAO = new ExpenseDAOImpl();
     TripAccess tripAccess = new TripAccess(tripDAO);
 
     Server server = ServerBuilder
@@ -29,6 +30,7 @@ public class TagalongServer
         .addService(new ActivityServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new VoteServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new BudgetServiceImpl(new BudgetDAOImpl(), tripAccess))
+        .addService(new ExpenseServiceImpl(expenseDAO, tripAccess))
         .build();
 
     try (Connection connection = DatabaseConnection.getConnection())

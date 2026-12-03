@@ -45,6 +45,22 @@ public static class ResponseMappingExtensions
             activity.Upvoters.Select(voter => voter.ToResponse()).ToList());
     }
 
+    extension(TripExpense expense)
+    {
+        public ExpenseResponse ToResponse() => new(
+            expense.Id,
+            expense.TripId,
+            expense.Title,
+            expense.Amount,
+            expense.SplitType,
+            expense.Date,
+            expense.PaidBy.ToResponse(),
+            expense.Edited,
+            expense.Shares
+                .Select(share => new ExpenseShareResponse(share.Participant.ToResponse(), share.Share))
+                .ToList());
+    }
+
     extension(InviteLink link)
     {
         public InviteLinkResponse ToResponse() => new(link.Id, link.TripId, link.Token, link.ExpiresAt);
