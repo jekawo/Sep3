@@ -49,6 +49,19 @@
             <DataAnnotationsValidator />
 
             <FormField TValue="string"
+                       Label="Name"
+                       Id="name"
+                       ShowOptional="false"
+                       For="@(() => model.Name)">
+
+                <InputText id="name"
+                           @bind-Value="model.Name"
+                           placeholder="Your name"
+                           autocomplete="name" />
+
+            </FormField>
+
+            <FormField TValue="string"
                        Label="Username"
                        Id="username"
                        ShowOptional="false"
@@ -146,6 +159,7 @@
         try
         {
             await AuthService.RegisterAsync(
+                model.Name,
                 model.Username,
                 model.Email,
                 model.Password);
