@@ -7,8 +7,7 @@ option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
 service EmergencyContactService {
-  rpc AddEmergencyContact(AddEmergencyContactRequest)
-      returns (EmergencyContact);
+  rpc AddEmergencyContact(AddEmergencyContactRequest) returns (EmergencyContact);
 }
 
 message EmergencyContact {
@@ -19,7 +18,7 @@ message EmergencyContact {
 }
 
 message AddEmergencyContactRequest {
-  int64 request_user_id = 1;
+  int64 requesting_user_id = 1;
   string name = 2;
   string phone = 3;
   string relation = 4;
