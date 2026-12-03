@@ -4,5 +4,5 @@ namespace WebApi.Gateways.Interfaces;
 
 public interface IBudgetGateway
 {
-    public Task<BudgetSummary> GetBudgetSummary(long userId, long tripId);
+    public Task<PersonalBudgetSummary> GetPersonalBudgetSummary(long userId, long tripId);
 }

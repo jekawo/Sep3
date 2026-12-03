@@ -9,7 +9,7 @@ public class BudgetService(IBudgetGateway budgetGateway) : IBudgetService
 {
     public async Task<BudgetSummaryDto> GetBudgetSummaryAsync(long tripId, long userId)
     {
-        var grpcResult = await budgetGateway.GetBudgetSummary(userId, tripId);
+        var grpcResult = await budgetGateway.GetPersonalBudgetSummary(userId, tripId);
 
         var result = new BudgetSummaryDto()
         {

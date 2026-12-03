@@ -7,13 +7,13 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 import tagalong.database.DatabaseConnection;
-import tagalong.grpc.BudgetSummary;
+import tagalong.grpc.PersonalBudgetSummary;
 import tagalong.grpc.ActivityExpense;
 
 public class BudgetDAOImpl implements BudgetDAO {
 
     @Override
-    public BudgetSummary getBudgetSummary(long tripId, long userId) throws SQLException {
+    public PersonalBudgetSummary getBudgetSummary(long tripId, long userId) throws SQLException {
         String sql = "SELECT tm.budget, a.title, a.price_per_person " +
                 "FROM trip_members tm " +
                 "LEFT JOIN activities a ON a.trip_id = tm.trip_id " +
@@ -27,7 +27,7 @@ public class BudgetDAOImpl implements BudgetDAO {
                     "AND v.value = 1)" +
                 "WHERE tm.trip_id = ? AND tm.user_id = ?";
 
-        BudgetSummary.Builder summary = BudgetSummary.newBuilder();
+        PersonalBudgetSummary.Builder summary = PersonalBudgetSummary.newBuilder();
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, tripId);

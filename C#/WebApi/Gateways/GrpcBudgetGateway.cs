@@ -6,15 +6,15 @@ namespace WebApi.Gateways;
 
 public class GrpcBudgetGateway(Proto.BudgetService.BudgetServiceClient client) : IBudgetGateway
 {
-    public async Task<Proto.BudgetSummary> GetBudgetSummary(long userId, long tripId)
+    public async Task<Proto.PersonalBudgetSummary> GetPersonalBudgetSummary(long userId, long tripId)
     {
-        var request = new Proto.BudgetSummaryRequest()
+        var request = new Proto.PersonalBudgetSummaryRequest()
         {
             User = userId,
             TripId = tripId
         };
 
-        var serviceResult = await client.GetBudgetSummaryAsync(request);
+        var serviceResult = await client.GetPersonalBudgetSummaryAsync(request);
 
         return serviceResult;
     }

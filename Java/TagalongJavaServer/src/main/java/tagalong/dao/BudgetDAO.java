@@ -2,9 +2,9 @@ package tagalong.dao;
 
 import java.sql.SQLException;
 
-import tagalong.grpc.BudgetSummary;
+import tagalong.grpc.PersonalBudgetSummary;
 
 public interface BudgetDAO
 {
-    BudgetSummary getBudgetSummary(long tripId, long userId) throws SQLException;
+    PersonalBudgetSummary getBudgetSummary(long tripId, long userId) throws SQLException;
 }

@@ -5,8 +5,8 @@ import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.BudgetDAO;
 import tagalong.grpc.BudgetServiceGrpc.*;
-import tagalong.grpc.BudgetSummaryRequest;
-import tagalong.grpc.BudgetSummary;
+import tagalong.grpc.PersonalBudgetSummary;
+import tagalong.grpc.PersonalBudgetSummaryRequest;
 
 import java.sql.SQLException;
 
@@ -20,7 +20,7 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
     }
 
     @Override
-    public void getBudgetSummary(BudgetSummaryRequest request, StreamObserver<BudgetSummary> responseObserver) {
+    public void getPersonalBudgetSummary(PersonalBudgetSummaryRequest request, StreamObserver<PersonalBudgetSummary> responseObserver) {
         var tripId = request.getTripId();
         var userId = request.getUser();
         if (tripId <= 0) {
