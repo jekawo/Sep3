@@ -4,41 +4,32 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.ExpenseDAO;
-import tagalong.dao.TripDAO;
-import tagalong.grpc.*;
-import tagalong.split.PerPersonSplit;
-import tagalong.split.SplitStrategy;
-import tagalong.split.TotalSplit;
+import tagalong.grpc.CreateExpenseRequest;
+import tagalong.grpc.Expense;
+import tagalong.grpc.ExpenseServiceGrpc;
+import tagalong.grpc.ListExpensesRequest;
+import tagalong.grpc.ListExpensesResponse;
+import tagalong.grpc.ParticipantShare;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.EnumMap;
-import java.util.HashSet;
+import java.time.DateTimeException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
+// Data tier: the WebApi validates the expense and works out the shares before it gets here.
+// This service only checks trip membership (like every other service) and saves or loads.
 public class ExpenseServiceImpl
     extends ExpenseServiceGrpc.ExpenseServiceImplBase
 {
   private final ExpenseDAO expenseDAO;
   private final TripAccess tripAccess;
-  private final TripDAO tripDAO;
 
-  private final Map<SplitType, SplitStrategy> splitStrategies;
-
-  public ExpenseServiceImpl(ExpenseDAO expenseDAO, TripDAO tripDAO,
-      TripAccess tripAccess)
+  public ExpenseServiceImpl(ExpenseDAO expenseDAO, TripAccess tripAccess)
   {
     this.expenseDAO = expenseDAO;
-    this.tripDAO = tripDAO;
     this.tripAccess = tripAccess;
-
-    this.splitStrategies = new EnumMap<>(SplitType.class);
-
-    splitStrategies.put(SplitType.SPLIT_TYPE_TOTAL, new TotalSplit());
-    splitStrategies.put(SplitType.SPLIT_TYPE_PER_PERSON, new PerPersonSplit());
-
   }
 
   @Override public void listExpenses(ListExpensesRequest request,
@@ -63,91 +54,23 @@ public class ExpenseServiceImpl
     {
       responseObserver.onError(internalError(e));
     }
-
   }
 
   @Override public void createExpense(CreateExpenseRequest request,
       StreamObserver<Expense> responseObserver)
   {
-    if (request.getTitle().isBlank())
-    {
-      responseObserver.onError(invalid("Description cannot be empty"));
-      return;
-    }
-    if (request.getAmount() <= 0)
-    {
-      responseObserver.onError(invalid("The total has to be positive"));
-      return;
-    }
-    if (request.getSplitType() == SplitType.SPLIT_TYPE_UNSPECIFIED
-        || request.getSplitType() == SplitType.UNRECOGNIZED)
-    {
-      responseObserver.onError(invalid("Split type unsupported"));
-      return;
-    }
-    if (request.getParticipantsList().isEmpty())
-    {
-      responseObserver.onError(invalid("Choose at least one participant"));
-      return;
-    }
-    if (request.getParticipantsList().size() != new HashSet<>(
-        request.getParticipantsList()).size())
-    {
-      responseObserver.onError(
-          invalid("A participant can only be chosen once"));
-      return;
-    }
-    if (request.getDate().isBlank())
-    {
-      responseObserver.onError(invalid("Date must be chosen"));
-      return;
-    }
-
-    try
-    {
-      LocalDate.parse(request.getDate());
-    }
-    catch (DateTimeParseException e)
-    {
-      responseObserver.onError(invalid("Date must be yyyy-MM-dd"));
-      return;
-    }
-
     try
     {
       tripAccess.checkMember(request.getTripId(),
           request.getRequestingUserId());
 
-      if (!tripDAO.isMember(request.getTripId(), request.getPaidBy()))
-      {
-        responseObserver.onError(invalid("The payer is not part of the trip"));
-        return;
-      }
+      // Money is exact in the database, so the doubles from the proto are rounded to øre.
+      BigDecimal total = toKroner(request.getAmount());
 
-      for (long participantId : request.getParticipantsList())
+      Map<Long, BigDecimal> shares = new LinkedHashMap<>();
+      for (ParticipantShare share : request.getSharesList())
       {
-        if (!tripDAO.isMember(request.getTripId(), participantId))
-        {
-          responseObserver.onError(invalid(
-              "The total can only be split between people on the trip"));
-          return;
-        }
-      }
-
-      SplitStrategy strategy = splitStrategies.get(request.getSplitType());
-      if (strategy == null)
-      {
-        responseObserver.onError(
-            invalid("The split type is not yet supported"));
-        return;
-      }
-      Map<Long, BigDecimal> shares = strategy.calculateShares(request);
-
-      BigDecimal total = BigDecimal.ZERO;
-
-      for (BigDecimal share : shares.values())
-      {
-        total = total.add(share);
+        shares.put(share.getUserId(), toKroner(share.getShare()));
       }
 
       Expense expense = expenseDAO.create(request, total, shares);
@@ -155,7 +78,6 @@ public class ExpenseServiceImpl
       responseObserver.onNext(expense);
       responseObserver.onCompleted();
     }
-
     catch (StatusRuntimeException e)
     {
       responseObserver.onError(e);
@@ -164,12 +86,19 @@ public class ExpenseServiceImpl
     {
       responseObserver.onError(internalError(e));
     }
+    // The WebApi should never send these, but a malformed request must not crash the call:
+    // an unknown split type (IllegalArgumentException) or a date that is not yyyy-MM-dd.
+    catch (IllegalArgumentException | DateTimeException e)
+    {
+      responseObserver.onError(Status.INVALID_ARGUMENT
+          .withDescription("Ugyldig udgift: " + e.getMessage())
+          .asRuntimeException());
+    }
   }
 
-  private StatusRuntimeException invalid(String message)
+  private BigDecimal toKroner(double amount)
   {
-    return Status.INVALID_ARGUMENT.withDescription(message)
-        .asRuntimeException();
+    return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
   }
 
   private StatusRuntimeException internalError(SQLException e)
@@ -177,5 +106,4 @@ public class ExpenseServiceImpl
     e.printStackTrace();
     return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
   }
-
 }
