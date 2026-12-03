@@ -7,6 +7,8 @@ import tagalong.dao.EmergencyContactDAO;
 import tagalong.grpc.AddEmergencyContactRequest;
 import tagalong.grpc.EmergencyContact;
 import tagalong.grpc.EmergencyContactServiceGrpc;
+import tagalong.grpc.GetTripEmergencyContactsRequest;
+import tagalong.grpc.GetTripEmergencyContactsResponse;
 
 import java.sql.SQLException;
 import java.util.regex.Pattern;
@@ -19,9 +21,13 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
     private static final int MAX_RELATION = 50;
     private static final Pattern PHONE = Pattern.compile("\\+?[0-9]{8,15}");
     private final EmergencyContactDAO emergencyContactDAO;
+    private final TripAccess tripAccess;
 
-    public EmergencyContactServiceImpl(EmergencyContactDAO emergencyContactDAO) {
+    public EmergencyContactServiceImpl(
+        EmergencyContactDAO emergencyContactDAO,
+        TripAccess tripAccess) {
         this.emergencyContactDAO = emergencyContactDAO;
+        this.tripAccess = tripAccess;
     }
 
     @Override
@@ -67,6 +73,69 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
                         .withDescription("Databasefejl")
                         .asRuntimeException());
             }
+        }
+    }
+
+    @Override
+    public void getTripEmergencyContacts(
+        GetTripEmergencyContactsRequest request,
+        StreamObserver<GetTripEmergencyContactsResponse> responseObserver) {
+
+        long tripId = request.getTripId();
+        long requestingUserId = request.getRequestingUserId();
+
+        if (tripId <= 0 || requestingUserId <= 0) {
+            responseObserver.onError(
+                invalid("Ugyldigt rejse- eller bruger-ID"));
+            return;
+        }
+
+        try {
+            tripAccess.checkMember(tripId, requestingUserId);
+
+            var participants = emergencyContactDAO.findByTrip(
+                tripId, requestingUserId);
+
+            // A valid trip member should appear in the result.
+            // An empty result can mean that access was revoked
+            // between the membership check and the SQL query.
+            if (participants.isEmpty()) {
+                responseObserver.onError(
+                    Status.PERMISSION_DENIED
+                        .withDescription(
+                            "Du har ikke adgang til denne rejse")
+                        .asRuntimeException());
+                return;
+            }
+
+            GetTripEmergencyContactsResponse.Builder response =
+                GetTripEmergencyContactsResponse.newBuilder()
+                    .setTripId(tripId);
+
+            for (var participant : participants) {
+                var grpcParticipant =
+                    tagalong.grpc.ParticipantEmergencyContacts.newBuilder()
+                        .setUserId(participant.userId())
+                        .setUsername(participant.username())
+                        .addAllContacts(participant.contacts())
+                        .build();
+
+                response.addParticipants(grpcParticipant);
+            }
+
+            responseObserver.onNext(response.build());
+            responseObserver.onCompleted();
+
+        } catch (StatusRuntimeException e) {
+            responseObserver.onError(e);
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+
+            responseObserver.onError(
+                Status.INTERNAL
+                    .withDescription("Databasefejl")
+                    .asRuntimeException());
         }
     }
 
