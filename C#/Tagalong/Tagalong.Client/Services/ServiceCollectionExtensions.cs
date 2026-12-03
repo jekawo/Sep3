@@ -19,6 +19,9 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IActivityService, HttpActivityService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
+        services.AddHttpClient<IExpenseService, HttpExpenseService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+        
         services.AddHttpClient<ITripService, HttpTripService>(client =>
             client.BaseAddress = ApiBaseAddress);
         

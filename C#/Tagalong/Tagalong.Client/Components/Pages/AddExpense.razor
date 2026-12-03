@@ -1,0 +1,72 @@
+﻿@page "/trips/{TripId:int}/expenses/new"
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.DTOs
+@using Tagalong.Contracts.Request
+@inject IExpenseService ExpenseService
+@inject ITripService TripService
+@inject CurrentUser CurrentUser
+@inject NavigationManager Navigation
+
+<div class="page page--form">
+    <h1>Add expense</h1>
+
+    @if (loading)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">@error</div>
+    }
+    else
+    {
+        @* Step 2b: just show who is on the trip. The form fields come in step 2c. *@
+        <ul>
+            @foreach (var member in members)
+            {
+                <li>@member.Name @(member.Id == CurrentUser.Id ? "(you)" : "")</li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+
+    private ExpenseFormModel form = new();
+    private List<UserSummaryDto> members = new();
+
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // There is no "get one trip" call, so we load my trips and pick this one.
+            // If it isn't in the list, I'm not a member (or it doesn't exist).
+            var trips = await TripService.GetMyTripsAsync();
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+
+            if (trip is null)
+            {
+                error = "We couldn't find this trip.";
+                return;
+            }
+
+            members = trip.Participants;
+
+            // Defaults: I paid, and it's split between everyone on the trip.
+            form.PaidBy = CurrentUser.Id;
+            form.ParticipantIds = members.Select(m => m.Id).ToList();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load the trip. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}
