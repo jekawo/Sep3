@@ -3,9 +3,15 @@ CREATE TABLE IF NOT EXISTS users (
     username      TEXT NOT NULL,
     email         TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    password_salt TEXT NOT NULL
+    password_salt TEXT NOT NULL,
+    -- Display name. Optional, since registration does not ask for it.
+    name          TEXT
 );
 
+-- Adds the column to databases created before it existed.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+
+-- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
 

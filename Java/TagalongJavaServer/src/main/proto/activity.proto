@@ -13,6 +13,7 @@ service ActivityService {
   rpc CreateActivity(CreateActivityRequest) returns (Activity);
   rpc GetActivity(GetActivityRequest) returns (ActivityWithVotes);
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse);
+  rpc UpdateActivity(UpdateActivityRequest) returns (Activity);
 }
 
 message Activity{
@@ -65,4 +66,18 @@ message ListActivitiesRequest {
 
 message ListActivitiesResponse {
   repeated ActivityWithVotes activities = 1;
+}
+
+message UpdateActivityRequest {
+  int64 requesting_user_id = 1;
+  int64 activity_id = 2;
+  string title = 3;
+  string description = 4;
+  optional double price_per_person = 5;
+  string location = 6;
+  string link = 7;
+  string date = 8;
+  string start_time = 9;
+  string end_time = 10;
+  string category = 11;
 }

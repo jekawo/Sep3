@@ -27,6 +27,9 @@ public static class ServiceCollectionExtensions
         
         services.AddHttpClient<IAuthService, HttpAuthService>(client =>
             client.BaseAddress = ApiBaseAddress);
+
+        services.AddHttpClient<IAccountService, HttpAccountService>(client =>
+            client.BaseAddress = ApiBaseAddress);
         
         services.AddScoped<SelectedTripState>();
         services.AddScoped<CurrentUser>();

@@ -30,42 +30,19 @@ public class ActivityService(IActivityGateway activities, IVoteGateway votes) : 
         UpdateActivityRequest request)
     {
         var activity = await activities.GetById(userId, activityId);
-        // Validate before changing anything, so a rejected request leaves the activity untouched.
-        var validation = request.ValidateAgainst(activity);
 
-        if (!validation.Succeeded)
-        {
-            return ServiceResult<ActivityResponse>.Failure(validation);
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Title))
-        {
-            activity.Title = request.Title;
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Description))
-        {
-            activity.Description = request.Description;
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Location))
-        {
-            activity.Location = request.Location;
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Category))
-        {
-            activity.Category = request.Category;
-        }
-
-        activity.Date = request.Date ?? activity.Date;
-        activity.StartTime = request.StartTime ?? activity.StartTime;
-        activity.EndTime = request.EndTime ?? activity.EndTime;
-        activity.PricePerPerson = request.PricePerPerson ?? activity.PricePerPerson;
-
+        activity.Title = request.Title;
+        activity.Description = request.Description;
+        activity.Link = request.Link;
+        activity.Location = request.Location;
+        activity.Category = request.Category;
+        activity.Date = request.Date;
+        activity.StartTime = request.StartTime;
+        activity.EndTime = request.EndTime;
+        activity.PricePerPerson = request.PricePerPerson;
+        
         await activities.Update(userId, activity);
-
-        return activity.ToResponse(userId);
+        return await GetById(userId, activityId);
     }
 
     public async Task<IReadOnlyList<ActivityResponse>> GetForTrip(long userId, long tripId)

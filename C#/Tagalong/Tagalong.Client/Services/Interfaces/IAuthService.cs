@@ -6,6 +6,9 @@ public interface IAuthService
 {
     Task<LoginResponse> LoginAsync(string username, string password);
     
+    /// <summary>Revokes the refresh token on the server. Does not throw if the server cannot be reached.</summary>
+    Task LogoutAsync(string refreshToken);
+
     Task RegisterAsync(
-        string username, string email, string password);
+        string name, string username, string email, string password);
 }

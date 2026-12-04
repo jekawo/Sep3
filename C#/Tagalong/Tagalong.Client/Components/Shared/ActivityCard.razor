@@ -33,6 +33,24 @@
         <p class="text-small text-muted">@Details</p>
     }
 
+    @if (!string.IsNullOrWhiteSpace(Activity.Description))
+    {
+        <p class="text-small">@Activity.Description</p>
+    }
+    
+    @if (Uri.TryCreate(Activity.Link, UriKind.Absolute, out var uri)
+         && (uri.Scheme == Uri.UriSchemeHttp
+             || uri.Scheme == Uri.UriSchemeHttps)
+         && !string.IsNullOrWhiteSpace(uri.Host))
+    {
+        <a href="@uri.AbsoluteUri"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="text-small">
+            Visit website
+        </a>
+    }
+    
     <p class="text-small text-muted">Suggested by @SuggestedByText</p>
 
     <div class="activity-card__footer">
