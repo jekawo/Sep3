@@ -1,0 +1,258 @@
+
+@page "/emergency"
+@page "/trips/{TripId:int}/emergency"
+
+@using System.Net
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Response
+
+@inject IEmergencyContactService EmergencyService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Emergency – TagAlong</PageTitle>
+
+<div class="page stack--lg emergency-page">
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip" />
+    }
+
+    <h1>Emergency</h1>
+
+    <EmergencyBanner Number="112"
+                     Details="Police, fire and ambulance – free from any phone in the EU" />
+
+    @if (loading)
+    {
+        <p role="status" class="empty-state">
+            Loading emergency contacts…
+        </p>
+    }
+    else if (requiresLogin)
+    {
+        <div class="card card--flat empty-state">
+            <p>Sign in to view your trip's emergency contacts.</p>
+            <a class="btn btn--primary" href="login">
+                Sign in
+            </a>
+        </div>
+    }
+    else if (noTrips)
+    {
+        <div class="card card--flat empty-state">
+            <p>You don't have any trips yet.</p>
+            <a class="btn btn--primary" href="trips">
+                Back to My trips
+            </a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat stack" role="alert">
+            <p>@error</p>
+            <button type="button"
+                    class="btn btn--secondary btn--small"
+                    @onclick="LoadAsync">
+                Try again
+            </button>
+        </div>
+    }
+    else if (contacts is not null)
+    {
+        <section class="stack">
+            <div class="row row--between">
+                <h2>Emergency contacts</h2>
+
+                <span class="text-small text-muted"
+                      title="Available when My emergency contacts is implemented">
+                    Edit mine
+                </span>
+            </div>
+
+            <div class="row emergency-privacy text-muted text-small">
+                <NavIcon Name="lock" />
+                <span>Only visible to people on this trip.</span>
+            </div>
+
+            @if (!contacts.Participants.Any(
+                participant => participant.Contacts.Count > 0))
+            {
+                <p class="card card--flat text-muted">
+                    No emergency contacts have been added to this trip yet.
+                </p>
+            }
+
+            <div class="stack">
+                @foreach (var participant in contacts.Participants
+                    .OrderByDescending(p => p.UserId == Me.Id))
+                {
+                    <article @key="participant.UserId"
+                             class="card card--flat emergency-participant">
+
+                        <div class="row emergency-participant__header">
+                            <Avatar Name="@participant.Username"
+                                    IsYou="@(participant.UserId == Me.Id)" />
+
+                            <h3>
+                                @(participant.UserId == Me.Id
+                                    ? "You"
+                                    : participant.Username)
+                            </h3>
+                        </div>
+
+                        @if (participant.Contacts.Count == 0)
+                        {
+                            <p class="text-muted text-small emergency-empty">
+                                No emergency contact added yet.
+                            </p>
+                        }
+                        else
+                        {
+                            @foreach (var contact in participant.Contacts)
+                            {
+                                <div @key="contact.Phone"
+                                     class="emergency-contact">
+                                    <ContactRow Name="@contact.Name"
+                                                Phone="@contact.Phone"
+                                                Relation="@contact.Relation" />
+                                </div>
+                            }
+                        }
+                    </article>
+                }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int? TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private TripEmergencyContactsResponse? contacts;
+
+    private bool loading = true;
+    private bool noTrips;
+    private bool requiresLogin;
+    private string? error;
+
+    private int loadVersion;
+
+    protected override Task OnParametersSetAsync()
+        => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        int version = ++loadVersion;
+
+        loading = true;
+        contacts = null;
+        error = null;
+        noTrips = false;
+        requiresLogin = false;
+
+        int? redirectToTripId = null;
+
+        try
+        {
+            if (Me.Id == 0)
+            {
+                trips.Clear();
+                requiresLogin = true;
+                return;
+            }
+
+            var loadedTrips = await TripService.GetMyTripsAsync();
+
+            if (version != loadVersion)
+                return;
+
+            trips = loadedTrips;
+            State.UpdateTrips(trips);
+
+            if (TripId is not int tripId)
+            {
+                if (State.SelectedTripId is int selectedId)
+                    redirectToTripId = selectedId;
+                else
+                    noTrips = true;
+            }
+            else if (!trips.Any(t => t.Id == tripId))
+            {
+                error = "You don't have access to this trip.";
+            }
+            else
+            {
+                var response =
+                    await EmergencyService.GetByTripAsync(tripId);
+
+                if (version != loadVersion)
+                    return;
+
+                contacts = response;
+
+                if (State.SelectedTripId != tripId)
+                    State.Select(tripId);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            if (version != loadVersion)
+                return;
+
+            contacts = null;
+
+            if (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                trips.Clear();
+                requiresLogin = true;
+            }
+            else if (ex.StatusCode == HttpStatusCode.Forbidden)
+            {
+                error = "You don't have access to this trip.";
+            }
+            else if (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                error = "We couldn't find this trip.";
+            }
+            else
+            {
+                error = "We couldn't load emergency contacts. Try again.";
+            }
+        }
+        catch (Exception)
+        {
+            if (version == loadVersion)
+            {
+                contacts = null;
+                error = "We couldn't load emergency contacts. Try again.";
+            }
+        }
+        finally
+        {
+            if (version == loadVersion)
+                loading = false;
+        }
+
+        if (version == loadVersion &&
+            redirectToTripId is int id)
+        {
+            Nav.NavigateTo(
+                $"trips/{id}/emergency",
+                replace: true);
+        }
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/emergency");
+    }
+}

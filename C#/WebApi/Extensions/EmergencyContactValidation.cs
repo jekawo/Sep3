@@ -8,8 +8,7 @@ public static class EmergencyContactValidation
 {
     private const int MaxName = 100;
     private const int MaxRelation = 50;
-    
-    private static readonly Regex PhonePattern = new(@"^\+?\d{8,15}$");
+    private static readonly Regex PhonePattern = new(@"\A\+?[0-9]{8,15}\z");
 
     public static bool Validate(this AddEmergencyContactRequest request, ModelStateDictionary modelState)
     {

@@ -4,5 +4,12 @@ namespace WebApi.Gateways.Interfaces;
 
 public interface IEmergencyContactGateway
 {
-    Task<EmergencyContact> Add(long userId, string name, string phone, string? relation);
+    Task<EmergencyContact> Add(
+        long userId,
+        string name,
+        string phone,
+        string? relation);
+    Task<List<ParticipantEmergencyContacts>> GetByTrip(
+        long tripId,
+        long requestingUserId);
 }

@@ -32,6 +32,8 @@ public class TagalongServer
         .addService(new BudgetServiceImpl(new BudgetDAOImpl(), tripAccess))
         .addService(new ExpenseServiceImpl(expenseDAO, tripAccess))
         .addService(new EmergencyContactServiceImpl(new EmergencyContactDAOImpl()))
+        .addService(new EmergencyContactServiceImpl(
+            new EmergencyContactDAOImpl(), tripAccess))
         .build();
 
     try (Connection connection = DatabaseConnection.getConnection())
