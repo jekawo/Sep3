@@ -1,9 +1,12 @@
-<span class="avatar @(Small ? "avatar--small" : "") @(IsYou ? "avatar--you" : "")" title="@Name">@(IsYou ? "You" : Initials)</span>
+<span class="avatar @(Small ? "avatar--small" : "") @(Large ? "avatar--large" : "") @(IsYou ? "avatar--you" : "")" title="@Name">@(IsYou ? "You" : Initials)</span>
 
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter] public bool IsYou { get; set; }
     [Parameter] public bool Small { get; set; }
+
+    /// <summary>The big cherry avatar on the Account page.</summary>
+    [Parameter] public bool Large { get; set; }
 
     // "Rumeysa Erdogan" → "RE", "Emre" → "E"
     // title attribute shows the full name when you hover over an avatar

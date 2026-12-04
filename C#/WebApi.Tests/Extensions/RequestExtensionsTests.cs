@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
-using WebApi.Models.Trips;
-using WebApi.Services;
 
 namespace WebApi.Tests.Extensions;
 
@@ -17,7 +15,13 @@ public class RequestExtensionsTests
     private static readonly TimeOnly Noon = new(12, 0);
 
     private static CreateUserRequest ValidUser() =>
-        new() { Username = "alice", Password = ValidPassword, Email = "alice@example.com" };
+        new()
+        {
+            Username = "alice",
+            Password = ValidPassword,
+            Name = "alice carroll",
+            Email = "alice@example.com"
+        };
 
     private static CreateTripRequest ValidTrip() => new()
     {
@@ -36,13 +40,15 @@ public class RequestExtensionsTests
     // CreateUserRequest
 
     [Fact]
-    public void CreateUser_AcceptsValidRequest() => Assert.True(ValidUser().Validate(_modelState));
+    public void CreateUser_AcceptsValidRequest() =>
+        Assert.True(ValidUser().Validate(_modelState));
 
     [Fact]
     public void CreateUser_ReportsEveryMissingField()
     {
         Assert.False(new CreateUserRequest().Validate(_modelState));
-        Assert.Equal(["Email", "Password", "Username"], _modelState.Keys.Order());
+        Assert.Equal(["Email", "Name", "Password", "Username"],
+            _modelState.Keys.Order());
     }
 
     [Theory]
@@ -58,7 +64,8 @@ public class RequestExtensionsTests
         var request = ValidUser();
         request.Password = password;
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Password));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Password));
     }
 
     [Theory]
@@ -81,7 +88,8 @@ public class RequestExtensionsTests
         var request = ValidUser();
         request.Username = "alice@example.com";
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Username));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Username));
     }
 
     // UpdateUserRequest
@@ -93,7 +101,10 @@ public class RequestExtensionsTests
     {
         var request = new UpdateUserRequest
         {
-            PreviousPassword = ValidPassword, Username = empty, Password = empty, Email = empty
+            PreviousPassword = ValidPassword,
+            Username = empty,
+            Password = empty,
+            Email = empty
         };
 
         Assert.True(request.Validate(_modelState));
@@ -104,21 +115,25 @@ public class RequestExtensionsTests
     {
         var request = new UpdateUserRequest { Email = "alice@example.com" };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.PreviousPassword));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.PreviousPassword));
     }
 
     [Fact]
     public void UpdateUser_RejectsWeakNewPassword()
     {
-        var request = new UpdateUserRequest { PreviousPassword = ValidPassword, Password = "weak" };
+        var request = new UpdateUserRequest
+        { PreviousPassword = ValidPassword, Password = "weak" };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Password));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Password));
     }
 
     [Fact]
     public void UpdateUser_RejectsInvalidNewEmail()
     {
-        var request = new UpdateUserRequest { PreviousPassword = ValidPassword, Email = "nope" };
+        var request = new UpdateUserRequest
+        { PreviousPassword = ValidPassword, Email = "nope" };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.Email));
     }
@@ -126,9 +141,11 @@ public class RequestExtensionsTests
     [Fact]
     public void UpdateUser_RejectsAtSignInNewUsername()
     {
-        var request = new UpdateUserRequest { PreviousPassword = ValidPassword, Username = "al@ce" };
+        var request = new UpdateUserRequest
+        { PreviousPassword = ValidPassword, Username = "al@ce" };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Username));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Username));
     }
 
     // LoginRequest
@@ -136,9 +153,11 @@ public class RequestExtensionsTests
     [Theory]
     [InlineData("alice")]
     [InlineData("alice@example.com")]
-    public void Login_AcceptsUsernameOrEmailWithoutPasswordStrengthRules(string usernameOrEmail)
+    public void Login_AcceptsUsernameOrEmailWithoutPasswordStrengthRules(
+        string usernameOrEmail)
     {
-        var request = new LoginRequest { UsernameOrEmail = usernameOrEmail, Password = "x" };
+        var request = new LoginRequest
+        { UsernameOrEmail = usernameOrEmail, Password = "x" };
 
         Assert.True(request.Validate(_modelState));
     }
@@ -154,7 +173,9 @@ public class RequestExtensionsTests
 
     [Fact]
     public void RefreshToken_AcceptsToken() =>
-        Assert.True(new RefreshTokenRequest { RefreshToken = "token" }.Validate(_modelState));
+        Assert.True(
+            new RefreshTokenRequest { RefreshToken = "token" }.Validate(
+                _modelState));
 
     [Theory]
     [InlineData("")]
@@ -164,13 +185,15 @@ public class RequestExtensionsTests
     {
         var request = new RefreshTokenRequest { RefreshToken = token! };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.RefreshToken));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.RefreshToken));
     }
 
     // CreateTripRequest
 
     [Fact]
-    public void CreateTrip_AcceptsValidRequest() => Assert.True(ValidTrip().Validate(_modelState));
+    public void CreateTrip_AcceptsValidRequest() =>
+        Assert.True(ValidTrip().Validate(_modelState));
 
     [Fact]
     public void CreateTrip_AcceptsOneDayTrip()
@@ -183,7 +206,8 @@ public class RequestExtensionsTests
 
     [Fact]
     public void CreateTrip_OnlyTitleIsRequired() =>
-        Assert.True(new CreateTripRequest { Title = "Summer" }.Validate(_modelState));
+        Assert.True(
+            new CreateTripRequest { Title = "Summer" }.Validate(_modelState));
 
     [Fact]
     public void CreateTrip_RequiresTitle()
@@ -266,7 +290,9 @@ public class RequestExtensionsTests
     {
         var request = new CreateActivityRequest
         {
-            Title = "Tour", StartTime = Noon, EndTime = Noon.AddMinutes(-1)
+            Title = "Tour",
+            StartTime = Noon,
+            EndTime = Noon.AddMinutes(-1)
         };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.EndTime));
@@ -275,21 +301,32 @@ public class RequestExtensionsTests
     [Fact]
     public void CreateActivity_RejectsNegativePrice()
     {
-        var request = new CreateActivityRequest { Title = "Tour", PricePerPerson = -0.01m };
+        var request = new CreateActivityRequest
+        { Title = "Tour", PricePerPerson = -0.01m };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.PricePerPerson));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.PricePerPerson));
     }
 
     // UpdateActivityRequest
 
     [Fact]
-    public void UpdateActivity_AcceptsEmptyRequest() =>
-        Assert.True(new UpdateActivityRequest().Validate(_modelState));
+    public void UpdateActivity_RequiresTitle()
+    {
+        var request = new UpdateActivityRequest();
+
+        AssertOnlyError(request.Validate(_modelState), nameof(request.Title));
+    }
 
     [Fact]
     public void UpdateActivity_RejectsEndBeforeStart()
     {
-        var request = new UpdateActivityRequest { StartTime = Noon, EndTime = Noon.AddMinutes(-1) };
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour",
+            StartTime = Noon,
+            EndTime = Noon.AddMinutes(-1)
+        };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.EndTime));
     }
@@ -297,40 +334,101 @@ public class RequestExtensionsTests
     [Fact]
     public void UpdateActivity_RejectsNegativePrice()
     {
-        var request = new UpdateActivityRequest { PricePerPerson = -1 };
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour",
+            PricePerPerson = -1
+        };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.PricePerPerson));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.PricePerPerson));
+    }
+
+    [Fact]
+    public void UpdateActivity_OnlyTitleIsRequired()
+    {
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour"
+        };
+
+        Assert.True(request.Validate(_modelState));
     }
 
     [Theory]
-    [InlineData(null, -1, ServiceStatus.Invalid)] // new end before the stored start
-    [InlineData(2, null, ServiceStatus.Invalid)] // new start after the stored end
-    [InlineData(null, 0, ServiceStatus.Success)] // ending when it starts is allowed
-    [InlineData(2, 3, ServiceStatus.Success)] // moving both past the stored times
-    [InlineData(null, null, ServiceStatus.Success)]
-    public void UpdateActivity_ValidatesTimesAgainstStoredActivity(int? startHours, int? endHours,
-        ServiceStatus expected)
+    [InlineData("abc123")]
+    [InlineData("www.example.com")]
+    [InlineData("ftp://example.com")]
+    [InlineData("https://")]
+    public void UpdateActivity_RejectsInvalidLink(string link)
     {
-        var stored = new TripActivity
-        {
-            Title = "Tour", StartTime = Noon, EndTime = Noon.AddHours(1), SuggestedBy = new Participant(1, "alice")
-        };
-        // Attributes cannot hold TimeOnly values, so the data gives hours relative to Noon.
-        // "is { } start" means "is not null, and call the value start".
         var request = new UpdateActivityRequest
         {
-            StartTime = startHours is { } start ? Noon.AddHours(start) : null,
-            EndTime = endHours is { } end ? Noon.AddHours(end) : null
+            Title = "Tour",
+            Link = link
         };
 
-        Assert.Equal(expected, request.ValidateAgainst(stored).Status);
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Link));
+    }
+
+    [Fact]
+    public void UpdateActivity_AcceptsValidLink()
+    {
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour",
+            Link = "https://example.com"
+        };
+
+        Assert.True(request.Validate(_modelState));
+    }
+
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void UpdateActivity_AcceptsEmptyLink(string? link)
+    {
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour",
+            Link = link
+        };
+
+        Assert.True(request.Validate(_modelState));
+    }
+
+    [Theory]
+    [InlineData(null, -1, true)]
+    [InlineData(2, null, true)]
+    [InlineData(0, 0, true)]
+    [InlineData(2, 3, true)]
+    [InlineData(null, null, true)]
+    [InlineData(2, 1, false)]
+
+    public void UpdateActivity_ValidatesTimeOrder(
+        int? startHours, int? endHours, bool expected)
+    {
+        var request = new UpdateActivityRequest
+        {
+            Title = "Tour",
+            StartTime = startHours is { } start
+                ? Noon.AddHours(start) : null,
+            EndTime = endHours is { } end
+                ? Noon.AddHours(end) : null
+        };
+
+        Assert.Equal(expected, request.Validate(_modelState));
     }
 
     // CreateInviteLinkRequest
 
     [Fact]
     public void CreateInviteLink_ValidDaysIsOptional() =>
-        Assert.True(new CreateInviteLinkRequest { TripId = 1 }.Validate(_modelState));
+        Assert.True(
+            new CreateInviteLinkRequest { TripId = 1 }.Validate(_modelState));
 
     [Theory]
     [InlineData(0)]
@@ -349,7 +447,8 @@ public class RequestExtensionsTests
     [InlineData(366, false)]
     public void CreateInviteLink_LimitsValidDays(int validDays, bool expected)
     {
-        var request = new CreateInviteLinkRequest { TripId = 1, ValidDays = validDays };
+        var request = new CreateInviteLinkRequest
+        { TripId = 1, ValidDays = validDays };
 
         Assert.Equal(expected, request.Validate(_modelState));
     }
@@ -372,7 +471,8 @@ public class RequestExtensionsTests
     [Fact]
     public void CreateDirectInvite_AcceptsUsernamesAndEmails()
     {
-        var request = new CreateDirectInviteRequest { TripId = 1, Recipients = ["bob", " carol@example.com "] };
+        var request = new CreateDirectInviteRequest
+        { TripId = 1, Recipients = ["bob", " carol@example.com "] };
 
         Assert.True(request.Validate(_modelState));
     }
@@ -384,9 +484,11 @@ public class RequestExtensionsTests
     [InlineData("carol@example")]
     public void CreateDirectInvite_RejectsInvalidRecipient(string recipient)
     {
-        var request = new CreateDirectInviteRequest { TripId = 1, Recipients = ["bob", recipient] };
+        var request = new CreateDirectInviteRequest
+        { TripId = 1, Recipients = ["bob", recipient] };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Recipients));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Recipients));
     }
 
     [Fact]
@@ -394,21 +496,25 @@ public class RequestExtensionsTests
     {
         var request = new CreateDirectInviteRequest { TripId = 1 };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Recipients));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Recipients));
     }
 
     [Fact]
     public void CreateDirectInvite_RejectsNullRecipientList()
     {
-        var request = new CreateDirectInviteRequest { TripId = 1, Recipients = null! };
+        var request = new CreateDirectInviteRequest
+        { TripId = 1, Recipients = null! };
 
-        AssertOnlyError(request.Validate(_modelState), nameof(request.Recipients));
+        AssertOnlyError(request.Validate(_modelState),
+            nameof(request.Recipients));
     }
 
     [Fact]
     public void CreateDirectInvite_ChecksTripIdAndValidDays()
     {
-        var request = new CreateDirectInviteRequest { Recipients = ["bob"], ValidDays = 0 };
+        var request = new CreateDirectInviteRequest
+        { Recipients = ["bob"], ValidDays = 0 };
 
         Assert.False(request.Validate(_modelState));
         Assert.Equal(["TripId", "ValidDays"], _modelState.Keys.Order());

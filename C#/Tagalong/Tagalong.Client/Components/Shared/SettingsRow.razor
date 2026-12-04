@@ -1,0 +1,30 @@
+@* One row in a SettingsList: icon tile, title + subtitle, grey › on the right. The whole row is a button. *@
+<button type="button" class="settings-row" @onclick="OnClick">
+    <span class="settings-row__icon" aria-hidden="true">
+        <NavIcon Name="@Icon" />
+    </span>
+
+    <span class="settings-row__text">
+        <span class="settings-row__title">@Title</span>
+        @if (!string.IsNullOrWhiteSpace(Subtitle))
+        {
+            <span class="settings-row__subtitle">@Subtitle</span>
+        }
+    </span>
+
+    <span class="settings-row__arrow" aria-hidden="true">›</span>
+</button>
+
+@code {
+    /// <summary>e.g. "Change password".</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>Small grey text under the title (optional).</summary>
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>A NavIcon name, e.g. "lock" or "phone".</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+
+    /// <summary>Called when the row is clicked. The page decides what to open.</summary>
+    [Parameter] public EventCallback OnClick { get; set; }
+}

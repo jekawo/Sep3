@@ -68,6 +68,8 @@
                               CurrentUserId="Me.Id"
                               HasOverlap="overlapping.Contains(activity.Id)"
                               IsVoting="votingId == activity.Id"
+                              ShowEdit="@(activity.SuggestedBy.Id == Me.Id)"
+                              OnEdit="() => EditActivity(activity)"
                               OnToggleVote="() => ToggleVoteAsync(activity)" />
             }
         </div>
@@ -160,6 +162,11 @@
         Nav.NavigateTo($"trips/{trip.Id}/activities");
     }
 
+    private void EditActivity(ActivityDto activity)
+    {
+        Nav.NavigateTo($"trips/{activity.TripId}/activities/{activity.Id}/edit");
+    }
+    
     private async Task ToggleVoteAsync(ActivityDto activity)
     {
         if (votingId is not null) return;   // one vote at a time

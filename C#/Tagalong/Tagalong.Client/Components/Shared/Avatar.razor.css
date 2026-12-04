@@ -11,6 +11,7 @@
     flex-shrink: 0;
     border-radius: 50%;
     border: var(--border-width) solid var(--color-border);
+    border-width: thin;
     background: var(--color-accent-cyan);
     color: var(--color-text);
     font-size: var(--text-small);
@@ -23,6 +24,17 @@
     width: 30px;
     height: 30px;
     font-size: var(--text-caption);
+}
+
+/* Figma M-20 Account: 64px cherry circle with white initials */
+.avatar--large {
+    width: 64px;
+    height: 64px;
+    border-width: 3px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-heading);
+    font-size: 21px;
 }
 
 .avatar--you {

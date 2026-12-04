@@ -1,0 +1,26 @@
+<section class="stack">
+    <h2>ContactRow</h2>
+    <p class="text-small text-muted">
+        Make the window narrower / wider than 768px: on phones you get a Call button,
+        on bigger screens the number is shown on the right instead (it is still a tel: link).
+    </p>
+
+    <div class="card card--flat contact-examples">
+        <div>
+            <p class="text-caption text-muted">Name + relation + phone</p>
+            <ContactRow Name="Anna Haritova" Relation="Mother" Phone="+45 12 34 56 78" />
+        </div>
+        <div>
+            <p class="text-caption text-muted">No relation</p>
+            <ContactRow Name="Lars Jensen" Phone="+4587654321" />
+        </div>
+        <div>
+            <p class="text-caption text-muted">ShowCall = false</p>
+            <ContactRow Name="Mehmet Erdogan" Relation="Brother" Phone="+90 532 123 45 67" ShowCall="false" />
+        </div>
+        <div>
+            <p class="text-caption text-muted">Long name and relation</p>
+            <ContactRow Name="Maria-Theresa van der Berg-Wohlgemuth" Relation="Partner's emergency contact" Phone="+49 151 2345 6789" />
+        </div>
+    </div>
+</section>

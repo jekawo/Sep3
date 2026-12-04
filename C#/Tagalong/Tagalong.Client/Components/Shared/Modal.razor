@@ -1,0 +1,65 @@
+@* Dimmed full-screen overlay with a centred card. Click the dim area or press Escape → OnClose.
+   Renders nothing when Show is false. *@
+@if (Show)
+{
+    <div class="modal-backdrop"
+         tabindex="-1"
+         @ref="backdrop"
+         @onmousedown="() => pressedOnBackdrop = true"
+         @onclick="BackdropClick"
+         @onkeydown="KeyDown">
+        <div class="modal-card"
+             role="dialog"
+             aria-modal="true"
+             style="@(Width is null ? null : $"max-width: {Width}")"
+             @onmousedown:stopPropagation="true"
+             @onclick:stopPropagation="true">
+            @ChildContent
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>true = the modal is open.</summary>
+    [Parameter] public bool Show { get; set; }
+
+    /// <summary>Called when the user clicks the dim area or presses Escape. The page sets Show = false.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    /// <summary>What goes inside the card.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Max width of the card as a CSS value, e.g. "360px". Default is 480px.</summary>
+    [Parameter] public string? Width { get; set; }
+
+    private ElementReference backdrop;
+    private bool wasShown;
+
+    // Only close when the click both started and ended on the dim area.
+    // (Selecting text in the card and letting go outside it should not close the modal.)
+    private bool pressedOnBackdrop;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // When the modal opens, move focus into it so Escape works straight away
+        if (Show && !wasShown)
+            await backdrop.FocusAsync();
+
+        wasShown = Show;
+    }
+
+    private async Task BackdropClick()
+    {
+        if (!pressedOnBackdrop)
+            return;
+
+        pressedOnBackdrop = false;
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task KeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await OnClose.InvokeAsync();
+    }
+}

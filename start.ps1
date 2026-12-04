@@ -24,8 +24,35 @@ function Import-DotEnv([string]$path) {
     }
 }
 
+# The Java server reads DB_URL, DB_USER and DB_PASSWORD, so derive them from DB_CONNECTION_STRING.
+# Error messages must not echo the connection string, since it contains the password.
+function Set-DatabaseEnv {
+    $connectionString = $env:DB_CONNECTION_STRING
+    if (-not $connectionString) { throw 'DB_CONNECTION_STRING is missing in .env. See .env.example.' }
+
+    # Drop values inherited from the shell, so only the connection string counts.
+    $env:DB_URL = $null
+    $env:DB_USER = $null
+    $env:DB_PASSWORD = $null
+
+    # A JDBC URL is used as it is, with user and password as query parameters.
+    if ($connectionString -like 'jdbc:*') {
+        $env:DB_URL = $connectionString
+        return
+    }
+
+    # postgresql://user:password@host[:port]/database[?options]; JDBC does not accept the user:password@ part.
+    if ($connectionString -notmatch '^postgres(ql)?://(?<user>[^:@/?#]+)(:(?<password>[^@/?#]*))?@(?<rest>[^@/?#]+/[^@]+)$') {
+        throw 'DB_CONNECTION_STRING must look like postgresql://user:password@host:5432/database (percent-encode @ : / ? # in the user or password) or start with jdbc:.'
+    }
+    $env:DB_URL = "jdbc:postgresql://$($Matches['rest'])"
+    $env:DB_USER = [Uri]::UnescapeDataString($Matches['user'])
+    $env:DB_PASSWORD = [Uri]::UnescapeDataString([string]$Matches['password'])
+}
+
 function Start-Java {
     Import-DotEnv (Join-Path $root '.env')
+    Set-DatabaseEnv
 
     if (-not $env:JAVA_HOME) { throw 'JAVA_HOME is not set. Point it at your JDK 21 install.' }
     $env:JAVA_HOME = $env:JAVA_HOME.Trim('"', "'")

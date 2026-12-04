@@ -1,0 +1,37 @@
+/* EmergencyBanner – danger background, the app's thick outline + hard shadow, pressable like .btn */
+
+.emergency-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-16) var(--space-24);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-l);
+    box-shadow: var(--shadow-hard);
+    background: var(--color-danger);
+    color: var(--color-on-primary);
+    text-decoration: none;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.emergency-banner:hover {
+    color: var(--color-on-primary);
+    text-decoration: none;
+}
+
+.emergency-banner:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--color-border);
+}
+
+.emergency-banner__number {
+    font-family: var(--font-heading);
+    font-size: var(--text-display);
+    font-weight: 800;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.emergency-banner__details {
+    font-size: var(--text-small);
+}

@@ -1,0 +1,96 @@
+<section class="stack">
+    <h2>Modal + ConfirmDialog</h2>
+    <p class="text-small text-muted">Open one, then close it with a button, a click on the dim area, or Escape.</p>
+    <p class="text-small">Last result: <strong>@(lastResult ?? "none yet")</strong></p>
+
+    <div class="row modal-examples__buttons">
+        <button type="button" class="btn btn--secondary btn--small" @onclick="() => showModal = true">Open Modal</button>
+        <button type="button" class="btn btn--secondary btn--small" @onclick="() => showNarrow = true">Open narrow Modal (Width = 300px)</button>
+        <button type="button" class="btn btn--primary btn--small" @onclick="() => showDelete = true">Delete expense…</button>
+        <button type="button" class="btn btn--secondary btn--small" @onclick="() => showLeave = true">Leave trip… (Danger = false)</button>
+    </div>
+</section>
+
+<Modal Show="showModal" OnClose="CloseModal">
+    <h2>Add emergency contact</h2>
+    <p class="text-muted">Any content can go in a Modal – here a small form.</p>
+    <FormField TValue="string" Label="Name" Id="modal-example-name" Required="true">
+        <input id="modal-example-name" @bind="contactName" placeholder="e.g. Anna Haritova" />
+    </FormField>
+    <div class="row">
+        <button type="button" class="btn btn--primary" @onclick="SaveContact">Save</button>
+        <button type="button" class="btn btn--ghost" @onclick="CloseModal">Close</button>
+    </div>
+</Modal>
+
+<Modal Show="showNarrow" Width="300px" OnClose="CloseNarrow">
+    <h3>Narrow modal</h3>
+    <p class="text-small text-muted">Width="300px". Click outside or press Escape to close.</p>
+</Modal>
+
+<ConfirmDialog Show="showDelete"
+               Title="Delete expense?"
+               Body="Dinner at Mustafa's (620 kr) will be removed for everyone on the trip. This can't be undone."
+               OnConfirm="ConfirmDelete"
+               OnCancel="CancelDelete" />
+
+<ConfirmDialog Show="showLeave"
+               Title="Leave trip?"
+               Body="You can join again if someone invites you."
+               ConfirmText="Leave"
+               CancelText="Stay"
+               Danger="false"
+               OnConfirm="ConfirmLeave"
+               OnCancel="CancelLeave" />
+
+@code {
+    private bool showModal;
+    private bool showNarrow;
+    private bool showDelete;
+    private bool showLeave;
+    private string? lastResult;
+    private string contactName = "";
+
+    private void CloseModal()
+    {
+        showModal = false;
+        lastResult = "Modal closed";
+    }
+
+    private void SaveContact()
+    {
+        showModal = false;
+        lastResult = $"Saved contact \"{contactName}\"";
+        contactName = "";
+    }
+
+    private void CloseNarrow()
+    {
+        showNarrow = false;
+        lastResult = "Narrow modal closed";
+    }
+
+    private void ConfirmDelete()
+    {
+        showDelete = false;
+        lastResult = "Deleted (confirmed)";
+    }
+
+    private void CancelDelete()
+    {
+        showDelete = false;
+        lastResult = "Delete cancelled";
+    }
+
+    private void ConfirmLeave()
+    {
+        showLeave = false;
+        lastResult = "Left trip (confirmed)";
+    }
+
+    private void CancelLeave()
+    {
+        showLeave = false;
+        lastResult = "Stayed (cancelled)";
+    }
+}

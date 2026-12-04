@@ -1,0 +1,25 @@
+<section class="stack">
+    <h2>SegmentedControl</h2>
+
+    <p class="text-small text-muted">Both states (static)</p>
+    <div class="segmented-examples">
+        <SegmentedControl First="Total" Second="Per person" SelectedIndex="0" />
+        <SegmentedControl First="Total" Second="Per person" SelectedIndex="1" />
+    </div>
+
+    <p class="text-small text-muted">With @@bind-SelectedIndex – click to switch</p>
+    <div class="segmented-examples">
+        <SegmentedControl First="Total" Second="Per person" @bind-SelectedIndex="amountMode" />
+    </div>
+    <p class="text-small">SelectedIndex = <strong>@amountMode</strong> (@(amountMode == 0 ? "Total" : "Per person"))</p>
+
+    <p class="text-small text-muted">Longer texts</p>
+    <div class="segmented-examples">
+        <SegmentedControl First="My expenses" Second="Everyone's balances" @bind-SelectedIndex="tab" />
+    </div>
+</section>
+
+@code {
+    private int amountMode;
+    private int tab = 1;
+}

@@ -25,6 +25,13 @@
         <span>Activities</span>
     </a>
 
+    <a class="sidebar__item@(AccountActive ? " active" : "")"
+       href="account"
+       aria-current="@(AccountActive ? "page" : null)">
+        <NavIcon Name="account" />
+        <span>Account</span>
+    </a>
+
     <AuthorizeView>
         <NotAuthorized>
             <div class="sidebar__auth">
@@ -44,6 +51,8 @@
     private bool TripsActive => Section == NavSection.Trips;
 
     private bool ActivitiesActive => Section == NavSection.Activities;
+
+    private bool AccountActive => Section == NavSection.Account;
 
     // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
