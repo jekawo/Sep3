@@ -1,0 +1,278 @@
+@page "/account"
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@using Tagalong.Contracts.Response
+@inject IAccountService AccountService
+@inject IAuthService AuthService
+@inject TokenStore TokenStore
+@inject CustomAuthStateProvider AuthStateProvider
+@inject NavigationManager Nav
+
+<PageTitle>Account – TagAlong</PageTitle>
+
+@* Figma M-20 Account. The top bar only shows on phones; the sidebar takes over on desktop. *@
+<header class="top-bar">
+    <a class="account__back" href="trips" aria-label="Back to my trips">←</a>
+    <span class="top-bar__title">Account</span>
+    @if (user is not null)
+    {
+        <Avatar Name="@DisplayName" />
+    }
+</header>
+
+<div class="page page--form account">
+    <h1 class="account__desktop-title">Account</h1>
+
+    @if (loading)
+    {
+        <p class="empty-state">Loading your account…</p>
+    }
+    else if (user is null)
+    {
+        <div class="card card--flat card--warning stack">
+            <p>@loadError</p>
+            <a class="btn btn--primary btn--small" href="login">Log in</a>
+        </div>
+    }
+    else
+    {
+        <section class="account__profile">
+            <Avatar Name="@DisplayName" Large="true" />
+            <div class="account__identity">
+                <span class="account__name">@DisplayName</span>
+                <span class="account__meta">@@@user.Username</span>
+                <span class="account__meta">@user.Email</span>
+            </div>
+        </section>
+
+        <h2>Your details</h2>
+
+        <EditForm Model="form" OnValidSubmit="AskForPassword" class="stack account__form">
+            <DataAnnotationsValidator />
+
+            <FormField TValue="string" Label="Name" Id="name" Required="true" For="() => form.Name">
+                <InputText id="name" @bind-Value="form.Name" autocomplete="name" />
+            </FormField>
+
+            <FormField TValue="string" Label="Username" Id="username" Required="true" For="() => form.Username">
+                <InputText id="username" @bind-Value="form.Username" autocomplete="username" />
+            </FormField>
+
+            <FormField TValue="string" Label="Email" Id="email" Required="true" For="() => form.Email">
+                <InputText type="email" id="email" @bind-Value="form.Email" autocomplete="email" />
+            </FormField>
+
+            <p class="text-caption text-muted">* Required</p>
+
+            @if (message is not null)
+            {
+                <p class="@(messageIsError ? "account__error" : "account__success")" role="status">@message</p>
+            }
+
+            <button type="submit" class="btn btn--primary btn--block" disabled="@saving">
+                @(saving ? "Saving…" : "Save changes")
+            </button>
+        </EditForm>
+
+        <h2 class="account__more">More</h2>
+
+        <SettingsList>
+            <SettingsRow Title="Password" Subtitle="Change your password" Icon="lock"
+                         OnClick="() => showChangePassword = true" />
+            @* No emergency contacts in the backend yet, so the row only says so. *@
+            <SettingsRow Title="My emergency contacts" Subtitle="Coming soon" Icon="phone" />
+        </SettingsList>
+
+        <button type="button" class="btn btn--ghost btn--block" @onclick="LogOutAsync">Log out</button>
+    }
+</div>
+
+<ChangePasswordDialog Show="showChangePassword"
+                      OnCancel="() => showChangePassword = false"
+                      OnSaved="PasswordChanged" />
+
+@* The WebApi asks for the current password before it changes the account,
+   so a stolen access token alone cannot take it over. *@
+<Modal Show="showConfirm" OnClose="CloseConfirm" Width="360px">
+    <EditForm Model="confirm" OnValidSubmit="SaveAsync">
+        <div class="account__confirm">
+            <h2 class="account__confirm-title">Confirm it's you</h2>
+            <p class="text-small text-muted">Enter your password to save the changes.</p>
+
+            <FormField TValue="string" Label="Current password" Id="confirm-password" ShowOptional="false">
+                <InputText type="password" id="confirm-password" @bind-Value="confirm.Password"
+                           placeholder="••••••••" autocomplete="current-password" />
+            </FormField>
+
+            @if (confirmError is not null)
+            {
+                <p class="account__error" role="alert">@confirmError</p>
+            }
+
+            <div class="account__confirm-buttons">
+                <button type="button" class="btn btn--secondary" @onclick="CloseConfirm" disabled="@saving">Cancel</button>
+                <button type="submit" class="btn btn--primary" disabled="@saving">@(saving ? "Saving…" : "Save")</button>
+            </div>
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    private UserResponse? user;
+    private AccountFormModel form = new();
+    private ConfirmModel confirm = new();
+
+    private bool loading = true;
+    private bool saving;
+    private bool showConfirm;
+    private bool showChangePassword;
+
+    private string? loadError;
+    private string? confirmError;
+    private string? message;
+    private bool messageIsError;
+
+    // Users created before names existed fall back to their username.
+    private string DisplayName => string.IsNullOrWhiteSpace(user?.Name) ? user?.Username ?? "" : user.Name;
+
+    private sealed class ConfirmModel
+    {
+        public string Password { get; set; } = string.Empty;
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (TokenStore.Tokens is null)
+        {
+            loadError = "Log in to see your account.";
+            loading = false;
+            return;
+        }
+
+        try
+        {
+            user = await AccountService.GetMeAsync();
+            FillForm();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load your account. Log in again and try once more.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void FillForm() => form = new AccountFormModel
+    {
+        Name = user!.Name ?? "",
+        Username = user.Username,
+        Email = user.Email
+    };
+
+    private UpdateUserRequest ChangedFields() => new()
+    {
+        // Unchanged fields stay null, so the WebApi leaves them alone.
+        Name = form.Name.Trim() == (user!.Name ?? "") ? null : form.Name.Trim(),
+        Username = form.Username.Trim() == user.Username ? null : form.Username.Trim(),
+        Email = string.Equals(form.Email.Trim(), user.Email, StringComparison.OrdinalIgnoreCase) ? null : form.Email.Trim()
+    };
+
+    private void AskForPassword()
+    {
+        message = null;
+
+        var changes = ChangedFields();
+        if (changes.Name is null && changes.Username is null && changes.Email is null)
+        {
+            ShowMessage("There are no changes to save.", isError: false);
+            return;
+        }
+
+        confirm = new ConfirmModel();
+        confirmError = null;
+        showConfirm = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrEmpty(confirm.Password))
+        {
+            confirmError = "Enter your password.";
+            return;
+        }
+
+        saving = true;
+        confirmError = null;
+
+        var changes = ChangedFields();
+        changes.PreviousPassword = confirm.Password;
+
+        try
+        {
+            await AccountService.UpdateAsync(changes);
+
+            user = await AccountService.GetMeAsync();
+            FillForm();
+            showConfirm = false;
+            confirm = new ConfirmModel();
+            ShowMessage("Your details are saved.", isError: false);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            confirmError = "That password is wrong.";
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            showConfirm = false;
+            ShowMessage("That username or email is already in use.", isError: true);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            showConfirm = false;
+            ShowMessage("Please check your details.", isError: true);
+        }
+        catch (Exception)
+        {
+            confirmError = "We couldn't save your changes. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private void CloseConfirm()
+    {
+        if (saving)
+            return;
+
+        showConfirm = false;
+        confirm = new ConfirmModel();
+    }
+
+    private void PasswordChanged()
+    {
+        showChangePassword = false;
+        ShowMessage("Your password is changed.", isError: false);
+    }
+
+    private void ShowMessage(string text, bool isError)
+    {
+        message = text;
+        messageIsError = isError;
+    }
+
+    private async Task LogOutAsync()
+    {
+        if (TokenStore.Tokens is { RefreshToken: { Length: > 0 } refreshToken })
+        {
+            await AuthService.LogoutAsync(refreshToken);
+        }
+
+        TokenStore.ClearTokens();
+        AuthStateProvider.SetAnonymousUser();
+        Nav.NavigateTo("/login");
+    }
+}

@@ -1,0 +1,30 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Java: Maven compile",
+            "type": "shell",
+            "command": "mvn",
+            "args": ["-B", "compile"],
+            "options": {
+                "cwd": "${workspaceFolder}/Java/TagalongJavaServer"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "owner": "maven-javac",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^\\[(ERROR|WARNING)\\]\\s+/?([A-Za-z]:.+?\\.java):\\[(\\d+),(\\d+)\\]\\s+(.*)$",
+                    "severity": 1,
+                    "file": 2,
+                    "line": 3,
+                    "column": 4,
+                    "message": 5
+                }
+            }
+        }
+    ]
+}

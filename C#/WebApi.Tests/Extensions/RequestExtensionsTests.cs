@@ -17,7 +17,7 @@ public class RequestExtensionsTests
     private static readonly TimeOnly Noon = new(12, 0);
 
     private static CreateUserRequest ValidUser() =>
-        new() { Username = "alice", Password = ValidPassword, Email = "alice@example.com" };
+        new() { Name = "Alice Andersen", Username = "alice", Password = ValidPassword, Email = "alice@example.com" };
 
     private static CreateTripRequest ValidTrip() => new()
     {
@@ -42,7 +42,7 @@ public class RequestExtensionsTests
     public void CreateUser_ReportsEveryMissingField()
     {
         Assert.False(new CreateUserRequest().Validate(_modelState));
-        Assert.Equal(["Email", "Password", "Username"], _modelState.Keys.Order());
+        Assert.Equal(["Email", "Name", "Password", "Username"], _modelState.Keys.Order());
     }
 
     [Theory]

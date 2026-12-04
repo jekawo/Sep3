@@ -34,6 +34,7 @@ public static class RequestExtensions
     {
         public bool Validate(ModelStateDictionary modelState)
         {
+            Require(modelState, request.Name, nameof(request.Name), "Name is required.");
             Require(modelState, request.Username, nameof(request.Username), "User name is required.");
             RejectAtSign(modelState, request.Username, nameof(request.Username));
 

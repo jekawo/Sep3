@@ -26,6 +26,13 @@
         <span>Emergency</span>
     </a>
 
+    <a class="bottom-nav__item@(AccountActive ? " active" : "")"
+       href="account"
+       aria-current="@(AccountActive ? "page" : null)">
+        <span class="bottom-nav__icon"><NavIcon Name="account" /></span>
+        <span>Account</span>
+    </a>
+
     <a class="bottom-nav__item" href="login">
         <span class="bottom-nav__icon"><NavIcon Name="login" /></span>
         <span>Sign in</span>
@@ -43,6 +50,8 @@
     private bool TripsActive => Section == NavSection.Trips;
 
     private bool ActivitiesActive => Section == NavSection.Activities;
+
+    private bool AccountActive => Section == NavSection.Account;
 
     // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
