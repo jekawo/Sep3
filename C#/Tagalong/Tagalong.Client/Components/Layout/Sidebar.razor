@@ -1,4 +1,6 @@
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Authorization
+
 @inject SelectedTripState State
 @inject NavigationManager Nav
 @implements IDisposable
@@ -30,10 +32,17 @@
         <span>Account</span>
     </a>
 
-    <div class="sidebar__auth">
-        <a class="btn btn--primary btn--block" href="login">Sign in</a>
-        <a class="btn btn--ghost btn--block" href="register">Sign up</a>
-    </div>
+    <AuthorizeView>
+        <NotAuthorized>
+            <div class="sidebar__auth">
+                <a class="btn btn--primary btn--block"
+                   href="login">Sign in</a>
+
+                <a class="btn btn--ghost btn--block"
+                   href="register">Sign up</a>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
 </nav>
 
 @code {
