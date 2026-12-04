@@ -123,6 +123,23 @@ public class TripDAOImpl implements TripDAO
     }
 
     @Override
+    public List<Trip> findByIds(List<Long> tripIds) throws SQLException
+    {
+        if (tripIds.isEmpty())
+        {
+            return List.of();
+        }
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_TRIP + "WHERE t.id = ANY(?)"))
+        {
+            statement.setArray(1, connection.createArrayOf("bigint", tripIds.toArray()));
+
+            return withMembers(connection, readTrips(statement));
+        }
+    }
+
+    @Override
     public List<Member> findMembers(long tripId) throws SQLException
     {
         try (Connection connection = DatabaseConnection.getConnection())

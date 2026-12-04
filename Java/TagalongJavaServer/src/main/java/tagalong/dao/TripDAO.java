@@ -16,6 +16,9 @@ public interface TripDAO
 
     List<Trip> findByUser(long userId) throws SQLException;
 
+    /** Several trips by id with two queries in all, in no particular order. Unknown ids are left out. */
+    List<Trip> findByIds(List<Long> tripIds) throws SQLException;
+
     List<Member> findMembers(long tripId) throws SQLException;
 
     boolean isMember(long tripId, long userId) throws SQLException;
