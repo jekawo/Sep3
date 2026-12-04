@@ -20,7 +20,7 @@
 
     @if (loading)
     {
-        <p class="empty-state">Loading your trips…</p>
+        <p class="empty-state loading-delayed">Loading your trips…</p>
     }
     else if (error is not null)
     {
@@ -95,8 +95,9 @@
         error = null;
         try
         {
-            // Load both at the same time
-            var tripsTask = TripService.GetMyTripsAsync();
+            // Load both at the same time. The trip overview always asks the API, so new trips
+            // and new members show up here (and refresh the list the other pages use).
+            var tripsTask = TripService.GetMyTripsAsync(refresh: true);
             var invitesTask = InviteService.GetPendingInvitesAsync();
             await Task.WhenAll(tripsTask, invitesTask);
 
