@@ -171,6 +171,8 @@ public static class ProtoMappingExtensions
                     })
             }
         };
+    }
+
     extension(TripActivity activity)
     {
         public Proto.UpdateActivityRequest ToProto(long userId)
@@ -249,4 +251,5 @@ public static class ProtoMappingExtensions
     private static TimeOnly? ParseTime(string value) => string.IsNullOrEmpty(value)
         ? null
         : TimeOnly.Parse(value, CultureInfo.InvariantCulture);
+    
 }
