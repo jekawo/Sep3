@@ -4,6 +4,9 @@ namespace Tagalong.Client.Models;
 
 public class RegisterFormModel
 {
+    [Required(ErrorMessage = "Name is required.")]
+    public string Name { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "Username is required.")]
     public string Username { get; set; } = string.Empty;
 
