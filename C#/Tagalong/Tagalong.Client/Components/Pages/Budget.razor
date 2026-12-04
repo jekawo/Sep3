@@ -1,15 +1,17 @@
 @page "/trips/{TripId:int}/budget"
 @page "/budget"
 @using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Response
 @inject IBudgetService BudgetService
+@inject IExpenseService ExpenseService
 @inject ITripService TripService
 @inject SelectedTripState State
+@inject CurrentUser Me
 @inject NavigationManager Nav
 
 <PageTitle>Budget – TagAlong</PageTitle>
 
-@* Figma: "D-16 Budget" (with a budget) and "D-16b Budget – no budget set".
-   Not built yet: Add expense, Personal payments and Shared with others. The WebApi has no expenses. *@
+@* Figma: "D-16 Budget" (with a budget) and "D-16b Budget – no budget set". *@
 <div class="page stack--lg">
 
     @if (trips.Count > 0)
@@ -52,10 +54,10 @@
     {
         if (HasBudget)
         {
-            @* Spent is 0 until the app has expenses. Planned = the activities the user voted for. *@
+            @* Spent = your share of the expenses. Planned = the activities you voted for. *@
             <PersonalBudget Budget="(decimal)summary.Budget!.Value"
-                            Spent="0"
-                            Planned="(decimal)summary.SpentBudget" />
+                            Spent="(decimal)summary.Spent"
+                            Planned="(decimal)summary.Planned" />
 
             <div>
                 <button type="button" class="btn btn--ghost btn--small" @onclick="OpenForm">Change budget</button>
@@ -65,6 +67,85 @@
         {
             <button type="button" class="btn btn--secondary btn--block" @onclick="OpenForm">+ Add your budget</button>
         }
+
+        <div>
+            <a class="btn btn--primary" href="@($"trips/{TripId}/budget/expenses/new")">+ Add expense</a>
+        </div>
+
+        <section class="stack">
+            <h2>Personal payments</h2>
+            <p class="text-small text-muted">Things you paid only for yourself.</p>
+
+            @if (personal.Count == 0)
+            {
+                <p class="text-small text-muted">No personal payments yet.</p>
+            }
+            else
+            {
+                <div class="card card--flat budget-expenses">
+                    @foreach (var expense in VisiblePersonal)
+                    {
+                        <ExpenseRow @key="expense.Id"
+                                    Description="@expense.Title"
+                                    Amount="expense.Amount"
+                                    PaidByName="@expense.PaidBy.Name"
+                                    IsYou="true"
+                                    Note="Only for you"
+                                    Date="expense.Date"
+                                    Edited="expense.Edited"
+                                    ShowEdit="ExpenseBalances.CanEdit(expense, Me.Id)"
+                                    OnEdit="() => EditExpense(expense)" />
+                    }
+                </div>
+
+                @if (personal.Count > PersonalPreviewCount)
+                {
+                    <button type="button" class="budget-show-more" @onclick="() => showAllPersonal = !showAllPersonal">
+                        @(showAllPersonal ? "Show fewer ▴" : $"Show all {personal.Count} payments ▾")
+                    </button>
+                }
+            }
+        </section>
+
+        <section class="stack">
+            <h2>Shared with others</h2>
+            <p class="text-small text-muted">What you owe each person, or what they owe you. Tap a person to see the expenses.</p>
+
+            @if (balances.Count == 0)
+            {
+                <p class="text-small text-muted">Nobody else is on this trip yet.</p>
+            }
+            else
+            {
+                <div class="stack budget-balances">
+                    @foreach (var person in balances)
+                    {
+                        @* Figma: each person is a card of their own *@
+                        <div @key="person.Id" class="card card--flat budget-balance">
+                        @if (person.Lines.Count == 0)
+                        {
+                            <ParticipantBalanceRow Name="@person.Name" Balance="person.Balance" />
+                        }
+                        else
+                        {
+                            <ParticipantBalanceRow Name="@person.Name" Balance="person.Balance">
+                                @foreach (var line in person.Lines)
+                                {
+                                    <BalanceExpenseLine Description="@line.Expense.Title"
+                                                        PaidByYou="line.PaidByYou"
+                                                        OtherName="@person.Name"
+                                                        Share="line.Share"
+                                                        Edited="line.Expense.Edited"
+                                                        ShowEdit="ExpenseBalances.CanEdit(line.Expense, Me.Id)"
+                                                        OnEdit="() => EditExpense(line.Expense)" />
+                                }
+                            </ParticipantBalanceRow>
+                        }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
     }
 </div>
 
@@ -112,6 +193,15 @@
     private bool saving;
     private string? formError;
 
+    // Expenses, split the way the page shows them
+    private const int PersonalPreviewCount = 3;
+    private List<ExpenseResponse> personal = new();
+    private List<ExpenseBalances.PersonBalance> balances = new();
+    private bool showAllPersonal;
+
+    private IEnumerable<ExpenseResponse> VisiblePersonal =>
+        showAllPersonal ? personal : personal.Take(PersonalPreviewCount);
+
     // The API leaves the budget out when none is set. A budget of 0 is a budget.
     private bool HasBudget => summary?.Budget is not null;
 
@@ -126,6 +216,9 @@
         error = null;
         summary = null;
         showForm = false;
+        showAllPersonal = false;
+        personal = new();
+        balances = new();
         int? redirectToTripId = null;
         try
         {
@@ -142,7 +235,8 @@
                 return;
             }
 
-            if (!trips.Any(t => t.Id == tripId))
+            var trip = trips.FirstOrDefault(t => t.Id == tripId);
+            if (trip is null)
             {
                 notFound = true;
                 return;
@@ -152,7 +246,14 @@
             if (State.SelectedTripId != tripId)
                 State.Select(tripId);
 
-            summary = await BudgetService.GetBudgetSummaryAsync(tripId);
+            // Load both at the same time
+            var summaryTask = BudgetService.GetBudgetSummaryAsync(tripId);
+            var expensesTask = ExpenseService.GetExpensesAsync(tripId);
+            await Task.WhenAll(summaryTask, expensesTask);
+
+            summary = summaryTask.Result;
+            personal = ExpenseBalances.PersonalPayments(expensesTask.Result, Me.Id);
+            balances = ExpenseBalances.WithOthers(expensesTask.Result, trip.Participants, Me.Id);
         }
         catch (Exception)
         {
@@ -173,6 +274,9 @@
         State.Select(trip.Id);
         Nav.NavigateTo($"trips/{trip.Id}/budget");
     }
+
+    private void EditExpense(ExpenseResponse expense) =>
+        Nav.NavigateTo($"trips/{TripId}/budget/expenses/{expense.Id}/edit");
 
     private void OpenForm()
     {

@@ -13,7 +13,7 @@ import "expense.proto";
 service BudgetService {
   // Returns the user's budget for the trip and what they have planned to spend.
   // The user must be a member of the trip.
-  // Errors: INVALID_ARGUMENT when the trip id is missing, NOT_FOUND when the trip does not exist,
+  // Errors: INVALID_ARGUMENT when the trip id or user id is missing, NOT_FOUND when the trip does not exist,
   // PERMISSION_DENIED when the user is not a member.
   rpc GetPersonalBudgetSummary(PersonalBudgetSummaryRequest) returns (PersonalBudgetSummary);
 }
@@ -35,6 +35,9 @@ message PersonalBudgetSummary {
   repeated Expense         RegisteredExpenses         = 2;
   // The activities the member voted for (upvotes only), with their price per person.
   repeated ActivityExpense RegisteredActivityExpenses = 3;
+  // The member's share of the trip's expenses: what they have spent so far. 0 when they have none.
+  // Counts their share of every expense they are part of, whoever paid it.
+  double                   ExpenseShare               = 4;
 }
 
 // The cost of an activity the member voted for.

@@ -15,7 +15,8 @@ public class BudgetService(IBudgetGateway budgetGateway) : IBudgetService
         {
             // "Has..." tells "no budget" apart from a budget of 0.
             Budget = grpcResult.HasTripBudget ? grpcResult.TripBudget : null,
-            Activities = grpcResult.RegisteredActivityExpenses.Select(MapToActivityExpenseDto).ToList()
+            Activities = grpcResult.RegisteredActivityExpenses.Select(MapToActivityExpenseDto).ToList(),
+            Spent = grpcResult.ExpenseShare
         };
         return result;
     }

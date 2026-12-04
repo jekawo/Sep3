@@ -27,6 +27,10 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
             responseObserver.onError(invalid("en rejse skal bruges for at kunne finde data"));
             return;
         }
+        if (userId <= 0) {
+            responseObserver.onError(invalid("en bruger skal bruges for at kunne finde data"));
+            return;
+        }
         try {
             tripAccess.checkMember(tripId, userId);
             var summary = budgetDao.getBudgetSummary(tripId, userId);

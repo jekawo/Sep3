@@ -24,12 +24,27 @@ public class BudgetDAOImpl implements BudgetDAO {
                     "SELECT 1 FROM votes v " +
                     "WHERE v.activity_id = a.id " +
                     "AND v.user_id = tm.user_id " +
-                    "AND v.value = 1)" +
+                    "AND v.value = 1) " +
                 "WHERE tm.trip_id = ? AND tm.user_id = ?";
+
+        // The member's share of every expense on the trip that they are part of, whoever paid.
+        // COALESCE gives 0 instead of NULL when they are part of no expenses.
+        String expenseShareSql = "SELECT COALESCE(SUM(ep.share), 0) AS spent " +
+                "FROM expenses e " +
+                "JOIN expense_participants ep ON ep.expense_id = e.id " +
+                "WHERE e.trip_id = ? AND ep.user_id = ?";
 
         PersonalBudgetSummary.Builder summary = PersonalBudgetSummary.newBuilder();
         try (Connection connection = DatabaseConnection.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(sql);
+                PreparedStatement expenseShareStatement = connection.prepareStatement(expenseShareSql)) {
+            expenseShareStatement.setLong(1, tripId);
+            expenseShareStatement.setLong(2, userId);
+            try (ResultSet resultSet = expenseShareStatement.executeQuery()) {
+                resultSet.next();
+                summary.setExpenseShare(resultSet.getBigDecimal("spent").doubleValue());
+            }
+
             statement.setLong(1, tripId);
             statement.setLong(2, userId);
             try (ResultSet resultSet = statement.executeQuery()) {
