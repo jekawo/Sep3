@@ -110,3 +110,11 @@ CREATE TABLE IF NOT EXISTS expense_participants (
 );
 
 ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
+
+-- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
+-- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
+-- only for their first column, so these cover the lookups that start from the other side.
+CREATE INDEX IF NOT EXISTS trip_members_user_id ON trip_members (user_id);
+CREATE INDEX IF NOT EXISTS activities_trip_id ON activities (trip_id);
+CREATE INDEX IF NOT EXISTS expenses_trip_id ON expenses (trip_id);
+CREATE INDEX IF NOT EXISTS expense_participants_user_id ON expense_participants (user_id);

@@ -20,6 +20,9 @@ public interface TripDAO
 
     boolean isMember(long tripId, long userId) throws SQLException;
 
+    /** Whether the trip exists and the user is a member, found with one query. */
+    TripMembership findMembership(long tripId, long userId) throws SQLException;
+
     void addMember(long tripId, long userId) throws SQLException;
 
     /** Sets the member's own budget for the trip. A null budget clears it. */

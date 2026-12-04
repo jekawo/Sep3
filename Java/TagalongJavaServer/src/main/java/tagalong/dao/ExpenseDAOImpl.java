@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -114,18 +115,52 @@ public class ExpenseDAOImpl implements ExpenseDAO
     {
       statement.setLong(1, tripId);
 
+      List<Expense.Builder> builders = new ArrayList<>();
       try (ResultSet rs = statement.executeQuery())
       {
-        List<Expense> expenses = new ArrayList<>();
-
         while (rs.next())
         {
-          Expense.Builder builder = toExpenseBuilder(rs);
-          builder.addAllParticipants(
-              findParticipants(connection, rs.getLong("id")));
-          expenses.add(builder.build());
+          builders.add(toExpenseBuilder(rs));
         }
-        return expenses;
+      }
+
+      // The participants of every expense on the trip with one query, instead of one per expense.
+      Map<Long, List<ExpenseParticipant>> participants =
+          findParticipantsForTrip(connection, tripId);
+
+      List<Expense> expenses = new ArrayList<>();
+      for (Expense.Builder builder : builders)
+      {
+        expenses.add(builder
+            .addAllParticipants(participants.getOrDefault(builder.getId(), List.of()))
+            .build());
+      }
+      return expenses;
+    }
+  }
+
+  private Map<Long, List<ExpenseParticipant>> findParticipantsForTrip(
+      Connection connection, long tripId) throws SQLException
+  {
+    String sql = "SELECT p.expense_id, p.user_id, p.share, u.username AS name "
+        + "FROM expense_participants p JOIN expenses e ON e.id = p.expense_id "
+        + "JOIN users u ON u.id = p.user_id WHERE e.trip_id = ? ORDER BY name";
+
+    try (PreparedStatement statement = connection.prepareStatement(sql))
+    {
+      statement.setLong(1, tripId);
+
+      try (ResultSet rs = statement.executeQuery())
+      {
+        Map<Long, List<ExpenseParticipant>> participants = new HashMap<>();
+        while (rs.next())
+        {
+          participants.computeIfAbsent(rs.getLong("expense_id"), id -> new ArrayList<>())
+              .add(ExpenseParticipant.newBuilder().setUserId(rs.getLong("user_id"))
+                  .setName(rs.getString("name"))
+                  .setShare(rs.getBigDecimal("share").doubleValue()).build());
+        }
+        return participants;
       }
     }
   }
