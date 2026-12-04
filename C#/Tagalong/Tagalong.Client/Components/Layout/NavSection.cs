@@ -4,7 +4,7 @@ public enum NavSection
 {
     Trips,
     Activities,
-    Emergency
+    Emergency,
     Account
 }
 
@@ -24,12 +24,6 @@ public static class NavSections
         {
             return NavSection.Emergency;
         }
-
-        return segments.Any(s =>
-            s.Equals("activities",
-                StringComparison.OrdinalIgnoreCase))
-        var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
-
         if (segments.FirstOrDefault()?.Equals("account", StringComparison.OrdinalIgnoreCase) == true)
             return NavSection.Account;
 
