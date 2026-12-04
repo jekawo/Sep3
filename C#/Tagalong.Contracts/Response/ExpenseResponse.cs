@@ -12,6 +12,7 @@ public record ExpenseResponse(
     SplitType SplitType,
     DateOnly Date,
     UserSummaryResponse PaidBy,
+    long  CreatedBy,
     bool Edited,
     IReadOnlyList<ExpenseShareResponse> Shares);
 

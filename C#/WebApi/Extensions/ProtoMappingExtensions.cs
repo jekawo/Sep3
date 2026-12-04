@@ -122,6 +122,7 @@ public static class ProtoMappingExtensions
             // An expense always has a date.
             DateOnly.ParseExact(expense.Date, DateFormat, CultureInfo.InvariantCulture),
             new Participant(expense.PaidBy, expense.PaidByName),
+            expense.CreatedBy,
             expense.Edited,
             expense.Participants
                 .Select(share => new ExpenseShare(new Participant(share.UserId, share.Name), (decimal)share.Share))
@@ -148,6 +149,28 @@ public static class ProtoMappingExtensions
         };
     }
 
+    extension(ExpenseUpdate expense)
+    {
+        public Proto.UpdateExpenseRequest ToProto(long userId) => new()
+        {
+            RequestingUserId = userId,
+            ExpenseId = expense.ExpenseId,
+            Title = expense.Title,
+            Amount = (double)expense.Amount,
+            SplitType = ToProto(expense.SplitType),
+            Date = Format(expense.Date),
+            PaidBy = expense.PaidBy,
+            Shares =
+            {
+                expense.Shares.Select(share =>
+                    new Proto.ParticipantShare
+                    {
+                        UserId = share.Key,
+                        Share = (double)share.Value
+                    })
+            }
+        };
+    }
     extension(Proto.InviteLink link)
     {
         public InviteLink ToModel() => new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime());

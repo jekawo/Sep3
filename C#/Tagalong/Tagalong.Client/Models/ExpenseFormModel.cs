@@ -37,4 +37,14 @@ public class ExpenseFormModel
         PaidBy = PaidBy!.Value,
         ParticipantIds = ParticipantIds.Select(id => (long)id).ToList()
     };
+    
+    public UpdateExpenseRequest ToUpdateRequest() => new()
+    {
+        Title = Title.Trim(),
+        Amount = Amount!.Value,
+        SplitType = SplitType,
+        Date = Date,
+        PaidBy = PaidBy!.Value,
+        ParticipantIds = ParticipantIds.Select(id => (long)id).ToList()
+    };
 }

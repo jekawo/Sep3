@@ -55,6 +55,7 @@ public static class ResponseMappingExtensions
             expense.SplitType,
             expense.Date,
             expense.PaidBy.ToResponse(),
+            expense.CreatedBy,
             expense.Edited,
             expense.Shares
                 .Select(share => new ExpenseShareResponse(share.Participant.ToResponse(), share.Share))

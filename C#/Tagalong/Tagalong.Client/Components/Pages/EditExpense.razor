@@ -1,0 +1,359 @@
+﻿@page "/trips/{TripId:int}/budget/expenses/{ExpenseId:long}/edit"
+@using System.Globalization
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@inject IExpenseService ExpenseService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser CurrentUser
+@inject NavigationManager Navigation
+
+<PageTitle>Edit expense – TagAlong</PageTitle>
+
+<div class="page page--form stack">
+
+    <h1>Edit expense</h1>
+
+    @if (loading)
+    {
+        <p class="text-muted">Loading…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else
+    {
+        <EditForm Model="@form" OnValidSubmit="SaveAsync" class="stack">
+            <DataAnnotationsValidator/>
+
+            <FormField Label="Description"
+                       Id="title"
+                       Required="true"
+                       For="@(() => form.Title)">
+                <InputText id="title"
+                           @bind-Value="form.Title"
+                           placeholder="e.g. Dinner, train tickets"/>
+            </FormField>
+
+            <div class="two-columns">
+                <FormField Label="Amount in kr"
+                           Id="amount"
+                           Required="true"
+                           For="@(() => form.Amount)">
+                    <InputNumber id="amount"
+                                 @bind-Value="form.Amount"
+                                 min="0"
+                                 step="0.01"/>
+                </FormField>
+
+                <FormField Label="Date"
+                           Id="date"
+                           Required="true"
+                           For="@(() => form.Date)">
+                    <InputDate id="date"
+                               @bind-Value="form.Date"/>
+                </FormField>
+            </div>
+
+            <FormField TValue="SplitType"
+                       Label="The amount is"
+                       ShowOptional="false">
+                <SegmentedControl First="Total"
+                                  Second="Per person"
+                                  @bind-SelectedIndex="SplitIndex"/>
+            </FormField>
+
+            <FormField Label="Paid by"
+                       Id="paidBy"
+                       Required="true"
+                       For="@(() => form.PaidBy)">
+                <InputSelect id="paidBy"
+                             @bind-Value="form.PaidBy">
+                    @foreach (var member in members)
+                    {
+                        <option value="@member.Id">
+                            @DisplayName(member)
+                        </option>
+                    }
+                </InputSelect>
+            </FormField>
+
+            <div class="field">
+                <div class="split-label-row">
+                    <span class="field__label">
+                        Split between
+                        <span class="required" aria-hidden="true">*</span>
+                    </span>
+
+                    <button type="button"
+                            class="select-all"
+                            @onclick="ToggleAll">
+                        @(AllChecked ? "Deselect all" : "Select all")
+                    </button>
+                </div>
+
+                <div class="card card--flat split-list">
+                    @foreach (var member in members)
+                    {
+                        <SplitParticipantRow
+                            Name="@member.Name"
+                            IsYou="@(member.Id == CurrentUser.Id)"
+                            Checked="@form.ParticipantIds.Contains(member.Id)"
+                            CheckedChanged="@(isChecked => SetParticipant(member.Id, isChecked))"
+                            Share="@RoundedShare"/>
+                    }
+                </div>
+
+                <ValidationMessage For="@(() => form.ParticipantIds)"/>
+            </div>
+
+            <div>
+                @if (EachShare is not null)
+                {
+                    <p class="split-summary">
+                        @PeopleCount @(PeopleCount == 1 ? "person" : "people")
+                        · @RoundedShare!.Value.ToString("0", Culture) kr each
+                        · @Total!.Value.ToString("0.##", Culture) kr total
+                    </p>
+                }
+
+                <p class="text-caption text-muted">
+                    Total: the amount is shared equally.
+                    Per person: each ticked person pays the amount.
+                    Only you ticked = a personal payment.
+                </p>
+            </div>
+
+            <p class="text-caption text-muted">* Required</p>
+
+            @if (saveError is not null)
+            {
+                <div class="card card--flat card--warning">
+                    @saveError
+                </div>
+            }
+
+            <button type="submit"
+                    class="btn btn--primary btn--block"
+                    disabled="@(saving || deleting)">
+                @(saving ? "Saving…" : "Save changes")
+            </button>
+
+            <button type="button"
+                    class="btn btn--secondary btn--block delete-expense"
+                    disabled="@(saving || deleting)"
+                    @onclick="OpenDeleteDialog">
+                Delete expense
+            </button>
+        </EditForm>
+        
+        <ConfirmDialog Show="@showDeleteDialog"
+                       Title="Delete this expense?"
+                       Body="@DeleteMessage"
+                       ConfirmText="Delete"
+                       CancelText="Cancel"
+                       Danger="true"
+                       OnConfirm="DeleteAsync"
+                       OnCancel="CloseDeleteDialog"/>
+    }
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+    [Parameter] public long ExpenseId { get; set; }
+
+    private List<UserSummaryDto> members = new();
+    private ExpenseFormModel form = new();
+
+    private bool loading = true;
+    private string? loadError;
+
+    private bool saving;
+    private string? saveError;
+
+    private static readonly CultureInfo Culture =
+        CultureInfo.InvariantCulture;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loadError = null;
+        saveError = null;
+        form = new ExpenseFormModel();
+
+        try
+        {
+            var trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+
+            if (trip is null)
+            {
+                loadError = "We couldn't find this trip.";
+                return;
+            }
+
+            if (State.SelectedTripId != TripId)
+                State.Select(TripId);
+
+            members = trip.Participants;
+
+            var expense = await ExpenseService.GetExpenseByIdAsync(
+                TripId, ExpenseId);
+
+            if (expense.CreatedBy != CurrentUser.Id &&
+                expense.PaidBy.Id != CurrentUser.Id)
+            {
+                loadError = "You do not have access to edit this expense.";
+                return;
+            }
+
+            form.Title = expense.Title;
+            originalTitle = expense.Title;
+            originalAmount = expense.Amount;
+            form.SplitType = expense.SplitType;
+            form.Date = expense.Date;
+            form.PaidBy = (int)expense.PaidBy.Id;
+
+            form.ParticipantIds = expense.Shares
+                .Select(share => (int)share.Participant.Id)
+                .ToList();
+
+            form.Amount = expense.SplitType == SplitType.PerPerson
+                && expense.Shares.Count > 0
+                    ? expense.Amount / expense.Shares.Count
+                    : expense.Amount;
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load the expense. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private string DisplayName(UserSummaryDto member) =>
+        member.Id == CurrentUser.Id
+            ? $"You ({member.Name})"
+            : member.Name;
+
+    private int SplitIndex
+    {
+        get => form.SplitType == SplitType.Total ? 0 : 1;
+        set => form.SplitType = value == 0
+            ? SplitType.Total
+            : SplitType.PerPerson;
+    }
+
+    private int PeopleCount => form.ParticipantIds.Count;
+
+    private bool AllChecked =>
+        members.Count > 0 && PeopleCount == members.Count;
+
+    private decimal? EachShare
+    {
+        get
+        {
+            if (form.Amount is not decimal amount ||
+                amount <= 0 || PeopleCount == 0)
+                return null;
+
+            return form.SplitType == SplitType.Total
+                ? amount / PeopleCount
+                : amount;
+        }
+    }
+
+    private decimal? RoundedShare => EachShare is decimal share
+        ? Math.Round(share, 0, MidpointRounding.AwayFromZero)
+        : null;
+
+    private decimal? Total => form.SplitType == SplitType.Total
+        ? form.Amount
+        : form.Amount * PeopleCount;
+
+    private void SetParticipant(int userId, bool isChecked)
+    {
+        if (isChecked && !form.ParticipantIds.Contains(userId))
+            form.ParticipantIds.Add(userId);
+        else if (!isChecked)
+            form.ParticipantIds.Remove(userId);
+    }
+
+    private void ToggleAll()
+    {
+        form.ParticipantIds = AllChecked
+            ? new List<int>()
+            : members.Select(m => m.Id).ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+
+        try
+        {
+            await ExpenseService.UpdateExpenseAsync(
+                TripId, ExpenseId, form.ToUpdateRequest());
+
+            Navigation.NavigateTo($"/trips/{TripId}/budget");
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't update the expense. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+    
+    private void OpenDeleteDialog()
+    {
+        showDeleteDialog = true;
+    }
+
+    private void CloseDeleteDialog()
+    {
+        showDeleteDialog = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (deleting || saving)
+            return;
+
+        deleting = true;
+        showDeleteDialog = false;
+        saveError = null;
+
+        try
+        {
+            await ExpenseService.DeleteExpenseAsync(TripId, ExpenseId);
+
+            Navigation.NavigateTo($"/trips/{TripId}/budget");
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't delete the expense. Try again.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+    
+    private bool showDeleteDialog;
+    private bool deleting;
+
+    private string originalTitle = string.Empty;
+    private decimal originalAmount;
+
+    private string DeleteMessage =>
+        $"'{originalTitle}' ({originalAmount:0.##} kr) will be removed for everyone in the split, and balances will update. This can't be undone.";
+}

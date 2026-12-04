@@ -13,4 +13,11 @@ public interface IExpenseService
 
     /// <summary>All expenses of the trip, newest first.</summary>
     Task<List<ExpenseResponse>> GetExpensesAsync(int tripId);
+    
+    Task<ExpenseResponse> GetExpenseByIdAsync(int tripId, long expenseId);
+
+    Task<ExpenseResponse> UpdateExpenseAsync(
+        int tripId, long expenseId, UpdateExpenseRequest request);
+
+    Task DeleteExpenseAsync(int tripId, long expenseId);
 }

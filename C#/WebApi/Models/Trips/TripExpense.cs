@@ -12,6 +12,7 @@ public record TripExpense(
     SplitType SplitType,
     DateOnly Date,
     Participant PaidBy,
+    long CreatedBy,
     bool Edited,
     IReadOnlyList<ExpenseShare> Shares);
 
@@ -22,6 +23,15 @@ public record ExpenseShare(Participant Participant, decimal Share);
 /// <param name="Shares">User id → what that person owes.</param>
 public record ExpenseCreation(
     long TripId,
+    string Title,
+    decimal Amount,
+    SplitType SplitType,
+    DateOnly Date,
+    long PaidBy,
+    IReadOnlyDictionary<long, decimal> Shares);
+
+public record ExpenseUpdate(
+    long ExpenseId,
     string Title,
     decimal Amount,
     SplitType SplitType,

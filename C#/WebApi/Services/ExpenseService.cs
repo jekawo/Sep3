@@ -10,20 +10,24 @@ namespace WebApi.Services;
 
 // The budget rules live here, in the logic tier. The data server only checks that the caller
 // is a member of the trip and saves the expense with the shares worked out here.
-public class ExpenseService(IExpenseGateway expenses, ITripGateway trips) : IExpenseService
+public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
+    : IExpenseService
 {
     // One strategy per split type. A new way to split (percentages, custom amounts) is a new
     // ISplitStrategy class plus one line here.
-    private static readonly IReadOnlyDictionary<SplitType, ISplitStrategy> SplitStrategies =
-        new Dictionary<SplitType, ISplitStrategy>
-        {
-            [SplitType.Total] = new TotalSplit(),
-            [SplitType.PerPerson] = new PerPersonSplit()
-        };
+    private static readonly IReadOnlyDictionary<SplitType, ISplitStrategy>
+        SplitStrategies =
+            new Dictionary<SplitType, ISplitStrategy>
+            {
+                [SplitType.Total] = new TotalSplit(),
+                [SplitType.PerPerson] = new PerPersonSplit()
+            };
 
-    public async Task<ServiceResult<ExpenseResponse>> Add(long userId, long tripId, CreateExpenseRequest request)
+    public async Task<ServiceResult<ExpenseResponse>> Add(long userId,
+        long tripId, CreateExpenseRequest request)
     {
-        if (request.SplitType is not { } splitType || !SplitStrategies.TryGetValue(splitType, out var strategy))
+        if (request.SplitType is not { } splitType ||
+            !SplitStrategies.TryGetValue(splitType, out var strategy))
         {
             return Invalid("This way of splitting is not supported.");
         }
@@ -42,9 +46,11 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips) : IExp
             return Invalid("The person who paid is not on the trip.");
         }
 
-        if (request.ParticipantIds.Any(participantId => !memberIds.Contains(participantId)))
+        if (request.ParticipantIds.Any(participantId =>
+                !memberIds.Contains(participantId)))
         {
-            return Invalid("An expense can only be split between people on the trip.");
+            return Invalid(
+                "An expense can only be split between people on the trip.");
         }
 
         var shares = strategy.CalculateShares(request);
@@ -65,7 +71,8 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips) : IExp
         return expense.ToResponse();
     }
 
-    public async Task<IReadOnlyList<ExpenseResponse>> GetForTrip(long userId, long tripId)
+    public async Task<IReadOnlyList<ExpenseResponse>> GetForTrip(long userId,
+        long tripId)
     {
         var tripExpenses = await expenses.GetForTrip(userId, tripId);
 
@@ -74,4 +81,75 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips) : IExp
 
     private static ServiceResult<ExpenseResponse> Invalid(string error) =>
         ServiceResult<ExpenseResponse>.Failure(ServiceResult.Invalid(error));
+
+    public async Task<ExpenseResponse> GetById(long userId, long expenseId)
+    {
+        var expense = await expenses.GetById(userId, expenseId);
+
+        return expense.ToResponse();
+    }
+    
+    public async Task<ServiceResult<ExpenseResponse>> Update(
+        long userId, long expenseId, UpdateExpenseRequest request)
+    {
+        var existingExpense = await expenses.GetById(userId, expenseId);
+        if (existingExpense.CreatedBy != userId &&
+            existingExpense.PaidBy.Id != userId)
+        {
+            return ServiceResult<ExpenseResponse>.Failure(
+                ServiceResult.Forbidden());
+        }
+
+        if (request.SplitType is not { } splitType ||
+            !SplitStrategies.TryGetValue(splitType, out var strategy))
+        {
+            return Invalid("This way of splitting is not supported.");
+        }
+
+        if (request.Date is not { } date)
+        {
+            return Invalid("Date is required.");
+        }
+
+        var members = await trips.GetMembers(userId, existingExpense.TripId);
+        var memberIds = members.Select(member => member.Id).ToHashSet();
+
+        if (!memberIds.Contains(request.PaidBy))
+        {
+            return Invalid("The person who paid is not on the trip.");
+        }
+
+        if (request.ParticipantIds.Any(participantId => 
+                !memberIds.Contains(participantId)))
+        {
+            return Invalid("An expense can only be split between people on the trip.");
+        }
+        var shares = strategy.CalculateShares(request);
+        var total = shares.Values.Sum();
+        var expense = await expenses.Update(userId, new ExpenseUpdate(
+            expenseId,
+            request.Title.Trim(),
+            total,
+            splitType,
+            date,
+            request.PaidBy,
+            shares));
+
+        return expense.ToResponse();
+    }
+    
+    public async Task<ServiceResult> Delete(long userId, long expenseId)
+    {
+        var existingExpense = await expenses.GetById(userId, expenseId);
+
+        if (existingExpense.CreatedBy != userId &&
+            existingExpense.PaidBy.Id != userId)
+        {
+            return ServiceResult.Forbidden();
+        }
+
+        await expenses.Delete(userId, expenseId);
+
+        return ServiceResult.Success();
+    }
 }

@@ -32,4 +32,52 @@ public class ExpensesController(IExpenseService expenseService) : ControllerBase
     {
         return Ok(await expenseService.GetForTrip(User.GetUserId(), tripId));
     }
+    
+    [HttpGet("{expenseId:long}")]
+    public async Task<IActionResult> GetExpense(long tripId, long expenseId)
+    {
+        var expense = await expenseService.GetById(User.GetUserId(), expenseId);
+
+        if (expense.TripId != tripId)
+        {
+            return NotFound();
+        }
+        return Ok(expense);
+    }
+    
+    [HttpPut("{expenseId:long}")]
+    public async Task<IActionResult> UpdateExpense(
+        long tripId, long expenseId, [FromBody] UpdateExpenseRequest request)
+    {
+        if (!request.Validate(ModelState))
+        {
+            return UnprocessableEntity(ModelState);
+        }
+        var userId = User.GetUserId();
+        var existingExpense = await expenseService.GetById(userId, expenseId);
+        if (existingExpense.TripId != tripId)
+        {
+            return NotFound();
+        }
+        var result = await expenseService.Update(userId, expenseId, request);
+        return result.Succeeded
+            ? Ok(result.Value)
+            : this.Failure(result);
+    }
+    
+    [HttpDelete("{expenseId:long}")]
+    public async Task<IActionResult> DeleteExpense(long tripId, long expenseId)
+    {
+        var userId = User.GetUserId();
+        var expense = await expenseService.GetById(userId, expenseId);
+        if (expense.TripId != tripId)
+        {
+            return NotFound();
+        }
+        var result = await expenseService.Delete(userId, expenseId);
+
+        return result.Succeeded
+            ? NoContent()
+            : this.Failure(result);
+    }
 }

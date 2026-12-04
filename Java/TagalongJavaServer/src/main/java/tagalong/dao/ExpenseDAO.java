@@ -2,6 +2,7 @@ package tagalong.dao;
 
 import tagalong.grpc.Expense;
 import tagalong.grpc.CreateExpenseRequest;
+import tagalong.grpc.UpdateExpenseRequest;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -19,4 +20,8 @@ public interface ExpenseDAO
   Optional<Expense> findById(long expenseId) throws SQLException;
 
   List<Expense> findByTrip(long tripId) throws SQLException;
+
+  Expense update(UpdateExpenseRequest request, BigDecimal total, Map<Long, BigDecimal> shares) throws SQLException;
+
+  boolean delete(long expenseId) throws SQLException;
 }
