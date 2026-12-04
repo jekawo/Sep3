@@ -13,6 +13,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddTagalongClientServices(
         this IServiceCollection services)
     {
+        services.AddAuthorizationCore();
+        
         services.AddHttpClient<ITagalongApi, TagalongHttpClient>(client =>
             client.BaseAddress = ApiBaseAddress);
         
@@ -32,6 +34,9 @@ public static class ServiceCollectionExtensions
             client.BaseAddress = ApiBaseAddress);
 
         services.AddHttpClient<IAuthService, HttpAuthService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+
+        services.AddHttpClient<IAccountService, HttpAccountService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
         services.AddScoped<SelectedTripState>();

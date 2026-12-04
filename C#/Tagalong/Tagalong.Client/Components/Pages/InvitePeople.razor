@@ -1,143 +1,391 @@
+
 @page "/trips/{TripId:int}/invite"
 
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@using Tagalong.Contracts.Response
+
+@inject ITripService TripService
+@inject IInviteService InviteService
+@inject CurrentUser Me
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
 <div class="invite-page stack">
+
     <header class="invite-header">
+
         <a href="@($"/trips/{TripId}/activities")"
            class="back-link"
            aria-label="Back to activities">
             ←
         </a>
-        
+
         <h1>Invite people</h1>
-        
+
         <div class="header-avatar">
-            <Avatar Name="A B"/>
+            <Avatar Name="@Me.Name" />
         </div>
-        
+
     </header>
-    
-    @*Trip summary*@
-    
-    <section class="card card--selected trip-summary">
-        
-        <Stamp Label="JAPAN"
-               Color="Stamp.StampColor.Pink"
-               Size="Stamp.StampSize.Medium"
-               Rotation="6"/>
-        
-        <div class="trip-details">
-            
-            <h3>Japan </h3>
-            
-            <p class="text-caption text-muted">
-                Japan · 5 – 7 Dec 2026
-            </p>
-            
-            <div class="participants">
-                <div class="avatar-stack">
-                    <Avatar Name="K H" Small="true" />
-                    <Avatar Name="E K" Small="true" />
-                    <Avatar Name="H C" Small="true" />
+
+    @if (loading)
+    {
+        <p class="empty-state">Loading trip...</p>
+    }
+    else if (trip is null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+
+            <button type="button"
+                    class="btn btn--secondary"
+                    @onclick="LoadTripAsync">
+                Try again
+            </button>
+        </div>
+    }
+    else
+    {
+        @* Trip summary *@
+
+        <section class="card card--selected trip-summary">
+
+            <Stamp Label="@Stamp.LabelFor(trip.Destination, trip.Name)"
+                   Color="@Stamp.ColorFor(trip.Id)"
+                   Size="Stamp.StampSize.Medium"
+                   Rotation="6" />
+
+            <div class="trip-details">
+
+                <h3>@trip.Name</h3>
+
+                <p class="text-caption text-muted">
+                    @TripFormatting.Meta(trip)
+                </p>
+
+                <div class="participants">
+
+                    <div class="avatar-stack">
+
+                        @foreach (var participant in trip.Participants.Take(5))
+                        {
+                            <Avatar Name="@participant.Name"
+                                    Small="true" />
+                        }
+
+                    </div>
+
+                    <span class="text-small">
+                        @trip.Participants.Count going
+                    </span>
+
                 </div>
-                
-                <span class="text-small">
-                    3 going
-                </span>
-                
+
             </div>
-            
-        </div>
-        
-    </section>
-    
-    @* Invite by email or username *@
-    
-    <section class="card card--flat">
-        <h3>Invite by email or username</h3>
 
-        <div class="invite-input-row">
-            
-            <input type="text"
-                   class="input"
-                   aria-label="Email or username"
-                   placeholder="friend@example.com" />
-            
-            <button type="button"
-                    class="btn btn--primary">
-                Send
-            </button>
-            
-        </div>
-        
-        <hr/>
-        
-        <p class="text-small text-muted">
-            Waiting for answer
-        </p>
-        
-        <div class="pending-list stack">
-            
-            <div class="pending-person">
-                
-                <Avatar Name="R E" Small="true"/>
-                
-                <span class="person-name">
-                    rumeysa@example.com
-                </span>
-                
-                <Badge Type="Badge.BadgeType.Success">
-                    Pending
-                </Badge>
-                
+        </section>
+
+        @* Invite by email or username *@
+
+        <section class="card card--flat">
+
+            <h3>Invite by email or username</h3>
+
+            <div class="invite-input-row">
+
+                <input type="text"
+                       class="input"
+                       aria-label="Email or username"
+                       placeholder="friend@example.com"
+                       @bind="recipient"
+                       @bind:event="oninput"
+                       disabled="@sending" />
+
+                <button type="button"
+                        class="btn btn--primary"
+                        @onclick="SendInviteAsync"
+                        disabled="@(sending || string.IsNullOrWhiteSpace(recipient))">
+
+                    @(sending ? "Sending..." : "Send")
+
+                </button>
+
             </div>
-        
-            <div class="pending-person">
 
-                <Avatar Name="J W" Small="true" />
+            <hr />
 
-                <span class="person-name">
-                    @("@jesperkw")
-                </span>
+            <p class="text-small text-muted">
+                Invitations sent on this page
+            </p>
 
-                <Badge Type="Badge.BadgeType.Success">
-                    Pending
-                </Badge>
-            </div>
-        
-        </div>
-    </section>
-    
-    @* Share an invite link *@
-    
-    <section class="card card--flat card--lime">
-        
-        <h3>Share an invite link</h3>
-        
-        <p class="text-small text-muted">
-            For people who aren´t on TagAlong yet -
-            they can sign up using the link!
-        </p>
-        
-        <div class="invite-input-row">
-            
-            <input
-                type="text"
-                class="input"
-                aria-label="Invitation link"
-                value="tagalong.app/invite/K7P-2QX"
-                readonly/>
-            
-            <button type="button"
-                    class="btn btn--primary">
-                Copy
-            </button>
-            
-        </div>
-        
-    </section>
-    
+            @if (sentInvites.Count == 0)
+            {
+                <p class="text-small text-muted">
+                    No invitations sent yet.
+                </p>
+            }
+            else
+            {
+                <div class="pending-list stack">
+
+                    @foreach (var invite in sentInvites)
+                    {
+                        <div class="pending-person"
+                             @key="invite.Id">
+
+                            <Avatar Name="@invite.InvitedEmailOrUsername"
+                                    Small="true" />
+
+                            <span class="person-name">
+                                @invite.InvitedEmailOrUsername
+                            </span>
+
+                            <Badge Type="Badge.BadgeType.Success">
+                                Sent
+                            </Badge>
+
+                        </div>
+                    }
+
+                </div>
+            }
+
+        </section>
+
+        @* Share an invite link *@
+
+        <section class="card card--flat card--lime">
+
+            <h3>Share an invite link</h3>
+
+            <p class="text-small text-muted">
+                For people who aren't on TagAlong yet -
+                they can sign up using the link!
+            </p>
+
+            @if (inviteLink is null)
+            {
+                <button type="button"
+                        class="btn btn--primary"
+                        @onclick="GenerateLinkAsync"
+                        disabled="@generating">
+
+                    @(generating ? "Generating..." : "Generate invite link")
+
+                </button>
+            }
+            else
+            {
+                <div class="invite-input-row">
+
+                    <input type="text"
+                           class="input"
+                           aria-label="Invitation link"
+                           value="@inviteLink"
+                           readonly />
+
+                    <button type="button"
+                            class="btn btn--primary"
+                            @onclick="CopyLinkAsync">
+
+                        @(copied ? "Copied!" : "Copy")
+
+                    </button>
+
+                </div>
+
+                <p class="text-small text-muted">
+                    Valid until @linkExpiry?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                </p>
+            }
+
+        </section>
+
+        @if (error is not null)
+        {
+            <p class="invite-error" role="alert">
+                @error
+            </p>
+        }
+
+        @if (message is not null)
+        {
+            <p class="invite-message" role="status">
+                @message
+            </p>
+        }
+    }
+
 </div>
 
 @code {
     [Parameter] public int TripId { get; set; }
+
+    private TripDto? trip;
+
+    private string recipient = string.Empty;
+
+    private List<DirectInviteResponse> sentInvites = new();
+
+    private string? inviteLink;
+    private DateTime? linkExpiry;
+
+    private bool loading = true;
+    private bool sending;
+    private bool generating;
+    private bool copied;
+
+    private string? error;
+    private string? message;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        recipient = string.Empty;
+        sentInvites.Clear();
+        inviteLink = null;
+        linkExpiry = null;
+        copied = false;
+        message = null;
+
+        await LoadTripAsync();
+    }
+
+    private async Task LoadTripAsync()
+    {
+        loading = true;
+        error = null;
+        trip = null;
+
+        try
+        {
+            var trips = await TripService.GetMyTripsAsync();
+
+            trip = trips.FirstOrDefault(t => t.Id == TripId);
+
+            if (trip is null)
+            {
+                error = "Trip not found.";
+            }
+        }
+        catch (Exception)
+        {
+            error = "Unable to load trip. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SendInviteAsync()
+    {
+        if (sending || trip is null ||
+            string.IsNullOrWhiteSpace(recipient))
+            return;
+
+        sending = true;
+        error = null;
+        message = null;
+
+        try
+        {
+            var request = new CreateDirectInviteRequest
+            {
+                TripId = TripId,
+                Recipients = new List<string>
+                {
+                    recipient.Trim()
+                }
+            };
+
+            var invites =
+                await InviteService.CreateDirectInviteAsync(request);
+
+            sentInvites.AddRange(invites);
+
+            recipient = string.Empty;
+
+            message = invites.Count > 0
+                ? "Invitation sent."
+                : "No new invitation was created.";
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            error = "An invitation may already exist.";
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "Please enter a valid email or username.";
+        }
+        catch (Exception)
+        {
+            error = "Unable to send invitation. Please try again.";
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+
+    private async Task GenerateLinkAsync()
+    {
+        if (generating || trip is null)
+            return;
+
+        generating = true;
+        error = null;
+        message = null;
+        copied = false;
+
+        try
+        {
+            var request = new CreateInviteLinkRequest
+            {
+                TripId = TripId
+            };
+
+            var invite =
+                await InviteService.CreateInviteLinkAsync(request);
+
+            inviteLink = Nav.ToAbsoluteUri(
+                $"invite/{Uri.EscapeDataString(invite.Token)}"
+            ).ToString();
+
+            linkExpiry = invite.ExpiresAt;
+        }
+        catch (Exception)
+        {
+            error = "Unable to generate invitation link.";
+        }
+        finally
+        {
+            generating = false;
+        }
+    }
+
+    private async Task CopyLinkAsync()
+    {
+        if (inviteLink is null)
+            return;
+
+        error = null;
+        message = null;
+        copied = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "navigator.clipboard.writeText",
+                inviteLink);
+
+            copied = true;
+        }
+        catch (JSException)
+        {
+            error = "Unable to copy link. Please copy it manually.";
+        }
+    }
 }

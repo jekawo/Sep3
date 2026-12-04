@@ -1,18 +1,207 @@
+
+using System.Net;
+using System.Text.Json;
+using Microsoft.JSInterop;
+using Tagalong.Client.Helpers;
 using Tagalong.Client.Models;
+using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Services;
 
 public class TokenStore
 {
+    private const string StorageKey = "tagalong.session";
+
+    private readonly IJSRuntime js;
+    private readonly IAuthService authService;
+    private readonly CustomAuthStateProvider authStateProvider;
+
+    private readonly SemaphoreSlim tokenLock = new(1, 1);
+
+    private bool initialized;
+
     public LoginResponse? Tokens { get; private set; }
 
-    public void SetTokens(LoginResponse login)
+    public TokenStore(
+        IJSRuntime js,
+        IAuthService authService,
+        CustomAuthStateProvider authStateProvider)
     {
-        Tokens = login;
+        this.js = js;
+        this.authService = authService;
+        this.authStateProvider = authStateProvider;
     }
 
-    public void ClearTokens()
+    public async Task InitializeAsync()
+    {
+        await tokenLock.WaitAsync();
+
+        try
+        {
+            if (initialized)
+                return;
+
+            var json = await js.InvokeAsync<string?>(
+                "sessionStorage.getItem", StorageKey);
+
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                try
+                {
+                    Tokens =
+                        JsonSerializer.Deserialize<LoginResponse>(json);
+
+                    await EnsureValidTokenAsync();
+                }
+                catch (JsonException)
+                {
+                    await ClearTokensInternalAsync();
+                }
+                catch (ArgumentException)
+                {
+                    await ClearTokensInternalAsync();
+                }
+            }
+
+            initialized = true;
+        }
+        finally
+        {
+            tokenLock.Release();
+        }
+    }
+
+    public async Task SetTokensAsync(LoginResponse login)
+    {
+        await tokenLock.WaitAsync();
+
+        try
+        {
+            await SaveTokensAsync(login);
+        }
+        finally
+        {
+            tokenLock.Release();
+        }
+    }
+
+    public async Task<string?> GetValidAccessTokenAsync()
+    {
+        await tokenLock.WaitAsync();
+
+        try
+        {
+            return await EnsureValidTokenAsync();
+        }
+        finally
+        {
+            tokenLock.Release();
+        }
+    }
+
+    private async Task<string?> EnsureValidTokenAsync()
+    {
+        if (Tokens is null)
+            return null;
+
+        if (Tokens.Expiry > DateTime.UtcNow.AddSeconds(30) &&
+            !string.IsNullOrWhiteSpace(Tokens.Token))
+        {
+            authStateProvider.SetAuthenticatedUser(
+                JwtHelper.GetClaims(Tokens.Token));
+
+            return Tokens.Token;
+        }
+
+        if (Tokens.RefreshTokenExpiry <= DateTime.UtcNow ||
+            string.IsNullOrWhiteSpace(Tokens.RefreshToken))
+        {
+            await ClearTokensInternalAsync();
+            return null;
+        }
+
+        try
+        {
+            var refreshed = await authService.RefreshAsync(
+                Tokens.RefreshToken);
+
+            await SaveTokensAsync(refreshed);
+
+            return refreshed.Token;
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await ClearTokensInternalAsync();
+            return null;
+        }
+        catch
+        {
+            await ClearTokensInternalAsync();
+            throw;
+        }
+    }
+
+    private async Task SaveTokensAsync(LoginResponse login)
+    {
+        var claims = JwtHelper.GetClaims(login.Token).ToList();
+
+        var json = JsonSerializer.Serialize(login);
+
+        await js.InvokeVoidAsync(
+            "sessionStorage.setItem", StorageKey, json);
+
+        Tokens = login;
+
+        authStateProvider.SetAuthenticatedUser(claims);
+    }
+
+    public async Task ClearTokensAsync()
+    {
+        await tokenLock.WaitAsync();
+
+        try
+        {
+            await ClearTokensInternalAsync();
+        }
+        finally
+        {
+            tokenLock.Release();
+        }
+    }
+
+    private async Task ClearTokensInternalAsync()
     {
         Tokens = null;
+
+        authStateProvider.SetAnonymousUser();
+
+        await js.InvokeVoidAsync(
+            "sessionStorage.removeItem", StorageKey);
+    }
+
+    public async Task LogoutAsync()
+    {
+        await tokenLock.WaitAsync();
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(Tokens?.RefreshToken))
+            {
+                await authService.LogoutAsync(
+                    Tokens.RefreshToken);
+            }
+        }
+        finally
+        {
+            try
+            {
+                await ClearTokensInternalAsync();
+            }
+            finally
+            {
+                tokenLock.Release();
+            }
+        }
     }
 }

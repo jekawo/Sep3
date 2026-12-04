@@ -39,6 +39,29 @@ public class HttpActivityService : IActivityService
         return activities ?? new List<ActivityDto>();
     }
 
+    public async Task<ActivityDto> GetActivityByIdAsync(int activityId)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Get, $"/api/activities/{activityId}");
+
+        ActivityDto? activity =
+            await response.Content.ReadFromJsonAsync<ActivityDto>();
+
+        return activity ?? throw new Exception("Could not get activity");
+    }
+    
+    public async Task<ActivityDto> UpdateActivityAsync(
+        int activityId, UpdateActivityRequest request)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Put, $"/api/activities/{activityId}", request);
+
+        ActivityDto? activity =
+            await response.Content.ReadFromJsonAsync<ActivityDto>();
+
+        return activity ?? throw new Exception("Could not update activity");
+    }
+    
     public async Task<ActivityDto> VoteAsync(int activityId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -60,4 +83,6 @@ public class HttpActivityService : IActivityService
 
         return activity ?? throw new Exception("Could not remove vote");
     }
+    
+    
 }

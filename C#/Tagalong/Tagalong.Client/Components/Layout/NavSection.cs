@@ -4,7 +4,8 @@ public enum NavSection
 {
     Trips,
     Activities,
-    Budget
+    Budget,
+    Account
 }
 
 public static class NavSections
@@ -19,8 +20,14 @@ public static class NavSections
         if (segments.Any(s => s.Equals("activities", StringComparison.OrdinalIgnoreCase)))
             return NavSection.Activities;
 
-        return segments.Any(s => s.Equals("budget", StringComparison.OrdinalIgnoreCase))
-            ? NavSection.Budget
+        if(segments.Any(s => s.Equals("budget", StringComparison.OrdinalIgnoreCase)))
+            return NavSection.Budget;
+
+        if (segments.FirstOrDefault()?.Equals("account", StringComparison.OrdinalIgnoreCase) == true)
+            return NavSection.Account;
+
+        return segments.Any(s => s.Equals("activities", StringComparison.OrdinalIgnoreCase))
+            ? NavSection.Activities
             : NavSection.Trips;
     }
 }

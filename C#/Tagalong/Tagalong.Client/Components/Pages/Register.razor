@@ -49,6 +49,19 @@
             <DataAnnotationsValidator />
 
             <FormField TValue="string"
+                       Label="Name"
+                       Id="name"
+                       ShowOptional="false"
+                       For="@(() => model.Name)">
+
+                <InputText id="name"
+                           @bind-Value="model.Name"
+                           placeholder="Your name"
+                           autocomplete="name" />
+
+            </FormField>
+
+            <FormField TValue="string"
                        Label="Username"
                        Id="username"
                        ShowOptional="false"
@@ -121,7 +134,7 @@
 
         </EditForm>
 
-        <a href="/login" class="register-link">
+        <a href="@LoginUrl" class="register-link">
             Already have an account? Log in
         </a>
 
@@ -146,6 +159,7 @@
         try
         {
             await AuthService.RegisterAsync(
+                model.Name,
                 model.Username,
                 model.Email,
                 model.Password);
@@ -174,7 +188,15 @@
             model.Password = string.Empty;
             model.RepeatPassword = string.Empty;
 
-            Nav.NavigateTo("/login");
+            Nav.NavigateTo(LoginUrl);
         }
     }
+    
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? InviteCode { get; set; }
+
+    private string LoginUrl =>
+        string.IsNullOrWhiteSpace(InviteCode)
+            ? "/login"
+            : $"/login?invite={Uri.EscapeDataString(InviteCode)}";
 }

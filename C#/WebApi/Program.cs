@@ -71,6 +71,11 @@ public class Program
         builder.Services.AddScoped<IInviteService, InviteService>();
         builder.Services.AddScoped<IBudgetService, BudgetService>();
         builder.Services.AddScoped<IExpenseService, ExpenseService>();
+        
+        builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
+        builder.Services.AddScoped<IEmergencyContactService, EmergencyContactService>();
+        
 
         var jwtKey = builder.Configuration[Constants.JwtKey]
                      ?? throw new InvalidOperationException($"Missing configuration value {Constants.JwtKey}.");

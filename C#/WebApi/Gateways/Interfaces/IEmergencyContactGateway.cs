@@ -1,0 +1,8 @@
+﻿using WebApi.Models;
+
+namespace WebApi.Gateways.Interfaces;
+
+public interface IEmergencyContactGateway
+{
+    Task<EmergencyContact> Add(long userId, string name, string phone, string? relation);
+}

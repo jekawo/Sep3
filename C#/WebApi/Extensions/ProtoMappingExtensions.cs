@@ -60,6 +60,7 @@ public static class ProtoMappingExtensions
             TripId = activity.TripId,
             Title = activity.Title,
             Description = NullIfEmpty(activity.Description),
+            Link = NullIfEmpty(activity.Link),
             Date = ParseDate(activity.Date),
             StartTime = ParseTime(activity.StartTime),
             EndTime = ParseTime(activity.EndTime),
@@ -170,9 +171,35 @@ public static class ProtoMappingExtensions
                     })
             }
         };
+    extension(TripActivity activity)
+    {
+        public Proto.UpdateActivityRequest ToProto(long userId)
+        {
+            var request = new Proto.UpdateActivityRequest
+            {
+                RequestingUserId = userId,
+                ActivityId = activity.Id,
+                Title = activity.Title,
+                Description = activity.Description ?? string.Empty,
+                Link = activity.Link ?? string.Empty,
+                Date = activity.Date is { } date ? Format(date) : string.Empty,
+                StartTime = activity.StartTime is { } start ? Format(start) : string.Empty,
+                EndTime = activity.EndTime is { } end ? Format(end) : string.Empty,
+                Location = activity.Location ?? string.Empty,
+                Category = activity.Category ?? string.Empty
+            };
+
+            if (activity.PricePerPerson is { } price)
+            {
+                request.PricePerPerson = (double)price;
+            }
+
+            return request;
+        }
     }
     extension(Proto.InviteLink link)
     {
+        
         public InviteLink ToModel() => new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime());
     }
 
