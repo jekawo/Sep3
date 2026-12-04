@@ -14,4 +14,10 @@ public interface IExpenseService
 
     /// <summary>Newest first.</summary>
     Task<IReadOnlyList<ExpenseResponse>> GetForTrip(long userId, long tripId);
-}
+    
+    Task<ExpenseResponse> GetById(long userId, long expenseId);
+
+    Task<ServiceResult<ExpenseResponse>> Update(
+        long userId, long expenseId, UpdateExpenseRequest request);
+
+    Task<ServiceResult> Delete(long userId, long expenseId);}

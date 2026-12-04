@@ -33,3 +33,7 @@ public class CreateExpenseRequest
     /// <summary>The people the expense is split between. Only the caller means a personal payment.</summary>
     public List<long> ParticipantIds { get; set; } = [];
 }
+
+public class UpdateExpenseRequest : CreateExpenseRequest
+{
+}

@@ -12,4 +12,9 @@ public interface IExpenseGateway
 
     /// <summary>Newest first.</summary>
     Task<IReadOnlyList<TripExpense>> GetForTrip(long userId, long tripId);
+    Task<TripExpense> GetById(long userId, long expenseId);
+
+    Task<TripExpense> Update(long userId, ExpenseUpdate expense);
+
+    Task Delete(long userId, long expenseId);
 }

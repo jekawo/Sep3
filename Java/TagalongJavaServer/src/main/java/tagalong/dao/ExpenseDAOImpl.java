@@ -1,10 +1,7 @@
 package tagalong.dao;
 
 import tagalong.database.DatabaseConnection;
-import tagalong.grpc.CreateExpenseRequest;
-import tagalong.grpc.Expense;
-import tagalong.grpc.ExpenseParticipant;
-import tagalong.grpc.SplitType;
+import tagalong.grpc.*;
 
 import java.math.BigDecimal;
 import java.sql.*;
@@ -129,6 +126,126 @@ public class ExpenseDAOImpl implements ExpenseDAO
           expenses.add(builder.build());
         }
         return expenses;
+      }
+    }
+  }
+
+  @Override public Expense update(UpdateExpenseRequest request,
+      BigDecimal total, Map<Long, BigDecimal> shares) throws SQLException
+  {
+    String expenseSql =
+        "UPDATE expenses SET title = ?, amount = ?, "
+            + "split_type = ?, expense_date = ?, paid_by = ?, "
+            + "updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+
+    String deleteParticipantSql =
+        "DELETE FROM expense_participants WHERE expense_id = ?";
+
+    String participantSql =
+        "INSERT INTO expense_participants (expense_id, user_id, share) "
+            + "VALUES (?, ?, ?)";
+
+    long expenseId = request.getExpenseId();
+
+    try (Connection connection = DatabaseConnection.getConnection())
+    {
+      connection.setAutoCommit(false);
+
+      try
+      {
+        try (PreparedStatement statement = connection.prepareStatement(
+            expenseSql))
+        {
+          statement.setString(1, request.getTitle().trim());
+          statement.setBigDecimal(2, total);
+          statement.setString(3, toDbSplitType(request.getSplitType()));
+          statement.setObject(4, LocalDate.parse(request.getDate()),
+              Types.DATE);
+          statement.setLong(5, request.getPaidBy());
+          statement.setLong(6, expenseId);
+
+          if (statement.executeUpdate() == 0)
+          {
+            throw new SQLException("Expense not found");
+          }
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(
+            deleteParticipantSql))
+        {
+          statement.setLong(1, expenseId);
+          statement.executeUpdate();
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(
+            participantSql))
+        {
+          for (Map.Entry<Long, BigDecimal> entry : shares.entrySet())
+          {
+            statement.setLong(1, expenseId);
+            statement.setLong(2, entry.getKey());
+            statement.setBigDecimal(3, entry.getValue());
+            statement.addBatch();
+          }
+
+          statement.executeBatch();
+        }
+
+        connection.commit();
+      }
+      catch (SQLException | RuntimeException e)
+      {
+        connection.rollback();
+        throw e;
+      }
+    }
+
+    return findById(expenseId).orElseThrow();
+  }
+
+  @Override public boolean delete(long expenseId) throws SQLException
+  {
+    String deleteParticipantSql =
+        "DELETE FROM expense_participants WHERE expense_id = ?";
+
+    String expenseSql =
+        "DELETE FROM expenses WHERE id = ?";
+
+    try (Connection connection = DatabaseConnection.getConnection())
+    {
+      connection.setAutoCommit(false);
+
+      try
+      {
+        try (PreparedStatement statement =
+            connection.prepareStatement(deleteParticipantSql))
+        {
+          statement.setLong(1, expenseId);
+          statement.executeUpdate();
+        }
+
+        int affectedRows;
+
+        try (PreparedStatement statement =
+            connection.prepareStatement(expenseSql))
+        {
+          statement.setLong(1, expenseId);
+          affectedRows = statement.executeUpdate();
+        }
+
+        if (affectedRows == 0)
+        {
+          connection.rollback();
+          return false;
+        }
+
+        connection.commit();
+        return true;
+      }
+      catch (SQLException | RuntimeException e)
+      {
+        connection.rollback();
+        throw e;
       }
     }
   }

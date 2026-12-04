@@ -40,5 +40,36 @@ public class HttpExpenseService : IExpenseService
         return expenses ?? new List<ExpenseResponse>();
     }
     
+    public async Task<ExpenseResponse> GetExpenseByIdAsync(
+        int tripId, long expenseId)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Get,
+            $"/api/trips/{tripId}/expenses/{expenseId}");
+
+        ExpenseResponse? expense =
+            await response.Content.ReadFromJsonAsync<ExpenseResponse>();
+
+        return expense ?? throw new Exception("Could not load expense");
+    }
     
+    public async Task<ExpenseResponse> UpdateExpenseAsync(
+        int tripId, long expenseId, UpdateExpenseRequest request)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Put,
+            $"/api/trips/{tripId}/expenses/{expenseId}", request);
+
+        ExpenseResponse? expense =
+            await response.Content.ReadFromJsonAsync<ExpenseResponse>();
+
+        return expense ?? throw new Exception("Could not update expense");
+    }
+    
+    public async Task DeleteExpenseAsync(int tripId, long expenseId)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Delete,
+            $"/api/trips/{tripId}/expenses/{expenseId}");
+    }
 }

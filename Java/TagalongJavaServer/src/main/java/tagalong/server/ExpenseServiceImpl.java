@@ -1,15 +1,11 @@
 package tagalong.server;
 
+import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.ExpenseDAO;
-import tagalong.grpc.CreateExpenseRequest;
-import tagalong.grpc.Expense;
-import tagalong.grpc.ExpenseServiceGrpc;
-import tagalong.grpc.ListExpensesRequest;
-import tagalong.grpc.ListExpensesResponse;
-import tagalong.grpc.ParticipantShare;
+import tagalong.grpc.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -90,9 +86,115 @@ public class ExpenseServiceImpl
     // an unknown split type (IllegalArgumentException) or a date that is not yyyy-MM-dd.
     catch (IllegalArgumentException | DateTimeException e)
     {
-      responseObserver.onError(Status.INVALID_ARGUMENT
-          .withDescription("Ugyldig udgift: " + e.getMessage())
-          .asRuntimeException());
+      responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(
+          "Ugyldig udgift: " + e.getMessage()).asRuntimeException());
+    }
+  }
+
+  @Override public void getExpense(GetExpenseRequest request,
+      StreamObserver<Expense> responseObserver)
+  {
+    try
+    {
+      Expense expense = expenseDAO.findById(request.getExpenseId())
+          .orElseThrow(() -> Status.NOT_FOUND
+              .withDescription("The expense does not exist")
+              .asRuntimeException());
+
+      tripAccess.checkMember(expense.getTripId(),
+          request.getRequestingUserId());
+
+      responseObserver.onNext(expense);
+      responseObserver.onCompleted();
+    }
+    catch (StatusRuntimeException e)
+    {
+      responseObserver.onError(e);
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  @Override public void updateExpense(UpdateExpenseRequest request,
+      StreamObserver<Expense> responseObserver)
+  {
+    try
+    {
+      Expense expense = expenseDAO.findById(request.getExpenseId()).orElseThrow(
+          () -> Status.NOT_FOUND.withDescription("The expense does not exist")
+              .asRuntimeException());
+
+      checkCanEdit(expense, request.getRequestingUserId());
+      BigDecimal total = toKroner(request.getAmount());
+      Map<Long, BigDecimal> shares = new LinkedHashMap<>();
+      for (ParticipantShare share : request.getSharesList())
+      {
+        shares.put(share.getUserId(), toKroner(share.getShare()));
+      }
+
+      Expense updatedExpense = expenseDAO.update(request, total, shares);
+
+      responseObserver.onNext(updatedExpense);
+      responseObserver.onCompleted();
+    }
+    catch (StatusRuntimeException e)
+    {
+      responseObserver.onError(e);
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+    catch (IllegalArgumentException | DateTimeException e)
+    {
+      responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(
+          "invalid expense: " + e.getMessage()).asRuntimeException());
+    }
+  }
+
+  @Override public void deleteExpense(DeleteExpenseRequest request,
+      StreamObserver<Empty> responseObserver)
+  {
+    try
+    {
+      Expense expense = expenseDAO.findById(request.getExpenseId()).orElseThrow(
+          () -> Status.NOT_FOUND.withDescription("Udgiften findes ikke")
+              .asRuntimeException());
+
+      checkCanEdit(expense, request.getRequestingUserId());
+
+      if (!expenseDAO.delete(request.getExpenseId()))
+      {
+        throw Status.NOT_FOUND.withDescription("The expense does not exist")
+            .asRuntimeException();
+      }
+
+      responseObserver.onNext(Empty.getDefaultInstance());
+      responseObserver.onCompleted();
+    }
+    catch (StatusRuntimeException e)
+    {
+      responseObserver.onError(e);
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  private void checkCanEdit(Expense expense, long userId)
+      throws SQLException
+  {
+    tripAccess.checkMember(expense.getTripId(), userId);
+
+    if (expense.getCreatedBy() != userId
+        && expense.getPaidBy() != userId)
+    {
+      throw Status.PERMISSION_DENIED
+          .withDescription("You do not have access to edit the expense")
+          .asRuntimeException();
     }
   }
 
@@ -106,4 +208,5 @@ public class ExpenseServiceImpl
     e.printStackTrace();
     return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
   }
+
 }
