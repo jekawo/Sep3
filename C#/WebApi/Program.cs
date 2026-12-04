@@ -44,12 +44,13 @@ public class Program
         var dataServer = new Uri("http://localhost:5001");
 
         builder.Services.AddGrpcClient<Proto.UserService.UserServiceClient>(o => o.Address = dataServer);
-        builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o =>
-            o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.TripService.TripServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.ActivityService.ActivityServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.VoteService.VoteServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.InviteService.InviteServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.BudgetService.BudgetServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.ExpenseService.ExpenseServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
 
         // Services only know the gateway interfaces, so changing the registration here swaps the
@@ -61,6 +62,8 @@ public class Program
         builder.Services.AddScoped<IActivityGateway, GrpcActivityGateway>();
         builder.Services.AddScoped<IVoteGateway, GrpcVoteGateway>();
         builder.Services.AddScoped<IInviteGateway, GrpcInviteGateway>();
+        builder.Services.AddScoped<IBudgetGateway, GrpcBudgetGateway>();
+        builder.Services.AddScoped<IExpenseGateway, GrpcExpenseGateway>();
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
 
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
@@ -68,6 +71,8 @@ public class Program
         builder.Services.AddScoped<ITripService, TripService>();
         builder.Services.AddScoped<IActivityService, ActivityService>();
         builder.Services.AddScoped<IInviteService, InviteService>();
+        builder.Services.AddScoped<IBudgetService, BudgetService>();
+        builder.Services.AddScoped<IExpenseService, ExpenseService>();
         
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();

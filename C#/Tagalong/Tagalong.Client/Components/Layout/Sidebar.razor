@@ -31,6 +31,13 @@
         <span>Emergency</span>
     </a>
 
+    <a class="sidebar__item@(BudgetActive ? " active" : "")"
+       href="@BudgetHref"
+       aria-current="@(BudgetActive ? "page" : null)">
+        <NavIcon Name="budget" />
+        <span>Budget</span>
+    </a>
+  
     <a class="sidebar__item@(AccountActive ? " active" : "")"
        href="account"
        aria-current="@(AccountActive ? "page" : null)">
@@ -58,11 +65,16 @@
 
     private bool ActivitiesActive => Section == NavSection.Activities;
 
+    private bool BudgetActive => Section == NavSection.Budget;
     private bool AccountActive => Section == NavSection.Account;
 
     // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
         State.SelectedTripId is int id ? $"trips/{id}/activities" : "activities";
+
+    // Same fallback: "/budget" picks the trip itself.
+    private string BudgetHref =>
+        State.SelectedTripId is int id ? $"trips/{id}/budget" : "budget";
 
     protected override void OnInitialized()
     {

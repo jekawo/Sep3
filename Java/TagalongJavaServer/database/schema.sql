@@ -83,3 +83,30 @@ CREATE TABLE IF NOT EXISTS trip_direct_invites (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (trip_id, recipient)
 );
+
+-- Expenses are money someone paid during the trip
+-- the amount is always the total even if "per person" was selected
+CREATE TABLE IF NOT EXISTS expenses (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    title           TEXT NOT NULL,
+    amount          NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    split_type      TEXT NOT NULL CHECK (split_type IN ('TOTAL', 'PER_PERSON')),
+    expense_date    DATE NOT NULL,
+    paid_by         BIGINT NOT NULL REFERENCES users (id),
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ
+);
+
+-- A row per person that an expense is split between
+-- Share is what they owe
+-- The server works out the shares
+CREATE TABLE IF NOT EXISTS expense_participants (
+    expense_id      BIGINT NOT NULL REFERENCES expenses (id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    share           NUMERIC(12, 2) NOT NULL CHECK (share >= 0),
+    PRIMARY KEY (expense_id, user_id)
+);
+
+ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);

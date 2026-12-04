@@ -267,6 +267,23 @@ public class RequestExtensionsTests
         AssertOnlyError(request.Validate(_modelState), nameof(request.Budget));
     }
 
+    // SetBudgetRequest
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(1200)]
+    public void SetBudget_AcceptsNoBudgetZeroAndPositive(int? budget) =>
+        Assert.True(new SetBudgetRequest { Budget = budget }.Validate(_modelState));
+
+    [Fact]
+    public void SetBudget_RejectsNegativeBudget()
+    {
+        var request = new SetBudgetRequest { Budget = -1 };
+
+        AssertOnlyError(request.Validate(_modelState), nameof(request.Budget));
+    }
+
     // CreateActivityRequest
 
     [Fact]

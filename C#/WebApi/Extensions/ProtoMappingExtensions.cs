@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tagalong.Contracts.Request;
 using WebApi.Models.Trips;
 using Proto = Tagalong.Grpc;
 
@@ -110,6 +111,68 @@ public static class ProtoMappingExtensions
         }
     }
 
+    extension(Proto.Expense expense)
+    {
+        public TripExpense ToModel() => new(
+            expense.Id,
+            expense.TripId,
+            expense.Title,
+            // The data server stores exact amounts; (decimal) of the double gives back the 2 decimals.
+            (decimal)expense.Amount,
+            ToContract(expense.SplitType),
+            // An expense always has a date.
+            DateOnly.ParseExact(expense.Date, DateFormat, CultureInfo.InvariantCulture),
+            new Participant(expense.PaidBy, expense.PaidByName),
+            expense.CreatedBy,
+            expense.Edited,
+            expense.Participants
+                .Select(share => new ExpenseShare(new Participant(share.UserId, share.Name), (decimal)share.Share))
+                .ToList());
+    }
+
+    extension(ExpenseCreation expense)
+    {
+        public Proto.CreateExpenseRequest ToProto(long userId) => new()
+        {
+            RequestingUserId = userId,
+            TripId = expense.TripId,
+            Title = expense.Title,
+            Amount = (double)expense.Amount,
+            SplitType = ToProto(expense.SplitType),
+            Date = Format(expense.Date),
+            PaidBy = expense.PaidBy,
+            // A repeated field is read-only, so its items are added with a collection initializer.
+            Shares =
+            {
+                expense.Shares.Select(share =>
+                    new Proto.ParticipantShare { UserId = share.Key, Share = (double)share.Value })
+            }
+        };
+    }
+
+    extension(ExpenseUpdate expense)
+    {
+        public Proto.UpdateExpenseRequest ToProto(long userId) => new()
+        {
+            RequestingUserId = userId,
+            ExpenseId = expense.ExpenseId,
+            Title = expense.Title,
+            Amount = (double)expense.Amount,
+            SplitType = ToProto(expense.SplitType),
+            Date = Format(expense.Date),
+            PaidBy = expense.PaidBy,
+            Shares =
+            {
+                expense.Shares.Select(share =>
+                    new Proto.ParticipantShare
+                    {
+                        UserId = share.Key,
+                        Share = (double)share.Value
+                    })
+            }
+        };
+    }
+
     extension(TripActivity activity)
     {
         public Proto.UpdateActivityRequest ToProto(long userId)
@@ -159,6 +222,20 @@ public static class ProtoMappingExtensions
             invite.ExpiresAt.ToDateTime());
     }
 
+    private static Proto.SplitType ToProto(SplitType splitType) => splitType switch
+    {
+        SplitType.Total => Proto.SplitType.Total,
+        SplitType.PerPerson => Proto.SplitType.PerPerson,
+        _ => throw new ArgumentOutOfRangeException(nameof(splitType), splitType, "Unknown split type.")
+    };
+
+    private static SplitType ToContract(Proto.SplitType splitType) => splitType switch
+    {
+        Proto.SplitType.Total => SplitType.Total,
+        Proto.SplitType.PerPerson => SplitType.PerPerson,
+        _ => throw new ArgumentOutOfRangeException(nameof(splitType), splitType, "Unknown split type.")
+    };
+
     private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
     // InvariantCulture keeps the format the same regardless of the server's language settings.
@@ -174,4 +251,5 @@ public static class ProtoMappingExtensions
     private static TimeOnly? ParseTime(string value) => string.IsNullOrEmpty(value)
         ? null
         : TimeOnly.Parse(value, CultureInfo.InvariantCulture);
+    
 }

@@ -114,6 +114,16 @@ public static class RequestExtensions
         }
     }
 
+    extension(SetBudgetRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(CreateActivityRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)
@@ -134,6 +144,54 @@ public static class RequestExtensions
             RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
             RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
             RequireValidLink(modelState, request.Link, nameof(request.Link));
+
+            return modelState.IsValid;
+        }
+    }
+
+    // Only the shape of the expense is checked here. ExpenseService checks that the payer
+    // and the participants are on the trip, since that needs the trip's members.
+    extension(CreateExpenseRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Title, nameof(request.Title), "Description is required.");
+
+            if (request.Amount <= 0)
+            {
+                modelState.AddModelError(nameof(request.Amount), "Amount must be greater than 0.");
+            }
+            else if (decimal.Round(request.Amount, 2) != request.Amount)
+            {
+                modelState.AddModelError(nameof(request.Amount), "Amount can have at most 2 decimals.");
+            }
+
+            // IsDefined also catches numbers that are not a split type, such as 7.
+            if (request.SplitType is not { } splitType || !Enum.IsDefined(splitType))
+            {
+                modelState.AddModelError(nameof(request.SplitType), "Choose whether the amount is the total or per person.");
+            }
+
+            if (request.Date is null)
+            {
+                modelState.AddModelError(nameof(request.Date), "Date is required.");
+            }
+
+            if (request.PaidBy <= 0)
+            {
+                modelState.AddModelError(nameof(request.PaidBy), "Choose who paid.");
+            }
+
+            // The list itself is null if the client sends "participantIds": null.
+            if (request.ParticipantIds is null || request.ParticipantIds.Count == 0)
+            {
+                modelState.AddModelError(nameof(request.ParticipantIds),
+                    "Choose at least one person to split between.");
+            }
+            else if (request.ParticipantIds.Distinct().Count() != request.ParticipantIds.Count)
+            {
+                modelState.AddModelError(nameof(request.ParticipantIds), "A person can only be chosen once.");
+            }
 
             return modelState.IsValid;
         }

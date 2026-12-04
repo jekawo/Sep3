@@ -21,12 +21,18 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IActivityService, HttpActivityService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
+        services.AddHttpClient<IExpenseService, HttpExpenseService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+        
         services.AddHttpClient<ITripService, HttpTripService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);
-        
+
+        services.AddHttpClient<IBudgetService, HttpBudgetService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+
         services.AddHttpClient<IAuthService, HttpAuthService>(client =>
             client.BaseAddress = ApiBaseAddress);
 

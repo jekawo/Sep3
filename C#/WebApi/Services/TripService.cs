@@ -23,6 +23,9 @@ public class TripService(ITripGateway trips) : ITripService
         return trip.ToResponse();
     }
 
+    public Task SetBudget(long userId, long tripId, SetBudgetRequest request) =>
+        trips.SetMemberBudget(userId, tripId, request.Budget);
+
     public async Task<IReadOnlyList<TripResponse>> GetTripsForUser(long userId, bool inactive)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);

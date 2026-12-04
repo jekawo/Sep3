@@ -21,4 +21,7 @@ public interface TripDAO
     boolean isMember(long tripId, long userId) throws SQLException;
 
     void addMember(long tripId, long userId) throws SQLException;
+
+    /** Sets the member's own budget for the trip. A null budget clears it. */
+    void setMemberBudget(long tripId, long userId, Double budget) throws SQLException;
 }
