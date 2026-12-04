@@ -16,7 +16,8 @@ public class HttpTripService : ITripService
         this.tokenStore = tokenStore;
     }
 
-    public async Task<List<TripDto>> GetMyTripsAsync()
+    // Always asks the API. CachedTripService decides when to call this.
+    public async Task<List<TripDto>> GetMyTripsAsync(bool refresh = false)
     {
         using HttpResponseMessage response =
             await client.SendAuthorizedAsync(tokenStore, HttpMethod.Get, "/api/trips");

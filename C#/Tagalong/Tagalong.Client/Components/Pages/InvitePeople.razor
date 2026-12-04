@@ -31,7 +31,7 @@
 
     @if (loading)
     {
-        <p class="empty-state">Loading trip...</p>
+        <p class="empty-state loading-delayed">Loading trip...</p>
     }
     else if (trip is null)
     {
@@ -196,7 +196,7 @@
                 </div>
 
                 <p class="text-small text-muted">
-                    Valid until @linkExpiry?.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                    Valid until @linkExpiry?.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture)
                 </p>
             }
 

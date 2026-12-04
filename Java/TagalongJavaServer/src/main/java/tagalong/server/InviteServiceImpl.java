@@ -23,7 +23,9 @@ import tagalong.grpc.Trip;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 {
@@ -174,11 +176,24 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     {
         try
         {
-            ListPendingInvitesResponse.Builder response = ListPendingInvitesResponse.newBuilder();
-            for (PendingInvite invite : directInviteDAO.findPendingForUser(request.getUserId()))
+            List<PendingInvite> invites = directInviteDAO.findPendingForUser(request.getUserId());
+
+            // All the invited-to trips with one lookup, instead of one per invite.
+            Map<Long, Trip> trips = new HashMap<>();
+            for (Trip trip : tripDAO.findByIds(invites.stream().map(i -> i.getTrip().getId()).toList()))
             {
-                response.addInvites(invite.toBuilder()
-                        .setTrip(tripDAO.findById(invite.getTrip().getId()).orElseThrow()));
+                trips.put(trip.getId(), trip);
+            }
+
+            ListPendingInvitesResponse.Builder response = ListPendingInvitesResponse.newBuilder();
+            for (PendingInvite invite : invites)
+            {
+                // A trip deleted after the invites were read is left out instead of failing the list.
+                Trip trip = trips.get(invite.getTrip().getId());
+                if (trip != null)
+                {
+                    response.addInvites(invite.toBuilder().setTrip(trip));
+                }
             }
 
             respond(responseObserver, response.build());
@@ -267,16 +282,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
     private void checkMember(long tripId, long userId) throws SQLException
     {
-        if (tripDAO.findById(tripId).isEmpty())
-        {
-            throw Status.NOT_FOUND.withDescription("Rejsen findes ikke").asRuntimeException();
-        }
-        if (!tripDAO.isMember(tripId, userId))
-        {
-            throw Status.PERMISSION_DENIED
-                    .withDescription("Du er ikke medlem af denne rejse")
-                    .asRuntimeException();
-        }
+        new TripAccess(tripDAO).checkMember(tripId, userId);
     }
 
     private StatusRuntimeException unknownInvite()

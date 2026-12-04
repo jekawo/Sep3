@@ -9,6 +9,8 @@ import tagalong.grpc.*;
 import tagalong.validation.ActivityValidator;
 
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
 
 public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImplBase
 {
@@ -179,10 +181,19 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
         {
             tripAccess.checkMember(request.getTripId(), request.getRequestingUserId());
 
+            List<Activity> activities = activityDAO.findByTrip(request.getTripId());
+
+            // The votes of all the activities with one query, instead of one query per activity.
+            Map<Long, ActivityVotes> votes = voteDAO.getVotes(
+                    activities.stream().map(Activity::getId).toList(),
+                    request.getRequestingUserId());
+
             ListActivitiesResponse.Builder response = ListActivitiesResponse.newBuilder();
-            for (Activity activity : activityDAO.findByTrip(request.getTripId()))
+            for (Activity activity : activities)
             {
-                response.addActivities(withVotes(activity, request.getRequestingUserId()));
+                response.addActivities(ActivityWithVotes.newBuilder()
+                        .setActivity(activity)
+                        .setVotes(votes.get(activity.getId())));
             }
 
             responseObserver.onNext(response.build());
