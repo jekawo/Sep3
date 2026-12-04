@@ -24,6 +24,12 @@
         <NavIcon Name="activities" />
         <span>Activities</span>
     </a>
+    <a class="sidebar__item@(EmergencyActive ? " active" : "")"
+       href="@EmergencyHref"
+       aria-current="@(EmergencyActive ? "page" : null)">
+        <NavIcon Name="phone" />
+        <span>Emergency</span>
+    </a>
 
     <a class="sidebar__item@(AccountActive ? " active" : "")"
        href="account"
@@ -72,4 +78,11 @@
         State.OnChange -= HandleChange;
         Nav.LocationChanged -= HandleLocationChanged;
     }
+    private bool EmergencyActive =>
+        Section == NavSection.Emergency;
+
+    private string EmergencyHref =>
+        State.SelectedTripId is int id
+            ? $"trips/{id}/emergency"
+            : "emergency";
 }

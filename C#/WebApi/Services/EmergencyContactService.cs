@@ -1,20 +1,50 @@
 ﻿using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
+using Tagalong.Contracts.Response;
 using WebApi.Gateways.Interfaces;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class EmergencyContactService(IEmergencyContactGateway gateway) : IEmergencyContactService
+public class EmergencyContactService(
+    IEmergencyContactGateway gateway) : IEmergencyContactService
 {
-    public async Task<EmergencyContactDto> Add(long userId, AddEmergencyContactRequest request)
+    public async Task<EmergencyContactDto> Add(
+        long userId, AddEmergencyContactRequest request)
     {
         var contact = await gateway.Add(
             userId,
             request.Name.Trim(),
             request.Phone,
-            string.IsNullOrWhiteSpace(request.Relation) ? null : request.Relation.Trim());
+            string.IsNullOrWhiteSpace(request.Relation)
+                ? null
+                : request.Relation.Trim());
 
-        return new EmergencyContactDto(contact.Name, contact.Phone, contact.Relation);
+        return new EmergencyContactDto(
+            contact.Name,
+            contact.Phone,
+            contact.Relation);
+    }
+
+    public async Task<TripEmergencyContactsResponse> GetByTrip(
+        long tripId, long requestingUserId)
+    {
+        var participants = await gateway.GetByTrip(
+            tripId, requestingUserId);
+
+        return new TripEmergencyContactsResponse(
+            tripId,
+            participants
+                .Select(participant =>
+                    new ParticipantEmergencyContactsResponse(
+                        participant.UserId,
+                        participant.Username,
+                        participant.Contacts
+                            .Select(contact => new EmergencyContactDto(
+                                contact.Name,
+                                contact.Phone,
+                                contact.Relation))
+                            .ToList()))
+                .ToList());
     }
 }

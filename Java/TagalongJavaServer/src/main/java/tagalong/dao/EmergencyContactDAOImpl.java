@@ -1,3 +1,4 @@
+
 package tagalong.dao;
 
 import tagalong.database.DatabaseConnection;
@@ -5,16 +6,22 @@ import tagalong.grpc.EmergencyContact;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class EmergencyContactDAOImpl implements EmergencyContactDAO
 {
     @Override
-    public EmergencyContact create(long userId, String name, String phone, String relation)
+    public EmergencyContact create(
+        long userId, String name, String phone, String relation)
             throws SQLException
     {
-        String sql = "INSERT INTO emergency_contacts (user_id, name, phone, relation) "
-                + "VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO emergency_contacts " +
+            "(user_id, name, phone, relation) VALUES (?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql))
@@ -31,6 +38,82 @@ public class EmergencyContactDAOImpl implements EmergencyContactDAO
                     .setPhone(phone)
                     .setRelation(relation)
                     .build();
+        }
+    }
+
+    @Override
+    public List<ParticipantEmergencyContacts> findByTrip(
+        long tripId, long requestingUserId) throws SQLException
+    {
+        String sql = """
+                SELECT
+                    u.id AS user_id,
+                    u.username,
+                    ec.name AS contact_name,
+                    ec.phone,
+                    ec.relation
+                FROM trip_members tm
+                INNER JOIN users u
+                    ON tm.user_id = u.id
+                LEFT JOIN emergency_contacts ec
+                    ON u.id = ec.user_id
+                WHERE tm.trip_id = ?
+                  AND EXISTS (
+                      SELECT 1
+                      FROM trip_members requester
+                      WHERE requester.trip_id = tm.trip_id
+                        AND requester.user_id = ?
+                  )
+                ORDER BY u.id, ec.created_at, ec.phone
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+            PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setLong(1, tripId);
+            statement.setLong(2, requestingUserId);
+
+            try (ResultSet rs = statement.executeQuery())
+            {
+                Map<Long, ParticipantEmergencyContacts> participants =
+                    new LinkedHashMap<>();
+
+                while (rs.next())
+                {
+                    long userId = rs.getLong("user_id");
+                    String username = rs.getString("username");
+
+                    ParticipantEmergencyContacts participant =
+                        participants.computeIfAbsent(
+                            userId,
+                            id -> new ParticipantEmergencyContacts(
+                                id,
+                                username,
+                                new ArrayList<>()
+                            )
+                        );
+
+                    String phone = rs.getString("phone");
+
+                    if (phone != null)
+                    {
+                        String relation = rs.getString("relation");
+
+                        EmergencyContact contact =
+                            EmergencyContact.newBuilder()
+                                .setUserId(userId)
+                                .setName(rs.getString("contact_name"))
+                                .setPhone(phone)
+                                .setRelation(
+                                    relation == null ? "" : relation)
+                                .build();
+
+                        participant.contacts().add(contact);
+                    }
+                }
+
+                return new ArrayList<>(participants.values());
+            }
         }
     }
 }

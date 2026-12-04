@@ -1,22 +1,44 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
-public class EmergencyContactsController (IEmergencyContactService emergencyContactService) : ControllerBase
+[Route("api/[controller]")]
+[Authorize]
+[ApiController]
+public class EmergencyContactsController(
+    IEmergencyContactService emergencyContactService) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> AddEmergencyContact([FromBody] AddEmergencyContactRequest request)
+    public async Task<IActionResult> AddEmergencyContact(
+        [FromBody] AddEmergencyContactRequest request)
     {
         if (!request.Validate(ModelState))
         {
             return UnprocessableEntity(ModelState);
         }
 
-        var contact = await emergencyContactService.Add(User.GetUserId(), request);
+        var contact = await emergencyContactService.Add(
+            User.GetUserId(), request);
+
         return StatusCode(StatusCodes.Status201Created, contact);
     }
-    
+
+    [HttpGet("trips/{tripId:long}")]
+    public async Task<IActionResult> GetTripEmergencyContacts(
+        long tripId)
+    {
+        if (tripId <= 0)
+        {
+            return UnprocessableEntity("Invalid trip ID.");
+        }
+
+        var response = await emergencyContactService.GetByTrip(
+            tripId, User.GetUserId());
+
+        return Ok(response);
+    }
 }
