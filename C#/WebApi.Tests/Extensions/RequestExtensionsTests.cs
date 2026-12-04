@@ -17,7 +17,9 @@ public class RequestExtensionsTests
     private static CreateUserRequest ValidUser() =>
         new()
         {
-            Username = "alice", Password = ValidPassword,
+            Username = "alice",
+            Password = ValidPassword,
+            Name = "alice carroll",
             Email = "alice@example.com"
         };
 
@@ -45,7 +47,7 @@ public class RequestExtensionsTests
     public void CreateUser_ReportsEveryMissingField()
     {
         Assert.False(new CreateUserRequest().Validate(_modelState));
-        Assert.Equal(["Email", "Password", "Username"],
+        Assert.Equal(["Email", "Name", "Password", "Username"],
             _modelState.Keys.Order());
     }
 
@@ -99,8 +101,10 @@ public class RequestExtensionsTests
     {
         var request = new UpdateUserRequest
         {
-            PreviousPassword = ValidPassword, Username = empty,
-            Password = empty, Email = empty
+            PreviousPassword = ValidPassword,
+            Username = empty,
+            Password = empty,
+            Email = empty
         };
 
         Assert.True(request.Validate(_modelState));
@@ -119,7 +123,7 @@ public class RequestExtensionsTests
     public void UpdateUser_RejectsWeakNewPassword()
     {
         var request = new UpdateUserRequest
-            { PreviousPassword = ValidPassword, Password = "weak" };
+        { PreviousPassword = ValidPassword, Password = "weak" };
 
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.Password));
@@ -129,7 +133,7 @@ public class RequestExtensionsTests
     public void UpdateUser_RejectsInvalidNewEmail()
     {
         var request = new UpdateUserRequest
-            { PreviousPassword = ValidPassword, Email = "nope" };
+        { PreviousPassword = ValidPassword, Email = "nope" };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.Email));
     }
@@ -138,7 +142,7 @@ public class RequestExtensionsTests
     public void UpdateUser_RejectsAtSignInNewUsername()
     {
         var request = new UpdateUserRequest
-            { PreviousPassword = ValidPassword, Username = "al@ce" };
+        { PreviousPassword = ValidPassword, Username = "al@ce" };
 
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.Username));
@@ -153,7 +157,7 @@ public class RequestExtensionsTests
         string usernameOrEmail)
     {
         var request = new LoginRequest
-            { UsernameOrEmail = usernameOrEmail, Password = "x" };
+        { UsernameOrEmail = usernameOrEmail, Password = "x" };
 
         Assert.True(request.Validate(_modelState));
     }
@@ -286,7 +290,9 @@ public class RequestExtensionsTests
     {
         var request = new CreateActivityRequest
         {
-            Title = "Tour", StartTime = Noon, EndTime = Noon.AddMinutes(-1)
+            Title = "Tour",
+            StartTime = Noon,
+            EndTime = Noon.AddMinutes(-1)
         };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.EndTime));
@@ -296,7 +302,7 @@ public class RequestExtensionsTests
     public void CreateActivity_RejectsNegativePrice()
     {
         var request = new CreateActivityRequest
-            { Title = "Tour", PricePerPerson = -0.01m };
+        { Title = "Tour", PricePerPerson = -0.01m };
 
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.PricePerPerson));
@@ -318,7 +324,8 @@ public class RequestExtensionsTests
         var request = new UpdateActivityRequest
         {
             Title = "Tour",
-            StartTime = Noon, EndTime = Noon.AddMinutes(-1)
+            StartTime = Noon,
+            EndTime = Noon.AddMinutes(-1)
         };
 
         AssertOnlyError(request.Validate(_modelState), nameof(request.EndTime));
@@ -336,7 +343,7 @@ public class RequestExtensionsTests
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.PricePerPerson));
     }
-    
+
     [Fact]
     public void UpdateActivity_OnlyTitleIsRequired()
     {
@@ -364,7 +371,7 @@ public class RequestExtensionsTests
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.Link));
     }
-    
+
     [Fact]
     public void UpdateActivity_AcceptsValidLink()
     {
@@ -376,8 +383,8 @@ public class RequestExtensionsTests
 
         Assert.True(request.Validate(_modelState));
     }
-    
-    
+
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -392,7 +399,7 @@ public class RequestExtensionsTests
 
         Assert.True(request.Validate(_modelState));
     }
-    
+
     [Theory]
     [InlineData(null, -1, true)]
     [InlineData(2, null, true)]
@@ -400,7 +407,7 @@ public class RequestExtensionsTests
     [InlineData(2, 3, true)]
     [InlineData(null, null, true)]
     [InlineData(2, 1, false)]
-    
+
     public void UpdateActivity_ValidatesTimeOrder(
         int? startHours, int? endHours, bool expected)
     {
@@ -441,7 +448,7 @@ public class RequestExtensionsTests
     public void CreateInviteLink_LimitsValidDays(int validDays, bool expected)
     {
         var request = new CreateInviteLinkRequest
-            { TripId = 1, ValidDays = validDays };
+        { TripId = 1, ValidDays = validDays };
 
         Assert.Equal(expected, request.Validate(_modelState));
     }
@@ -465,7 +472,7 @@ public class RequestExtensionsTests
     public void CreateDirectInvite_AcceptsUsernamesAndEmails()
     {
         var request = new CreateDirectInviteRequest
-            { TripId = 1, Recipients = ["bob", " carol@example.com "] };
+        { TripId = 1, Recipients = ["bob", " carol@example.com "] };
 
         Assert.True(request.Validate(_modelState));
     }
@@ -478,7 +485,7 @@ public class RequestExtensionsTests
     public void CreateDirectInvite_RejectsInvalidRecipient(string recipient)
     {
         var request = new CreateDirectInviteRequest
-            { TripId = 1, Recipients = ["bob", recipient] };
+        { TripId = 1, Recipients = ["bob", recipient] };
 
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.Recipients));
@@ -497,7 +504,7 @@ public class RequestExtensionsTests
     public void CreateDirectInvite_RejectsNullRecipientList()
     {
         var request = new CreateDirectInviteRequest
-            { TripId = 1, Recipients = null! };
+        { TripId = 1, Recipients = null! };
 
         AssertOnlyError(request.Validate(_modelState),
             nameof(request.Recipients));
@@ -507,7 +514,7 @@ public class RequestExtensionsTests
     public void CreateDirectInvite_ChecksTripIdAndValidDays()
     {
         var request = new CreateDirectInviteRequest
-            { Recipients = ["bob"], ValidDays = 0 };
+        { Recipients = ["bob"], ValidDays = 0 };
 
         Assert.False(request.Validate(_modelState));
         Assert.Equal(["TripId", "ValidDays"], _modelState.Keys.Order());
