@@ -271,7 +271,7 @@
             await AuthService.LogoutAsync(refreshToken);
         }
 
-        TokenStore.ClearTokens();
+        await TokenStore.ClearTokensAsync();
         AuthStateProvider.SetAnonymousUser();
         Nav.NavigateTo("/login");
     }

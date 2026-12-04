@@ -13,6 +13,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddTagalongClientServices(
         this IServiceCollection services)
     {
+        services.AddAuthorizationCore();
+        
         services.AddHttpClient<ITagalongApi, TagalongHttpClient>(client =>
             client.BaseAddress = ApiBaseAddress);
         

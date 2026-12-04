@@ -1,6 +1,7 @@
 @page "/trips"
 @using Tagalong.Client.Services
 @using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Response
 
 @inject ITripService TripService
 @inject IInviteService InviteService
@@ -78,7 +79,7 @@
 
 @code {
     private List<TripDto> trips = new();
-    private List<InviteDto> invites = new();
+    private List<PendingInviteResponse> invites = new();
     private bool loading = true;
     private string? error;
 
@@ -113,7 +114,7 @@
         }
     }
 
-    private async Task DeclineAsync(InviteDto invite)
+    private async Task DeclineAsync(PendingInviteResponse invite)
     {
         try
         {

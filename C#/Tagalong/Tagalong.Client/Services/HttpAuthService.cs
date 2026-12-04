@@ -23,26 +23,16 @@ public class HttpAuthService : IAuthService
         };
 
         using HttpResponseMessage response =
-            await client.PostAsJsonAsync("/api/users/login", request);
+            await client.PostAsJsonAsync(
+                "/api/users/login", request);
 
         response.EnsureSuccessStatusCode();
 
         LoginResponse? login =
             await response.Content.ReadFromJsonAsync<LoginResponse>();
 
-        return login ?? throw new Exception("Could not log in");
-    }
-    public async Task LogoutAsync(string refreshToken)
-    {
-        try
-        {
-            using HttpResponseMessage response = await client.PostAsJsonAsync(
-                "/api/users/logout", new { RefreshToken = refreshToken });
-        }
-        catch (HttpRequestException)
-        {
-            // The local tokens are cleared anyway, so the user is logged out on this device.
-        }
+        return login ?? throw new Exception(
+            "Could not log in");
     }
 
     public async Task RegisterAsync(
@@ -57,9 +47,44 @@ public class HttpAuthService : IAuthService
         };
 
         using HttpResponseMessage response =
-            await client.PostAsJsonAsync("/api/users", request);
+            await client.PostAsJsonAsync(
+                "/api/users", request);
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<LoginResponse> RefreshAsync(
+        string refreshToken)
+    {
+        var request = new
+        {
+            RefreshToken = refreshToken
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync(
+                "/api/users/refresh", request);
+
+        response.EnsureSuccessStatusCode();
+
+        LoginResponse? login =
+            await response.Content.ReadFromJsonAsync<LoginResponse>();
+
+        return login ?? throw new Exception(
+            "Could not refresh tokens");
+    }
+
+    public async Task LogoutAsync(string refreshToken)
+    {
+        var request = new
+        {
+            RefreshToken = refreshToken
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync(
+                "/api/users/logout", request);
 
         response.EnsureSuccessStatusCode();
     }
 }
-
