@@ -8,6 +8,7 @@ public class ActivityDto
     public string Name { get; set; } = string.Empty; 
     
     public string? Description { get; set; }
+    public string? Link { get; set; }
     public DateOnly? Date { get; set; }
     public TimeOnly? StartTime { get; set; } 
     public TimeOnly? EndTime { get; set; }
