@@ -34,18 +34,6 @@ public class HttpAuthService : IAuthService
         return login ?? throw new Exception(
             "Could not log in");
     }
-    public async Task LogoutAsync(string refreshToken)
-    {
-        try
-        {
-            using HttpResponseMessage response = await client.PostAsJsonAsync(
-                "/api/users/logout", new { RefreshToken = refreshToken });
-        }
-        catch (HttpRequestException)
-        {
-            // The local tokens are cleared anyway, so the user is logged out on this device.
-        }
-    }
 
     public async Task RegisterAsync(
         string name, string username, string email, string password)
