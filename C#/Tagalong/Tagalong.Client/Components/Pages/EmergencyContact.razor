@@ -1,0 +1,118 @@
+﻿@page "/emergency-contacts"
+@using System.ComponentModel.DataAnnotations
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@inject IEmergencyContactService EmergencyContactService
+
+<div class="page page--form">
+    <h1>Emergency contact</h1>
+
+    <p class="text-muted">Your group can contact this person if something happens to you.</p>
+
+    <EditForm Model="@form"
+              OnValidSubmit="AddEmergencyContactAsync"
+              class="stack">
+
+        <DataAnnotationsValidator/>
+
+        <FormField Label="Name"
+                   Id="contactName"
+                   Required="true"
+                   For="@(() => form.Name)">
+
+            <InputText id="contactName"
+                       @bind-Value="form.Name"
+                       placeholder="e.g. Mette Hansen"/>
+        </FormField>
+
+        <FormField Label="Phone number"
+                   Id="contactPhone"
+                   Required="true"
+                   For="@(() => form.Phone)">
+
+            <InputText id="contactPhone"
+                       type="tel"
+                       @bind-Value="form.Phone"
+                       placeholder="e.g. +45 12 34 56 78"/>
+        </FormField>
+
+        <FormField Label="Relation (optional)"
+                   Id="contactRelation"
+                   For="@(() => form.Relation)">
+
+            <InputText id="contactRelation"
+                       @bind-Value="form.Relation"
+                       placeholder="e.g. Mother"/>
+        </FormField>
+
+        <p class="text-caption text-muted">* Required</p>
+
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">@error</div>
+        }
+
+        @if (saved is not null)
+        {
+            <div class="card card--flat">@saved</div>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block"
+                disabled="@saving">
+            @(saving ? "Saving..." : "Save emergency contact")
+        </button>
+    </EditForm>
+</div>
+
+@code {
+    private EmergencyContactForm form = new();
+
+    private bool saving = false;
+    private string? error;
+    private string? saved;
+
+    private async Task AddEmergencyContactAsync()
+    {
+        saving = true;
+        error = null;
+        saved = null;
+
+        try
+        {
+            await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
+            {
+                Name = form.Name,
+                Phone = form.Phone,
+                Relation = form.Relation
+            });
+
+            saved = $"{form.Name} was added as your emergency contact. You can add another.";
+            form = new EmergencyContactForm();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't save your emergency contact. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    // The rules match the API: name 1-100 characters, phone 8-15 digits (spaces and a leading + are fine),
+    // relation at most 50 characters. The API checks them again, so this only gives faster feedback.
+    private class EmergencyContactForm
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        [StringLength(100, ErrorMessage = "The name can be at most 100 characters.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter a phone number.")]
+        [RegularExpression(@"^\s*\+?(\s*\d){8,15}\s*$",
+            ErrorMessage = "The phone number must have 8-15 digits.")]
+        public string Phone { get; set; } = string.Empty;
+
+        [StringLength(50, ErrorMessage = "The relation can be at most 50 characters.")]
+        public string? Relation { get; set; }
+    }
+}

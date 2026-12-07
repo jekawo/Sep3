@@ -4,7 +4,7 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
-public class GrpcEmergencyContactGateway(
+public class GrpcEmergencyContactGateway( 
     Proto.EmergencyContactService.EmergencyContactServiceClient client) : IEmergencyContactGateway
 {
     public async Task<EmergencyContact> Add(long userId, string name, string phone, string? relation)
