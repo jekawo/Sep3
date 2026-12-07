@@ -75,7 +75,7 @@ public static class ExpenseBalances
                 var balance = personLines.Sum(line => line.PaidByYou ? line.Share : -line.Share);
                 return new PersonBalance(person.Key, person.Value, balance, personLines);
             })
-            .OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(person => person.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 

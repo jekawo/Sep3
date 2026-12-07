@@ -282,3 +282,17 @@
     text-align: center;
     color: var(--color-text-muted);
 }
+
+/* "Loading…" text that only shows up when loading is slow. Most loads take well under 0.4 s,
+   and then the page goes straight to its content instead of flashing "Loading…" first.
+   Plain CSS, so it also works before Blazor has started. */
+.loading-delayed {
+    opacity: 0;
+    animation: loading-appear 0.2s ease-out 0.4s forwards;
+}
+
+@keyframes loading-appear {
+    to {
+        opacity: 1;
+    }
+}
