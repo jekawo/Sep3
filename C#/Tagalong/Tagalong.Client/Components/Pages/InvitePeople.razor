@@ -129,7 +129,7 @@
             {
                 <div class="pending-list stack">
 
-                    @foreach (var invite in sentInvites)
+                    @foreach (var invite in sentInvites.Values)
                     {
                         <div class="pending-person"
                              @key="invite.Id">
@@ -226,7 +226,8 @@
 
     private string recipient = string.Empty;
 
-    private List<DirectInviteResponse> sentInvites = new();
+    // Keyed by invite id: inviting someone again returns the same invite, which replaces the old entry.
+    private Dictionary<long, DirectInviteResponse> sentInvites = new();
 
     private string? inviteLink;
     private DateTime? linkExpiry;
@@ -302,7 +303,10 @@
             var invites =
                 await InviteService.CreateDirectInviteAsync(request);
 
-            sentInvites.AddRange(invites);
+            foreach (var invite in invites)
+            {
+                sentInvites[invite.Id] = invite;
+            }
 
             recipient = string.Empty;
 
@@ -311,9 +315,9 @@
                 : "No new invitation was created.";
         }
         catch (HttpRequestException e)
-            when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
+            when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            error = "An invitation may already exist.";
+            error = "No user found with that email or username. Share an invite link instead.";
         }
         catch (HttpRequestException e)
             when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)

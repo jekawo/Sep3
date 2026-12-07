@@ -7,6 +7,7 @@ import io.grpc.stub.StreamObserver;
 import tagalong.dao.DirectInviteDAO;
 import tagalong.dao.InviteLinkDAO;
 import tagalong.dao.TripDAO;
+import tagalong.dao.UserDAO;
 import tagalong.grpc.AcceptInviteLinkRequest;
 import tagalong.grpc.AnswerDirectInviteRequest;
 import tagalong.grpc.CreateDirectInvitesRequest;
@@ -37,13 +38,15 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     private final InviteLinkDAO inviteLinkDAO;
     private final DirectInviteDAO directInviteDAO;
     private final TripDAO tripDAO;
+    private final UserDAO userDAO;
 
     public InviteServiceImpl(InviteLinkDAO inviteLinkDAO, DirectInviteDAO directInviteDAO,
-                             TripDAO tripDAO)
+                             TripDAO tripDAO, UserDAO userDAO)
     {
         this.inviteLinkDAO = inviteLinkDAO;
         this.directInviteDAO = directInviteDAO;
         this.tripDAO = tripDAO;
+        this.userDAO = userDAO;
     }
 
     // ---- Invite links
@@ -150,6 +153,17 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
         {
             Instant expiresAt = expiresAt(request.getValidDays());
             checkMember(request.getTripId(), request.getRequestingUserId());
+
+            // Only existing users can be invited directly; others get an invite link.
+            for (String recipient : recipients)
+            {
+                if (userDAO.findCredentialsByLogin(recipient).isEmpty())
+                {
+                    throw Status.NOT_FOUND
+                            .withDescription("Ingen bruger med e-mail eller brugernavn: " + recipient)
+                            .asRuntimeException();
+                }
+            }
 
             List<DirectInvite> invites = directInviteDAO.create(
                     request.getTripId(),

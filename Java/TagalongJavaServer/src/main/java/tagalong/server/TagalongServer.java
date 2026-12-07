@@ -15,6 +15,7 @@ public class TagalongServer
       throws IOException, InterruptedException
   {
 
+    UserDAOImpl userDAO = new UserDAOImpl();
     TripDAOImpl tripDAO = new TripDAOImpl();
     ActivityDAOImpl activityDAO = new ActivityDAOImpl();
     VoteDAOImpl voteDAO = new VoteDAOImpl();
@@ -23,10 +24,10 @@ public class TagalongServer
 
     Server server = ServerBuilder
         .forPort(5001)
-        .addService(new UserServiceImpl(new UserDAOImpl()))
+        .addService(new UserServiceImpl(userDAO))
         .addService(new RefreshTokenServiceImpl(new RefreshTokenDAOImpl()))
         .addService(new TripServiceImpl(tripDAO))
-        .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO))
+        .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO, userDAO))
         .addService(new ActivityServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new VoteServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new BudgetServiceImpl(new BudgetDAOImpl(), tripAccess))
