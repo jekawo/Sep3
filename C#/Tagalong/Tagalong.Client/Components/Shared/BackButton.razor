@@ -1,0 +1,10 @@
+﻿<a class="back-button" href="@Href">
+    <span aria-hidden="true">←</span>
+    <span>@Label</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "/";
+
+    [Parameter] public string Label { get; set; } = "Back";
+}

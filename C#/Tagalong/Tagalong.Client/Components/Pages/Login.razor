@@ -7,6 +7,7 @@
 @inject TokenStore TokenStore
 @inject NavigationManager Nav
 
+
 <div class="login-container">
 
     <div class="travel-section">
@@ -102,6 +103,9 @@
 
 
 @code {
+    [Parameter, SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
     private LoginFormModel model = new();
     
     private bool loading = false;
@@ -136,7 +140,7 @@
             
             model.Password = string.Empty;
 
-            Nav.NavigateTo("/trips");
+            Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -157,4 +161,10 @@
             loading = false;
         }
     }
+    
+       private static bool IsLocal(string? url) =>
+           !string.IsNullOrEmpty(url)
+           && url.StartsWith('/')
+           && !url.StartsWith("//")
+           && !url.StartsWith("/\\");
 }

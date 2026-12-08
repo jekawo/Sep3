@@ -1,10 +1,11 @@
 @page "/trips/{TripId:int}/activities/new"
 @using Tagalong.Client.Services.Interfaces
-@using Tagalong.Contracts.DTOs
 @inject IActivityService ActivityService
 @inject NavigationManager Navigation
 
 <div class="page page--form">
+    <BackButton Href="@ActivitiesHref" Label="Activities"/>
+
     @* TODO: Add TripSwitcher when implemented *@
 
     <h1>Add activity</h1>
@@ -119,6 +120,8 @@
     [Parameter] public int TripId { get; set; }
 
     private CreateActivityRequest request = new();
+
+    private string ActivitiesHref => $"/trips/{TripId}/activities";
 
     private readonly string[] categories =
     {
