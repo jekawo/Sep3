@@ -2,7 +2,7 @@ using Tagalong.Contracts.Request;
 
 namespace WebApi.Models.Trips;
 
-// Named TripExpense to match TripActivity and to avoid clashing with the generated gRPC Expense.
+// Named TripExpense to avoid clashing with the generated gRPC Expense.
 /// <param name="Amount">Always the total. The shares add up to exactly this amount.</param>
 public record TripExpense(
     long Id,
