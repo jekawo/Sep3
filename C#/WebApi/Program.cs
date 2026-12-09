@@ -73,6 +73,7 @@ public class Program
         builder.Services.AddScoped<IInviteService, InviteService>();
         builder.Services.AddScoped<IBudgetService, BudgetService>();
         builder.Services.AddScoped<IExpenseService, ExpenseService>();
+        builder.Services.AddScoped<IFileService, FileService>();
         
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
