@@ -106,6 +106,14 @@
                 return;
             }
 
+            // Only the person who added it can change it. The API refuses it too – this just says so
+            // before the form is filled in (e.g. when someone opens the /edit link directly).
+            if (travel.CreatedBy.Id != Me.Id)
+            {
+                loadError = "Only the person who added this travel can change it.";
+                return;
+            }
+
             if (State.SelectedTripId != TripId)
                 State.Select(TripId);
 

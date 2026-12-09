@@ -71,6 +71,7 @@
                         <TravelCard @key="travel.Id"
                                     Travel="travel"
                                     CurrentUserId="Me.Id"
+                                    ShowEdit="@(travel.CreatedBy.Id == Me.Id)"
                                     OnEdit="() => Edit(travel)" />
                     }
                 </section>

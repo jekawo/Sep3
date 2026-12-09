@@ -1,0 +1,116 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+// Bookings for Travel: booked transport and meet-up plans for a trip.
+service TravelBookingService {
+  rpc CreateTravelBooking(CreateTravelBookingRequest) returns (TravelBooking);
+  rpc ListTravelBookings(ListTravelBookingsRequest) returns (ListTravelBookingsResponse);
+  rpc GetTravelBooking(GetTravelBookingRequest) returns (TravelBooking);
+  rpc UpdateTravelBooking(UpdateTravelBookingRequest) returns (TravelBooking);
+  rpc DeleteTravelBooking(DeleteTravelBookingRequest) returns (google.protobuf.Empty);
+}
+
+// Enum value names must be unique in the whole "tagalong" package, hence the prefixes.
+// 0 = not set, so a request that forgets the field can be rejected.
+enum TravelKind {
+  TRAVEL_KIND_UNSPECIFIED = 0;
+  TRAVEL_KIND_BOOKING = 1;
+  TRAVEL_KIND_AGREEMENT = 2;
+}
+
+enum TransportType {
+  TRANSPORT_TYPE_UNSPECIFIED = 0;
+  TRANSPORT_TYPE_TRAIN = 1;
+  TRANSPORT_TYPE_FLIGHT = 2;
+  TRANSPORT_TYPE_BUS = 3;
+  TRANSPORT_TYPE_CAR = 4;
+  TRANSPORT_TYPE_FERRY = 5;
+  TRANSPORT_TYPE_WALK = 6;
+  TRANSPORT_TYPE_OTHER = 7;
+}
+
+message Traveller {
+  int64 user_id = 1;
+  string name = 2;
+}
+
+message TravelBooking {
+  int64 id = 1;
+  int64 trip_id = 2;
+  TravelKind kind = 3;
+  TransportType transport = 4;
+  string from_place = 5;
+  string to_place = 6;
+  // yyyy-MM-dd
+  string date = 7;
+  // HH:mm, empty when not set
+  string departure_time = 8;
+  string arrival_time = 9;
+  string place = 10;
+  string reference = 11;
+  string comment = 12;
+  int64 created_by = 13;
+  string created_by_name = 14;
+  repeated Traveller travellers = 15;
+}
+
+message CreateTravelBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+  TravelKind kind = 3;
+  TransportType transport = 4;
+  string from_place = 5;
+  string to_place = 6;
+  // yyyy-MM-dd
+  string date = 7;
+  // HH:mm, empty when not set
+  string departure_time = 8;
+  string arrival_time = 9;
+  string place = 10;
+  string reference = 11;
+  string comment = 12;
+  repeated int64 traveller_ids = 13;
+}
+
+message ListTravelBookingsRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+}
+
+message ListTravelBookingsResponse {
+  repeated TravelBooking travel_bookings = 1;
+}
+
+message GetTravelBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+}
+
+message UpdateTravelBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  TravelKind kind = 3;
+  TransportType transport = 4;
+  string from_place = 5;
+  string to_place = 6;
+  // yyyy-MM-dd
+  string date = 7;
+  // HH:mm, empty when not set
+  string departure_time = 8;
+  string arrival_time = 9;
+  string place = 10;
+  string reference = 11;
+  string comment = 12;
+  repeated int64 traveller_ids = 15;
+}
+
+message DeleteTravelBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+}
