@@ -458,3 +458,6 @@ FodyWeavers.xsd
 
 # JetBrains IDE (Rider/IntelliJ) settings
 .idea/
+
+# Uploaded booking files
+BookingFiles/
