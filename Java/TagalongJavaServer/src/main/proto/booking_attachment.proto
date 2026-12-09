@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service BookingAttachmentService {
+  rpc CheckUploadAccess(CheckUploadAccessRequest)
+      returns (google.protobuf.Empty);
+
+  rpc CreateAttachment(CreateAttachmentRequest)
+      returns (BookingAttachment);
+
+  rpc ListAttachments(ListAttachmentsRequest)
+      returns (ListAttachmentsResponse);
+
+  rpc GetAttachment(GetAttachmentRequest)
+      returns (BookingAttachment);
+}
+
+enum AttachmentBookingType {
+  ATTACHMENT_BOOKING_TYPE_UNSPECIFIED = 0;
+  ATTACHMENT_BOOKING_TYPE_STAY = 1;
+  ATTACHMENT_BOOKING_TYPE_TRAVEL = 2;
+}
+
+message BookingAttachment {
+  int64 id = 1;
+  int64 booking_id = 2;
+  AttachmentBookingType booking_type = 3;
+  string file_name = 4;
+  string stored_file_name = 5;
+  string content_type = 6;
+  int64 size_bytes = 7;
+  int64 uploaded_by = 8;
+  string uploader_name = 9;
+  google.protobuf.Timestamp uploaded_at = 10;
+}
+
+message CheckUploadAccessRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  AttachmentBookingType booking_type = 3;
+}
+
+message CreateAttachmentRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  AttachmentBookingType booking_type = 3;
+  string file_name = 4;
+  string stored_file_name = 5;
+  string content_type = 6;
+  int64 size_bytes = 7;
+}
+
+message ListAttachmentsRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  AttachmentBookingType booking_type = 3;
+}
+
+message ListAttachmentsResponse {
+  repeated BookingAttachment attachments = 1;
+}
+
+message GetAttachmentRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  AttachmentBookingType booking_type = 3;
+  int64 attachment_id = 4;
+}

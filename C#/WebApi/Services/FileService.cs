@@ -3,7 +3,9 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class FileService : IFileService
+public class FileService(
+    IConfiguration configuration,
+    IWebHostEnvironment environment) : IFileService
 {
     //File validation 
     private const long MaxFileSize = 5 * 1024 * 1024;
@@ -94,12 +96,29 @@ public class FileService : IFileService
         );
         
         //Gem selve filen
-        using var stream = new FileStream( //Giver adgang yil at skrive en fil på disk
-            filePath,
-            FileMode.CreateNew //Opretter en ny fil uden at overskrive en eksisterende
-        );
-        
-        await file.CopyToAsync(stream); //kopiere filen ind til vores filsystem
+        bool fileCreated = false;
+
+        try
+        {
+            //Giver adgang yil at skrive en fil på disk
+            await using var stream = new FileStream( 
+                filePath,
+                FileMode.CreateNew //Opretter en ny fil uden at overskrive en eksisterende
+            );
+
+            fileCreated = true;
+
+            await file.CopyToAsync(stream); //kopiere filen ind til vores filsystem
+        }
+        catch
+        {
+            if (fileCreated && File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            throw;
+        }
 
         return new StoredFile
         {
