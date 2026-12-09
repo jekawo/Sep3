@@ -77,9 +77,13 @@ public class FileService(
                 "Invalid file signature.");
         }
 
-        string uploadFolder = Path.Combine(
-            Directory.GetCurrentDirectory(),
-            "BookingFiles"
+        string storagePath = configuration["FileStorage:Path"]
+                             ?? throw new InvalidOperationException(
+                                 "File storage path is not configured.");
+
+        string uploadFolder = Path.GetFullPath(
+            storagePath,
+            environment.ContentRootPath
         );
         
         Directory.CreateDirectory(uploadFolder);
