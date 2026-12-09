@@ -1,0 +1,78 @@
+﻿<article class="card card--flat stay-card">
+    
+    <div class="stay-card__header">
+        @if (ShowEdit)
+        {
+            <button type="button" class="stay-card__edit"
+                    aria-label="Edit stay" @onclick="OnEdit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                    <path d="M14.5 5.5l3 3" />
+                </svg>
+            </button>
+        }
+    </div>
+    
+    <div class="stay-card__body">
+        <h3>@Stay.Name</h3>
+
+        <p class="text-small">
+            @Stay.CheckIn.ToString("ddd d MMM") –
+            @Stay.CheckOut.ToString("ddd d MMM")
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Stay.Address))
+        {
+            <p class="text-small text-muted">@Stay.Address</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Stay.Reference))
+        {
+            <p class="text-small text-muted">Ref @Stay.Reference</p>
+        }
+
+        @if (Stay.Price.HasValue)
+        {
+            <p class="text-small">@Stay.Price.Value.ToString("N2") kr.</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Stay.Comment))
+        {
+            <p class="text-small">@Stay.Comment</p>
+        }
+    </div>
+
+    <div class="stay-card__footer">
+        @if (OrderedGuests.Count > 0)
+        {
+            <div class="avatar-stack">
+                @foreach (var guest in OrderedGuests.Take(MaxAvatars))
+                {
+                    <Avatar Name="@guest.Name"
+                            IsYou="@(guest.Id == CurrentUserId)"
+                            Small="true"/>
+                }
+
+                @if (OrderedGuests.Count > MaxAvatars)
+                {
+                    <span class="stay-card__more">
+                        +@(OrderedGuests.Count - MaxAvatars)
+                    </span>
+                }
+            </div>
+        }
+    </div>
+
+</article>
+
+@code {
+    [Parameter, EditorRequired] public StayBookingDto Stay { get; set; } = default!;
+    [Parameter, EditorRequired]
+    public int CurrentUserId { get; set; }
+    private const int MaxAvatars = 4;
+    private List<UserSummaryDto> OrderedGuests =>
+        Stay.Guests.OrderBy(guest => guest.Id == CurrentUserId ? 0 : 1).ToList();
+    [Parameter] public bool ShowEdit { get; set; } = true;
+    [Parameter] public EventCallback OnEdit { get; set; }
+}

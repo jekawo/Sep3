@@ -2,12 +2,44 @@
 @using Tagalong.Client.Services.Interfaces
 @inject ITripService TripService
 @inject SelectedTripState State
+@inject IStayBookingService StayBookingService
+@inject NavigationManager Nav
+@inject CurrentUser Me
 
 <PageTitle>Stays – TagAlong</PageTitle>
 
 @* Bookings → Stays. Only the shared header for now; the stays themselves are built by someone else. *@
 <div class="page stack--lg">
-    <BookingsHeader Trips="trips" TripId="TripId" Tab="BookingsHeader.BookingsTab.Stays" />
+    <BookingsHeader Trips="trips" TripId="TripId"
+                    Tab="BookingsHeader.BookingsTab.Stays"/>
+
+    @if (loading)
+    {
+        <p class="empty-state loading-delayed">Loading stays...</p>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small"
+                    @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else if (stays.Count == 0)
+    {
+        <div class="card card--flat empty-state">
+            <p>No stays yet.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var stay in stays)
+        {
+            <StayCard @key="stay.Id"
+                      Stay="stay"
+                      CurrentUserId="Me.Id" />
+        }
+    }
 </div>
 
 @code {
@@ -15,9 +47,17 @@
 
     // Only needed for the trip switcher in the header
     private List<TripDto> trips = new();
+    private List<StayBookingDto> stays = new();
+    private bool loading = true;
+    private string? error;
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
     {
+        loading = true;
+        error = null;
+        stays = new();
         try
         {
             trips = await TripService.GetMyTripsAsync();
@@ -26,10 +66,16 @@
             // Make this trip the selected one, so the Bookings tab comes back to it
             if (trips.Any(t => t.Id == TripId) && State.SelectedTripId != TripId)
                 State.Select(TripId);
+            stays = await StayBookingService.GetStayBookingsAsync(TripId);
         }
         catch (Exception)
         {
-            // Without trips the header just has no switcher – no need to break the page
+            error = "Could not load stay bookings.";
+        }
+        finally
+        {
+            loading = false;
         }
     }
+
 }
