@@ -1,5 +1,6 @@
 @using Microsoft.AspNetCore.Components.Routing
 @inject SelectedTripState State
+@inject TokenStore TokenStore
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -24,8 +25,15 @@
     </a>
 
     <div class="sidebar__auth">
-        <a class="btn btn--primary btn--block" href="login">Sign in</a>
-        <a class="btn btn--ghost btn--block" href="register">Sign up</a>
+        @if (TokenStore.IsLoggedIn)
+        {
+            <a class="btn btn--ghost btn--block" href="login" @onclick="SignOut" @onclick:preventDefault>Sign out</a>
+        }
+        else
+        {
+            <a class="btn btn--primary btn--block" href="login">Sign in</a>
+            <a class="btn btn--ghost btn--block" href="register">Sign up</a>
+        }
     </div>
 </nav>
 
@@ -36,14 +44,22 @@
 
     private bool ActivitiesActive => Section == NavSection.Activities;
 
-    // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
         State.SelectedTripId is int id ? $"trips/{id}/activities" : "activities";
 
     protected override void OnInitialized()
     {
         State.OnChange += HandleChange;
+        TokenStore.OnChange += HandleChange;
         Nav.LocationChanged += HandleLocationChanged;
+    }
+
+    private void SignOut()
+    {
+        TokenStore.ClearTokens();
+        State.Clear();
+
+        Nav.NavigateTo("/login", replace: true);
     }
 
     private void HandleChange() => InvokeAsync(StateHasChanged);
@@ -52,6 +68,7 @@
     public void Dispose()
     {
         State.OnChange -= HandleChange;
+        TokenStore.OnChange -= HandleChange;
         Nav.LocationChanged -= HandleLocationChanged;
     }
 }

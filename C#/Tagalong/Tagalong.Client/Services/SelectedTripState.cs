@@ -29,6 +29,14 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
     
+    public void Clear()
+    {
+        if (ManualTripId is null && DefaultTripId is null) return;
+        ManualTripId = null;
+        DefaultTripId = null;
+        OnChange?.Invoke();
+    }
+    
     public void UpdateTrips(IEnumerable<TripDto> trips)
     {
         var list = trips.ToList();

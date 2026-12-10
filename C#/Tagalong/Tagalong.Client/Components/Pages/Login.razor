@@ -1,6 +1,6 @@
 @page "/login"
+@attribute [PublicPage]
 @layout AuthLayout
-
 @using Tagalong.Client.Services.Interfaces
 @inject IAuthService AuthService
 @inject CustomAuthStateProvider AuthStateProvider
@@ -101,7 +101,6 @@
 
 </div>
 
-
 @code {
     [Parameter, SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
@@ -132,14 +131,10 @@
                 return;
             }
 
-            var claims = JwtHelper.GetClaims(login.Token);
-            
             TokenStore.SetTokens(login);
 
-            AuthStateProvider.SetAuthenticatedUser(claims);
-            
             model.Password = string.Empty;
-
+            
             Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
         }
         catch (HttpRequestException e)
@@ -161,10 +156,10 @@
             loading = false;
         }
     }
-    
-       private static bool IsLocal(string? url) =>
-           !string.IsNullOrEmpty(url)
-           && url.StartsWith('/')
-           && !url.StartsWith("//")
-           && !url.StartsWith("/\\");
+
+    private static bool IsLocal(string? url) =>
+        !string.IsNullOrEmpty(url)
+        && url.StartsWith('/')
+        && !url.StartsWith("//")
+        && !url.StartsWith("/\\");
 }
