@@ -1,0 +1,49 @@
+/* AccountLink – the "who is logged in" card (sidebar) and avatar (mobile top bar) */
+
+.account-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-m);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.account-card:hover {
+    background: var(--color-wire-light);
+    text-decoration: none;
+}
+
+/* Same look as an active sidebar item when you are on the Account page */
+.account-card.active {
+    background: var(--color-accent-lime);
+    box-shadow: var(--shadow-hard);
+}
+
+.account-card__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;               /* lets a long name be cut off instead of widening the sidebar */
+}
+
+.account-card__name {
+    font-weight: 700;
+    font-size: var(--text-small);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-card__hint {
+    font-size: var(--text-caption);
+    color: var(--color-text-muted);
+}
+
+.account-avatar-link {
+    display: inline-flex;
+    border-radius: 50%;
+    text-decoration: none;
+}
