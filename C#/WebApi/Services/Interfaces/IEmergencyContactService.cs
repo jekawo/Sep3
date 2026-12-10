@@ -15,4 +15,11 @@ public interface IEmergencyContactService
         long requestingUserId);
 
     Task<List<EmergencyContactDto>> GetMine(long userId);
+
+    Task<EmergencyContactDto> Update(
+        long userId,
+        string currentPhone,
+        UpdateEmergencyContactRequest request);
+
+    Task Delete(long userId, string phone);
 }

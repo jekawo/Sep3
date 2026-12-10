@@ -24,11 +24,11 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
         var tripId = request.getTripId();
         var userId = request.getUser();
         if (tripId <= 0) {
-            responseObserver.onError(invalid("en rejse skal bruges for at kunne finde data"));
+            responseObserver.onError(invalid("A trip is required to find the data"));
             return;
         }
         if (userId <= 0) {
-            responseObserver.onError(invalid("en bruger skal bruges for at kunne finde data"));
+            responseObserver.onError(invalid("A user is required to find the data"));
             return;
         }
         try {
@@ -50,6 +50,6 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
 
     private StatusRuntimeException internalError(SQLException e) {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

@@ -16,9 +16,9 @@ public class TripAccess {
     public void checkMember(long tripId, long userId) throws SQLException{
         // One query answers both questions, so a check costs a single round trip to the database.
         switch (tripDAO.findMembership(tripId, userId)) {
-            case NO_TRIP -> throw Status.NOT_FOUND.withDescription("Rejsen findes ikke").asRuntimeException();
+            case NO_TRIP -> throw Status.NOT_FOUND.withDescription("The trip does not exist").asRuntimeException();
             case NOT_MEMBER -> throw Status.PERMISSION_DENIED
-                    .withDescription("Du er ikke medlem af denne rejse")
+                    .withDescription("You are not a member of this trip")
                     .asRuntimeException();
             case MEMBER -> { }
         }

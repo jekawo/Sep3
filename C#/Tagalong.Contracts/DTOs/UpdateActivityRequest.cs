@@ -2,6 +2,5 @@
 
 public class UpdateActivityRequest : CreateActivityRequest
 {
-    public string? Link { get; set; }
 }
 

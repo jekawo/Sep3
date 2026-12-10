@@ -87,7 +87,7 @@ public class ExpenseServiceImpl
     catch (IllegalArgumentException | DateTimeException e)
     {
       responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(
-          "Ugyldig udgift: " + e.getMessage()).asRuntimeException());
+          "Invalid expense: " + e.getMessage()).asRuntimeException());
     }
   }
 
@@ -160,7 +160,7 @@ public class ExpenseServiceImpl
     try
     {
       Expense expense = expenseDAO.findById(request.getExpenseId()).orElseThrow(
-          () -> Status.NOT_FOUND.withDescription("Udgiften findes ikke")
+          () -> Status.NOT_FOUND.withDescription("The expense does not exist")
               .asRuntimeException());
 
       checkCanEdit(expense, request.getRequestingUserId());
@@ -206,7 +206,7 @@ public class ExpenseServiceImpl
   private StatusRuntimeException internalError(SQLException e)
   {
     e.printStackTrace();
-    return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+    return Status.INTERNAL.withDescription("Database error").asRuntimeException();
   }
 
 }

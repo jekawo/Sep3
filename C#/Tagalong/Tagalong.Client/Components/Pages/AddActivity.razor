@@ -33,6 +33,15 @@
                            placeholder="Why this place?"/>
         </FormField>
 
+        <FormField Label="Link"
+                   Id="link"
+                   For="@(() => request.Link)">
+
+            <InputText id="link"
+                       @bind-Value="request.Link"
+                       placeholder="https://example.com"/>
+        </FormField>
+
         <div class="date-time-row">
             <FormField Label="Date"
                        Id="date"
@@ -142,8 +151,20 @@
 
     private async Task CreateActivityAsync()
     {
-        creating = true;
         error = null;
+
+        if (!string.IsNullOrWhiteSpace(request.Link)
+            && (!Uri.TryCreate(request.Link, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+                || string.IsNullOrWhiteSpace(uri.Host)))
+        {
+            error = "Please enter a valid link starting with http:// or https://.";
+            return;
+        }
+
+        request.Link = string.IsNullOrWhiteSpace(request.Link) ? null : request.Link;
+
+        creating = true;
 
         try
         {

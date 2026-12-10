@@ -1,16 +1,19 @@
 package tagalong.server;
 
+import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.EmergencyContactDAO;
 import tagalong.grpc.AddEmergencyContactRequest;
+import tagalong.grpc.DeleteEmergencyContactRequest;
 import tagalong.grpc.EmergencyContact;
 import tagalong.grpc.EmergencyContactServiceGrpc;
 import tagalong.grpc.GetMyEmergencyContactsRequest;
 import tagalong.grpc.GetMyEmergencyContactsResponse;
 import tagalong.grpc.GetTripEmergencyContactsRequest;
 import tagalong.grpc.GetTripEmergencyContactsResponse;
+import tagalong.grpc.UpdateEmergencyContactRequest;
 
 import java.sql.SQLException;
 import java.util.regex.Pattern;
@@ -39,16 +42,9 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
         String phone = request.getPhone().replace(" ", "");
         String relation = request.getRelation().trim();
 
-        if (name.isEmpty() || name.length() > MAX_NAME) {
-            responseObserver.onError(invalid("Navn skal være 1-" + MAX_NAME + " tegn"));
-            return;
-        }
-        if (!PHONE.matcher(phone).matches()) {
-            responseObserver.onError(invalid("Telefonnummer skal have 8-15 cifre"));
-            return;
-        }
-        if (relation.length() > MAX_RELATION) {
-            responseObserver.onError(invalid("Relation må højst være " + MAX_RELATION + " tegn"));
+        String error = validate(name, phone, relation);
+        if (error != null) {
+            responseObserver.onError(invalid(error));
             return;
         }
 
@@ -61,18 +57,18 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
         catch (SQLException e) {
             if (FOREIGN_KEY_VIOLATION.equals(e.getSQLState())) {
                 responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Bruger findes ikke")
+                        .withDescription("The user does not exist")
                         .asRuntimeException());
             }
             else if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
                 responseObserver.onError(Status.ALREADY_EXISTS
-                        .withDescription("Nødkontakten findes allerede")
+                        .withDescription("The emergency contact already exists")
                         .asRuntimeException());
             }
             else {
                 e.printStackTrace();
                 responseObserver.onError(Status.INTERNAL
-                        .withDescription("Databasefejl")
+                        .withDescription("Database error")
                         .asRuntimeException());
             }
         }
@@ -88,7 +84,7 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
 
         if (tripId <= 0 || requestingUserId <= 0) {
             responseObserver.onError(
-                invalid("Ugyldigt rejse- eller bruger-ID"));
+                invalid("Invalid trip or user id"));
             return;
         }
 
@@ -105,7 +101,7 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
                 responseObserver.onError(
                     Status.PERMISSION_DENIED
                         .withDescription(
-                            "Du har ikke adgang til denne rejse")
+                            "You do not have access to this trip")
                         .asRuntimeException());
                 return;
             }
@@ -136,7 +132,7 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
 
             responseObserver.onError(
                 Status.INTERNAL
-                    .withDescription("Databasefejl")
+                    .withDescription("Database error")
                     .asRuntimeException());
         }
     }
@@ -149,7 +145,7 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
         long userId = request.getRequestingUserId();
 
         if (userId <= 0) {
-            responseObserver.onError(invalid("Ugyldigt bruger-ID"));
+            responseObserver.onError(invalid("Invalid user id"));
             return;
         }
 
@@ -164,9 +160,93 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
         catch (SQLException e) {
             e.printStackTrace();
             responseObserver.onError(Status.INTERNAL
-                    .withDescription("Databasefejl")
+                    .withDescription("Database error")
                     .asRuntimeException());
         }
+    }
+
+    @Override
+    public void updateEmergencyContact(UpdateEmergencyContactRequest request,
+                                       StreamObserver<EmergencyContact> responseObserver) {
+        String name = request.getName().trim();
+        String phone = request.getPhone().replace(" ", "");
+        String relation = request.getRelation().trim();
+
+        String error = validate(name, phone, relation);
+        if (error != null) {
+            responseObserver.onError(invalid(error));
+            return;
+        }
+
+        try {
+            var contact = emergencyContactDAO.update(
+                    request.getRequestingUserId(),
+                    request.getCurrentPhone().replace(" ", ""),
+                    name, phone, relation);
+
+            if (contact.isEmpty()) {
+                responseObserver.onError(contactNotFound());
+                return;
+            }
+
+            responseObserver.onNext(contact.get());
+            responseObserver.onCompleted();
+        }
+        catch (SQLException e) {
+            if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
+                responseObserver.onError(Status.ALREADY_EXISTS
+                        .withDescription("The emergency contact already exists")
+                        .asRuntimeException());
+            }
+            else {
+                e.printStackTrace();
+                responseObserver.onError(Status.INTERNAL
+                        .withDescription("Database error")
+                        .asRuntimeException());
+            }
+        }
+    }
+
+    @Override
+    public void deleteEmergencyContact(DeleteEmergencyContactRequest request,
+                                       StreamObserver<Empty> responseObserver) {
+        try {
+            boolean deleted = emergencyContactDAO.delete(
+                    request.getRequestingUserId(),
+                    request.getPhone().replace(" ", ""));
+
+            if (!deleted) {
+                responseObserver.onError(contactNotFound());
+                return;
+            }
+
+            responseObserver.onNext(Empty.getDefaultInstance());
+            responseObserver.onCompleted();
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription("Database error")
+                    .asRuntimeException());
+        }
+    }
+
+    /** null when the contact is valid, otherwise what is wrong. */
+    private static String validate(String name, String phone, String relation) {
+        if (name.isEmpty() || name.length() > MAX_NAME) {
+            return "Name must be 1-" + MAX_NAME + " characters";
+        }
+        if (!PHONE.matcher(phone).matches()) {
+            return "Phone number must have 8-15 digits";
+        }
+        if (relation.length() > MAX_RELATION) {
+            return "Relation must be at most " + MAX_RELATION + " characters";
+        }
+        return null;
+    }
+
+    private StatusRuntimeException contactNotFound() {
+        return Status.NOT_FOUND.withDescription("The emergency contact does not exist").asRuntimeException();
     }
 
     private StatusRuntimeException invalid(String message) {
