@@ -51,6 +51,59 @@ public class EmergencyContactServiceTests
 
             return Task.FromResult(Participants);
         }
+
+        public long RequestedUserId { get; private set; }
+
+        public List<EmergencyContact> UserContacts { get; set; } = new();
+
+        public Task<List<EmergencyContact>> GetByUser(long userId)
+        {
+            RequestedUserId = userId;
+            return Task.FromResult(UserContacts);
+        }
+
+        public (long UserId, string CurrentPhone, string Name, string Phone, string? Relation)? Updated
+        {
+            get;
+            private set;
+        }
+
+        public Task<EmergencyContact> Update(
+            long userId, string currentPhone, string name, string phone, string? relation)
+        {
+            Updated = (userId, currentPhone, name, phone, relation);
+            return Task.FromResult(new EmergencyContact(userId, name, phone, relation));
+        }
+
+        public (long UserId, string Phone)? Deleted { get; private set; }
+
+        public Task Delete(long userId, string phone)
+        {
+            Deleted = (userId, phone);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task GetMine_ForwardsUserIdAndMapsContacts()
+    {
+        var gateway = new FakeGateway
+        {
+            UserContacts =
+            [
+                new EmergencyContact(7, "Anne Haritova", "+4512345678", "Mother"),
+                new EmergencyContact(7, "Mikkel Jensen", "+4540506070", null)
+            ]
+        };
+        var service = new EmergencyContactService(gateway);
+
+        var result = await service.GetMine(7);
+
+        Assert.Equal(7, gateway.RequestedUserId);
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Anne Haritova", result[0].Name);
+        Assert.Equal("Mother", result[0].Relation);
+        Assert.Null(result[1].Relation);
     }
 
     [Fact]
@@ -216,5 +269,34 @@ public class EmergencyContactServiceTests
         var response = await service.Add(2, request);
 
         Assert.Null(response.Relation);
+    }
+
+    [Fact]
+    public async Task Update_TrimsAndForwardsCurrentPhone()
+    {
+        var gateway = new FakeGateway();
+        var service = new EmergencyContactService(gateway);
+
+        var response = await service.Update(2, "+4512345678", new UpdateEmergencyContactRequest
+        {
+            Name = "  Anne Haritova ",
+            Phone = "+4587654321",
+            Relation = " "
+        });
+
+        Assert.Equal((2L, "+4512345678", "Anne Haritova", "+4587654321", (string?)null), gateway.Updated);
+        Assert.Equal("Anne Haritova", response.Name);
+        Assert.Null(response.Relation);
+    }
+
+    [Fact]
+    public async Task Delete_ForwardsUserIdAndPhone()
+    {
+        var gateway = new FakeGateway();
+        var service = new EmergencyContactService(gateway);
+
+        await service.Delete(2, "+4512345678");
+
+        Assert.Equal((2L, "+4512345678"), gateway.Deleted);
     }
 }

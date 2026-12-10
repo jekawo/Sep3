@@ -1,0 +1,318 @@
+﻿@page "/account/emergency-contacts"
+@using System.ComponentModel.DataAnnotations
+@using System.Net
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@inject IEmergencyContactService EmergencyContactService
+
+<PageTitle>My emergency contacts – TagAlong</PageTitle>
+
+@* Figma: M-19 / D-19 My emergency contacts *@
+<div class="page page--form">
+    <PageHeader Title="My emergency contacts" BackHref="emergency" BackLabel="Emergency" />
+
+    <p class="text-small text-muted">
+        Who should be called if something happens to you on a trip. Visible to everyone on trips with you.
+    </p>
+
+    @if (contacts is null && loadError is null)
+    {
+        <p class="text-muted loading-delayed">Loading your contacts…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else if (contacts!.Count == 0)
+    {
+        <p class="card card--flat text-muted">You haven't added any emergency contacts yet.</p>
+    }
+    else
+    {
+        <div class="card card--flat my-contacts">
+            @foreach (var contact in contacts)
+            {
+                <div @key="contact.Phone" class="my-contact">
+                    <ContactRow Name="@contact.Name"
+                                Phone="@contact.Phone"
+                                Relation="@contact.Relation"
+                                NumberOnRight="true" />
+
+                    <button type="button" class="my-contact__edit" aria-label="Edit @contact.Name" title="Edit"
+                            @onclick="() => StartEdit(contact)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                            <path d="M14.5 5.5l3 3" />
+                        </svg>
+                    </button>
+
+                    <button type="button" class="my-contact__remove" aria-label="Remove @contact.Name"
+                            @onclick="() => contactToRemove = contact">
+                        Remove
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    <h2>@(editing is null ? "Add a contact" : $"Edit {editing.Name}")</h2>
+
+    <EditForm Model="@form"
+              OnValidSubmit="SaveAsync"
+              class="stack">
+
+        <DataAnnotationsValidator/>
+
+        <FormField Label="Name"
+                   Id="contactName"
+                   Required="true"
+                   For="@(() => form.Name)">
+
+            <InputText id="contactName"
+                       @ref="nameInput"
+                       @bind-Value="form.Name"
+                       placeholder="e.g. Anne Haritova"/>
+        </FormField>
+
+        <FormField Label="Phone number"
+                   Id="contactPhone"
+                   Required="true"
+                   For="@(() => form.Phone)">
+
+            <InputText id="contactPhone"
+                       type="tel"
+                       @bind-Value="form.Phone"
+                       placeholder="+45 12 34 56 78"/>
+        </FormField>
+
+        <FormField Label="Relation (optional)"
+                   Id="contactRelation"
+                   For="@(() => form.Relation)">
+
+            <InputText id="contactRelation"
+                       @bind-Value="form.Relation"
+                       placeholder="e.g. Mother, partner, friend"/>
+        </FormField>
+
+        <p class="text-caption text-muted">* Required</p>
+
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">@error</div>
+        }
+
+        @if (saved is not null)
+        {
+            <div class="card card--flat">@saved</div>
+        }
+
+        <div class="contact-form__buttons">
+            <button type="submit" class="btn btn--primary btn--block add-contact"
+                    disabled="@saving">
+                @if (editing is null)
+                {
+                    @(saving ? "Adding..." : "Add contact")
+                }
+                else
+                {
+                    @(saving ? "Saving..." : "Save changes")
+                }
+            </button>
+
+            @if (editing is not null)
+            {
+                <button type="button" class="btn btn--secondary btn--block add-contact"
+                        disabled="@saving" @onclick="CancelEdit">
+                    Cancel
+                </button>
+            }
+        </div>
+    </EditForm>
+</div>
+
+<ConfirmDialog Show="@(contactToRemove is not null)"
+               Title="Remove this contact?"
+               Body="@($"{contactToRemove?.Name} will no longer be shown as your emergency contact.")"
+               ConfirmText="Remove"
+               OnConfirm="RemoveAsync"
+               OnCancel="() => contactToRemove = null" />
+
+@code {
+    private EmergencyContactForm form = new();
+
+    private List<EmergencyContactDto>? contacts;
+    private string? loadError;
+
+    private bool saving = false;
+    private string? error;
+    private string? saved;
+
+    private EmergencyContactDto? editing;
+    private EmergencyContactDto? contactToRemove;
+    private InputText? nameInput;
+    private bool focusName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            contacts = await EmergencyContactService.GetMineAsync();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load your emergency contacts. Try again later.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusName && nameInput?.Element is { } element)
+        {
+            focusName = false;
+            await element.FocusAsync();
+        }
+    }
+
+    private void StartEdit(EmergencyContactDto contact)
+    {
+        editing = contact;
+        form = new EmergencyContactForm
+        {
+            Name = contact.Name,
+            Phone = contact.Phone,
+            Relation = contact.Relation
+        };
+        error = null;
+        saved = null;
+        focusName = true;
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+        form = new EmergencyContactForm();
+        error = null;
+    }
+
+    private Task SaveAsync() =>
+        editing is null ? AddEmergencyContactAsync() : UpdateEmergencyContactAsync(editing);
+
+    private async Task UpdateEmergencyContactAsync(EmergencyContactDto contact)
+    {
+        saving = true;
+        error = null;
+        saved = null;
+
+        try
+        {
+            var updated = await EmergencyContactService.UpdateEmergencyContactAsync(contact.Phone,
+                new UpdateEmergencyContactRequest
+                {
+                    Name = form.Name,
+                    Phone = form.Phone,
+                    Relation = form.Relation
+                });
+
+            if (contacts is not null && contacts.IndexOf(contact) is var index and >= 0)
+                contacts[index] = updated;
+
+            saved = $"{updated.Name} was updated.";
+            editing = null;
+            form = new EmergencyContactForm();
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            error = "You already have a contact with this phone number.";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            error = "This contact no longer exists.";
+        }
+        catch (Exception)
+        {
+            error = "We couldn't save your changes. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (contactToRemove is not { } contact)
+            return;
+
+        contactToRemove = null;
+        error = null;
+        saved = null;
+
+        try
+        {
+            await EmergencyContactService.DeleteEmergencyContactAsync(contact.Phone);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Already gone, so the list should drop it as well.
+        }
+        catch (Exception)
+        {
+            error = $"We couldn't remove {contact.Name}. Try again.";
+            return;
+        }
+
+        contacts?.Remove(contact);
+
+        if (editing == contact)
+            CancelEdit();
+
+        saved = $"{contact.Name} was removed.";
+    }
+
+    private async Task AddEmergencyContactAsync()
+    {
+        saving = true;
+        error = null;
+        saved = null;
+
+        try
+        {
+            var added = await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
+            {
+                Name = form.Name,
+                Phone = form.Phone,
+                Relation = form.Relation
+            });
+
+            contacts?.Add(added);
+            saved = $"{form.Name} was added as your emergency contact. You can add another.";
+            form = new EmergencyContactForm();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't save your emergency contact. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    // The rules match the API: name 1-100 characters, phone 8-15 digits (spaces and a leading + are fine),
+    // relation at most 50 characters. The API checks them again, so this only gives faster feedback.
+    private class EmergencyContactForm
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        [StringLength(100, ErrorMessage = "The name can be at most 100 characters.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter a phone number.")]
+        [RegularExpression(@"^\s*\+?(\s*\d){8,15}\s*$",
+            ErrorMessage = "The phone number must have 8-15 digits.")]
+        public string Phone { get; set; } = string.Empty;
+
+        [StringLength(50, ErrorMessage = "The relation can be at most 50 characters.")]
+        public string? Relation { get; set; }
+    }
+}

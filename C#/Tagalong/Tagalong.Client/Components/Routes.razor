@@ -1,4 +1,5 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Tagalong.Client.Helpers
 
 @inject TokenStore Session
 
@@ -24,17 +25,24 @@
 else
 {
     <CascadingAuthenticationState>
-    
+
         <Router AppAssembly="typeof(Program).Assembly"
                 NotFoundPage="typeof(Pages.NotFound)">
 
             <Found Context="routeData">
 
-                <RouteView RouteData="routeData"
-                           DefaultLayout="typeof(Layout.MainLayout)" />
+                @if (IsPublic(routeData) || Session.Tokens is not null)
+                {
+                    <RouteView RouteData="routeData"
+                               DefaultLayout="typeof(Layout.MainLayout)" />
 
-                <FocusOnNavigate RouteData="routeData"
-                                 Selector="h1" />
+                    <FocusOnNavigate RouteData="routeData"
+                                     Selector="h1" />
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
 
             </Found>
 
@@ -72,4 +80,7 @@ else
 
         StateHasChanged();
     }
+
+    private static bool IsPublic(RouteData routeData) =>
+        routeData.PageType.IsDefined(typeof(PublicPageAttribute), inherit: true);
 }

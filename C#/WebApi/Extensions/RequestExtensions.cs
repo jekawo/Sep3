@@ -131,6 +131,7 @@ public static class RequestExtensions
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
             RequireTimeOrder(modelState, request.StartTime, request.EndTime, nameof(request.EndTime));
             RequireNotNegative(modelState, request.PricePerPerson, nameof(request.PricePerPerson));
+            RequireValidLink(modelState, request.Link, nameof(request.Link));
 
             return modelState.IsValid;
         }

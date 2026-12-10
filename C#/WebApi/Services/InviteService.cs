@@ -1,3 +1,4 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
@@ -8,7 +9,11 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class InviteService(IInviteGateway invites) : IInviteService
+public class InviteService(
+    IInviteGateway invites,
+    IUserGateway users,
+    ITripNotifier notifier,
+    INotificationService notifications) : IInviteService
 {
     private const int DefaultValidDays = 7;
 
@@ -32,6 +37,18 @@ public class InviteService(IInviteGateway invites) : IInviteService
             request.TripId,
             request.Recipients,
             request.ValidDays ?? DefaultValidDays));
+
+        // The invited users see the invite without refreshing. They exist, or the data server refused.
+        foreach (var invite in created.DistinctBy(invite => invite.Recipient))
+        {
+            if (await users.GetByLogin(invite.Recipient) is { } invited)
+            {
+                await notifier.UserChanged(invited.Id, UserScope.Invites);
+
+                await notifications.Notify([invited.Id], NotificationType.InviteReceived,
+                    "You have been invited to a trip", tripId: invite.TripId);
+            }
+        }
 
         return created.Select(invite => invite.ToResponse()).ToList();
     }

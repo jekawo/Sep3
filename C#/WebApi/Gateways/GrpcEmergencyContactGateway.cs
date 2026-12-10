@@ -4,7 +4,7 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
-public class GrpcEmergencyContactGateway(
+public class GrpcEmergencyContactGateway( 
     Proto.EmergencyContactService.EmergencyContactServiceClient client) : IEmergencyContactGateway
 {
     public async Task<EmergencyContact> Add(long userId, string name, string phone, string? relation)
@@ -22,6 +22,34 @@ public class GrpcEmergencyContactGateway(
             response.Name,
             response.Phone,
             string.IsNullOrEmpty(response.Relation) ? null : response.Relation);
+    }
+
+    public async Task<EmergencyContact> Update(
+        long userId, string currentPhone, string name, string phone, string? relation)
+    {
+        var response = await client.UpdateEmergencyContactAsync(new Proto.UpdateEmergencyContactRequest
+        {
+            RequestingUserId = userId,
+            CurrentPhone = currentPhone,
+            Name = name,
+            Phone = phone,
+            Relation = relation ?? string.Empty
+        });
+
+        return new EmergencyContact(
+            response.UserId,
+            response.Name,
+            response.Phone,
+            string.IsNullOrEmpty(response.Relation) ? null : response.Relation);
+    }
+
+    public async Task Delete(long userId, string phone)
+    {
+        await client.DeleteEmergencyContactAsync(new Proto.DeleteEmergencyContactRequest
+        {
+            RequestingUserId = userId,
+            Phone = phone
+        });
     }
 
     public async Task<List<ParticipantEmergencyContacts>> GetByTrip(
@@ -47,6 +75,25 @@ public class GrpcEmergencyContactGateway(
                             ? null
                             : contact.Relation))
                     .ToList()))
+            .ToList();
+    }
+
+    public async Task<List<EmergencyContact>> GetByUser(long userId)
+    {
+        var response = await client.GetMyEmergencyContactsAsync(
+            new Proto.GetMyEmergencyContactsRequest
+            {
+                RequestingUserId = userId
+            });
+
+        return response.Contacts
+            .Select(contact => new EmergencyContact(
+                contact.UserId,
+                contact.Name,
+                contact.Phone,
+                string.IsNullOrEmpty(contact.Relation)
+                    ? null
+                    : contact.Relation))
             .ToList();
     }
 }

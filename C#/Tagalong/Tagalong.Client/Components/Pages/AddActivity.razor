@@ -1,13 +1,12 @@
 @page "/trips/{TripId:int}/activities/new"
 @using Tagalong.Client.Services.Interfaces
-@using Tagalong.Contracts.DTOs
 @inject IActivityService ActivityService
 @inject NavigationManager Navigation
 
 <div class="page page--form">
-    @* TODO: Add TripSwitcher when implemented *@
+    <PageHeader Title="Add activity" BackHref="@ActivitiesHref" BackLabel="Activities" />
 
-    <h1>Add activity</h1>
+    @* TODO: Add TripSwitcher when implemented *@
 
     <EditForm Model="@request"
               OnValidSubmit="CreateActivityAsync"
@@ -32,6 +31,15 @@
             <InputTextArea id="description"
                            @bind-Value="request.Description"
                            placeholder="Why this place?"/>
+        </FormField>
+
+        <FormField Label="Link"
+                   Id="link"
+                   For="@(() => request.Link)">
+
+            <InputText id="link"
+                       @bind-Value="request.Link"
+                       placeholder="https://example.com"/>
         </FormField>
 
         <div class="date-time-row">
@@ -120,6 +128,8 @@
 
     private CreateActivityRequest request = new();
 
+    private string ActivitiesHref => $"/trips/{TripId}/activities";
+
     private readonly string[] categories =
     {
         "Sightseeing",
@@ -141,8 +151,20 @@
 
     private async Task CreateActivityAsync()
     {
-        creating = true;
         error = null;
+
+        if (!string.IsNullOrWhiteSpace(request.Link)
+            && (!Uri.TryCreate(request.Link, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+                || string.IsNullOrWhiteSpace(uri.Host)))
+        {
+            error = "Please enter a valid link starting with http:// or https://.";
+            return;
+        }
+
+        request.Link = string.IsNullOrWhiteSpace(request.Link) ? null : request.Link;
+
+        creating = true;
 
         try
         {

@@ -1,0 +1,15 @@
+﻿.back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.back-button:hover,
+.back-button:focus-visible {
+    text-decoration: underline;
+}

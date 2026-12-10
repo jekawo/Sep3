@@ -1,0 +1,72 @@
+/* My emergency contacts (Figma M-19 / D-19) */
+
+.my-contacts {
+    display: flex;
+    flex-direction: column;
+}
+
+.my-contact + .my-contact {
+    border-top: var(--border-thin) solid var(--color-wire-light);
+}
+
+.my-contact {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.my-contact ::deep .contact-row {
+    flex: 1;
+    min-width: 0;
+}
+
+/* small grey pencil button, same as on expenses */
+.my-contact__edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.my-contact__edit:hover {
+    background: var(--color-wire-light);
+    color: var(--color-text);
+}
+
+.my-contact__remove {
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.contact-form__buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+}
+
+/* Full width on phones (btn--block), only as wide as its text on desktop */
+@media (min-width: 768px) {
+    .contact-form__buttons {
+        flex-direction: row;
+    }
+
+    .add-contact {
+        width: auto;
+        align-self: flex-start;
+    }
+}

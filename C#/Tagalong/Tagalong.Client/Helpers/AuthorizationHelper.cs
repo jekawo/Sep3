@@ -40,6 +40,11 @@ public static class AuthorizationHelper
             new AuthenticationHeaderValue(
                 "Bearer", token);
 
+        if (!string.IsNullOrEmpty(tokenStore.LiveConnectionId))
+        {
+            request.Headers.Add("X-Connection-Id", tokenStore.LiveConnectionId);
+        }
+
         var response = await client.SendAsync(request);
 
         try

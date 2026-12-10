@@ -6,6 +6,8 @@
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.Response
 
+@inject LiveUpdateService Live
+@implements IDisposable
 @inject IEmergencyContactService EmergencyService
 @inject ITripService TripService
 @inject SelectedTripState State
@@ -58,7 +60,7 @@
             <p>@error</p>
             <button type="button"
                     class="btn btn--secondary btn--small"
-                    @onclick="LoadAsync">
+                    @onclick="() => LoadAsync()">
                 Try again
             </button>
         </div>
@@ -69,10 +71,10 @@
             <div class="row row--between">
                 <h2>Emergency contacts</h2>
 
-                <span class="text-small text-muted"
-                      title="Available when My emergency contacts is implemented">
+                <a class="text-small"
+                   href="@BackLinks.WithFrom("account/emergency-contacts", Nav)">
                     Edit mine
-                </span>
+                </a>
             </div>
 
             <div class="row emergency-privacy text-muted text-small">
@@ -132,6 +134,23 @@
 </div>
 
 @code {
+    protected override void OnInitialized() => Live.Updated += OnLiveUpdated;
+
+    // Someone else changed the trip: fetch again. Updates for another trip are not ours.
+    private void OnLiveUpdated(long tripId, global::Tagalong.Contracts.LiveScope? scope)
+    {
+        if (TripId is int shown && tripId != 0 && tripId != shown)
+            return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Live.Updated -= OnLiveUpdated;
+
     [Parameter]
     public int? TripId { get; set; }
 
@@ -148,13 +167,17 @@
     protected override Task OnParametersSetAsync()
         => LoadAsync();
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool silent = false)
     {
         int version = ++loadVersion;
 
-        loading = true;
-        contacts = null;
-        error = null;
+        // A refresh after a live update keeps showing what is there until the new data arrives.
+        if (!silent)
+        {
+            loading = true;
+            contacts = null;
+            error = null;
+        }
         noTrips = false;
         requiresLogin = false;
 
@@ -204,7 +227,7 @@
         }
         catch (HttpRequestException ex)
         {
-            if (version != loadVersion)
+            if (version != loadVersion || silent)
                 return;
 
             contacts = null;
@@ -229,7 +252,7 @@
         }
         catch (Exception)
         {
-            if (version == loadVersion)
+            if (version == loadVersion && !silent)
             {
                 contacts = null;
                 error = "We couldn't load emergency contacts. Try again.";

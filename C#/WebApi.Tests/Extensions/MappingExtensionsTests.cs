@@ -8,7 +8,7 @@ namespace WebApi.Tests.Extensions;
 public class MappingExtensionsTests
 {
     private static ActivityCreation FullActivity() => new(
-        1, "Tour", "Old town", new DateOnly(2030, 7, 2), new TimeOnly(9, 5), new TimeOnly(11, 0),
+        1, "Tour", "Old town", "https://example.com", new DateOnly(2030, 7, 2), new TimeOnly(9, 5), new TimeOnly(11, 0),
         "Rome", 25.50m, "Culture");
 
     [Fact]
@@ -43,7 +43,7 @@ public class MappingExtensionsTests
     [Fact]
     public void ActivityCreation_SendsMissingValuesAsEmpty()
     {
-        var request = new ActivityCreation(1, "Tour", null, null, null, null, null, null, null).ToProto(7);
+        var request = new ActivityCreation(1, "Tour", null, null, null, null, null, null, null, null).ToProto(7);
 
         Assert.Equal("", request.Description);
         Assert.Equal("", request.Date);

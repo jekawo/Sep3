@@ -6,7 +6,7 @@
     text-decoration: none;
 }
 
-/* Pushes the sign in / sign up buttons to the bottom of the sidebar */
+/* Pushes the account card (or sign in / sign up buttons) to the bottom of the sidebar */
 .sidebar__auth {
     display: flex;
     flex-direction: column;

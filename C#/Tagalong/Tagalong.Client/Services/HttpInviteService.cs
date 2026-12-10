@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 
@@ -10,11 +11,13 @@ public class HttpInviteService : IInviteService
 {
     private readonly HttpClient client;
     private readonly TokenStore tokenStore;
+    private readonly ApiCache cache;
 
-    public HttpInviteService(HttpClient client, TokenStore tokenStore)
+    public HttpInviteService(HttpClient client, TokenStore tokenStore, ApiCache cache)
     {
         this.client = client;
         this.tokenStore = tokenStore;
+        this.cache = cache;
     }
 
   
@@ -89,6 +92,9 @@ public class HttpInviteService : IInviteService
         TripResponse? trip =
             await response.Content.ReadFromJsonAsync<TripResponse>();
 
+        if (trip is not null)
+            cache.Invalidate(trip.Id, LiveScope.Trip);
+
         return trip ?? throw new Exception(
             "Could not accept invitation.");
     }
@@ -105,6 +111,9 @@ public class HttpInviteService : IInviteService
 
         TripResponse? trip =
             await response.Content.ReadFromJsonAsync<TripResponse>();
+
+        if (trip is not null)
+            cache.Invalidate(trip.Id, LiveScope.Trip);
 
         return trip ?? throw new Exception(
             "Could not accept invitation link.");

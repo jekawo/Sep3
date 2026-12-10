@@ -11,6 +11,11 @@ public class SelectedTripState
 
     public int? SelectedTripId => ManualTripId ?? DefaultTripId;
 
+    private int tripCount;
+
+    /// <summary>The trip to get live updates for: the one picked by hand, or the user's only trip.</summary>
+    public int? LiveTripId => ManualTripId ?? (tripCount == 1 ? DefaultTripId : null);
+
     public bool IsManual => ManualTripId is not null;
 
     public event Action? OnChange;
@@ -29,14 +34,29 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
     
+    public void Clear()
+    {
+        if (ManualTripId is null && DefaultTripId is null) return;
+        ManualTripId = null;
+        DefaultTripId = null;
+        OnChange?.Invoke();
+    }
+
+    /// <summary>Drops the selection when it is a trip the user was removed from.</summary>
+    public void Forget(long tripId)
+    {
+        if (ManualTripId == tripId) Unselect();
+    }
+
     public void UpdateTrips(IEnumerable<TripDto> trips)
     {
         var list = trips.ToList();
         var newDefault = SortByDate(list).FirstOrDefault()?.Id;
         var newManual = ManualTripId is not null && list.Any(t => t.Id == ManualTripId) ? ManualTripId : null;
 
-        if (newDefault == DefaultTripId && newManual == ManualTripId) return;
+        if (newDefault == DefaultTripId && newManual == ManualTripId && list.Count == tripCount) return;
 
+        tripCount = list.Count;
         DefaultTripId = newDefault;
         ManualTripId = newManual;
         OnChange?.Invoke();

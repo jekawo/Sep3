@@ -76,24 +76,20 @@ public class AuthenticationService(
         return user is null ? null : await CreateLogin(user);
     }
 
-    public async Task Logout(string refreshToken)
+    public async Task<long?> Logout(string refreshToken)
     {
         var hash = RefreshTokenGenerator.Hash(refreshToken);
         var stored = await refreshTokens.GetByHash(hash);
 
         if (stored is null)
         {
-            return;
+            return null;
         }
 
-        // Logging out with an already used token is reuse too.
-        if (stored.Used)
-        {
-            await refreshTokens.DeleteAllForUser(stored.UserId);
-            return;
-        }
+        // Logging out ends every session of the user, on all devices.
+        await refreshTokens.DeleteAllForUser(stored.UserId);
 
-        await refreshTokens.Delete(hash);
+        return stored.UserId;
     }
 
     private string GenerateJwt(User user, DateTime expiry)

@@ -22,6 +22,7 @@ public record ActivityCreation(
     long TripId,
     string Title,
     string? Description,
+    string? Link,
     DateOnly? Date,
     TimeOnly? StartTime,
     TimeOnly? EndTime,

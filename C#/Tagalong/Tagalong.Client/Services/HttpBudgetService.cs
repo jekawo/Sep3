@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
+using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Services;
@@ -9,14 +10,19 @@ public class HttpBudgetService : IBudgetService
 {
     private readonly HttpClient client;
     private readonly TokenStore tokenStore;
+    private readonly ApiCache cache;
 
-    public HttpBudgetService(HttpClient client, TokenStore tokenStore)
+    public HttpBudgetService(HttpClient client, TokenStore tokenStore, ApiCache cache)
     {
         this.client = client;
         this.tokenStore = tokenStore;
+        this.cache = cache;
     }
 
-    public async Task<BudgetSummaryDto> GetBudgetSummaryAsync(int tripId)
+    public Task<BudgetSummaryDto> GetBudgetSummaryAsync(int tripId) =>
+        cache.GetOrAddAsync(ApiCache.Key(tripId, LiveScope.Budget), () => FetchBudgetSummaryAsync(tripId));
+
+    private async Task<BudgetSummaryDto> FetchBudgetSummaryAsync(int tripId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
             tokenStore, HttpMethod.Get, $"/api/trips/{tripId}/budget");
@@ -34,5 +40,7 @@ public class HttpBudgetService : IBudgetService
 
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
             tokenStore, HttpMethod.Put, $"/api/trips/{tripId}/budget", request);
+
+        cache.Invalidate(tripId, LiveScope.Budget);
     }
 }

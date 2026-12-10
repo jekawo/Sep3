@@ -99,6 +99,7 @@ public static class ProtoMappingExtensions
                 TripId = activity.TripId,
                 Title = activity.Title,
                 Description = activity.Description ?? string.Empty,
+                Link = activity.Link ?? string.Empty,
                 Date = activity.Date is { } date ? Format(date) : string.Empty,
                 StartTime = activity.StartTime is { } start ? Format(start) : string.Empty,
                 EndTime = activity.EndTime is { } end ? Format(end) : string.Empty,

@@ -73,7 +73,8 @@
     --breakpoint-desktop: 768px;    /* reference only */
 }
 
-/* Desktop values (to overwrite mobile) */
+/* Deskto
+p values (to overwrite mobile) */
 @media (min-width: 768px) {
     :root {
         --page-margin: 80px;
@@ -292,6 +293,12 @@ hr,
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: var(--text-h2);
+}
+
+/* A page with a PageHeader shows the avatar in its own top row,
+   so the layout's avatar row (MainLayout) would show it twice. */
+main:has(.page-top) .mobile-account-bar {
+    display: none;
 }
 
 /* Bottom tab bar – mobile only */

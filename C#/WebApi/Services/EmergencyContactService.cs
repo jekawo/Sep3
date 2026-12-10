@@ -26,6 +26,27 @@ public class EmergencyContactService(
             contact.Relation);
     }
 
+    public async Task<EmergencyContactDto> Update(
+        long userId, string currentPhone, UpdateEmergencyContactRequest request)
+    {
+        var contact = await gateway.Update(
+            userId,
+            currentPhone,
+            request.Name.Trim(),
+            request.Phone,
+            string.IsNullOrWhiteSpace(request.Relation)
+                ? null
+                : request.Relation.Trim());
+
+        return new EmergencyContactDto(
+            contact.Name,
+            contact.Phone,
+            contact.Relation);
+    }
+
+    public Task Delete(long userId, string phone) =>
+        gateway.Delete(userId, phone);
+
     public async Task<TripEmergencyContactsResponse> GetByTrip(
         long tripId, long requestingUserId)
     {
@@ -46,5 +67,17 @@ public class EmergencyContactService(
                                 contact.Relation))
                             .ToList()))
                 .ToList());
+    }
+
+    public async Task<List<EmergencyContactDto>> GetMine(long userId)
+    {
+        var contacts = await gateway.GetByUser(userId);
+
+        return contacts
+            .Select(contact => new EmergencyContactDto(
+                contact.Name,
+                contact.Phone,
+                contact.Relation))
+            .ToList();
     }
 }

@@ -54,7 +54,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     {
         if (request.getToken().isBlank())
         {
-            responseObserver.onError(invalid("token skal udfyldes"));
+            responseObserver.onError(invalid("Token must be filled in"));
             return;
         }
 
@@ -78,7 +78,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
             if (UNIQUE_VIOLATION.equals(e.getSQLState()))
             {
                 responseObserver.onError(Status.ALREADY_EXISTS
-                        .withDescription("Token er allerede i brug")
+                        .withDescription("Token is already in use")
                         .asRuntimeException());
             }
             else
@@ -94,7 +94,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     {
         if (request.getToken().isBlank())
         {
-            responseObserver.onError(invalid("token skal udfyldes"));
+            responseObserver.onError(invalid("Token must be filled in"));
             return;
         }
 
@@ -117,7 +117,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
             if (FOREIGN_KEY_VIOLATION.equals(e.getSQLState()))
             {
                 responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Bruger findes ikke")
+                        .withDescription("The user does not exist")
                         .asRuntimeException());
             }
             else
@@ -142,7 +142,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
         if (recipients.isEmpty())
         {
-            responseObserver.onError(invalid("Der skal være mindst én modtager"));
+            responseObserver.onError(invalid("There must be at least one recipient"));
             return;
         }
 
@@ -265,7 +265,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
         if (validDays < 0 || validDays > MAX_VALID_DAYS)
         {
-            throw invalid("valid_days skal være mellem 1 og " + MAX_VALID_DAYS);
+            throw invalid("valid_days must be between 1 and " + MAX_VALID_DAYS);
         }
         return Instant.now().plus(validDays, ChronoUnit.DAYS);
     }
@@ -275,7 +275,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
         if (expiresAtSeconds < Instant.now().getEpochSecond())
         {
             throw Status.FAILED_PRECONDITION
-                    .withDescription("Invitationen er udløbet")
+                    .withDescription("The invitation has expired")
                     .asRuntimeException();
         }
     }
@@ -287,7 +287,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
     private StatusRuntimeException unknownInvite()
     {
-        return Status.NOT_FOUND.withDescription("Invitationen findes ikke").asRuntimeException();
+        return Status.NOT_FOUND.withDescription("The invitation does not exist").asRuntimeException();
     }
 
     private StatusRuntimeException invalid(String message)
@@ -298,6 +298,6 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }
