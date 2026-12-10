@@ -1,0 +1,129 @@
+﻿@page "/trips/{TripId:int}/bookings/stays/new"
+@using Tagalong.Contracts.Request
+@using Tagalong.Client.Services.Interfaces
+@inject IStayBookingService StayBookingService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Add stay – TagAlong</PageTitle>
+
+<div class="page page--form stack">
+
+    <h1>Add stay</h1>
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip"/>
+    }
+
+    @if (loading)
+    {
+        <p class="text-muted loading-delayed">Loading…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">
+            @loadError
+        </div>
+
+        <a class="btn btn--secondary" href="@ListHref">
+            Back to bookings
+        </a>
+    }
+    else
+    {
+        <StayForm Model="request"
+                  Members="members"
+                  CurrentUserId="Me.Id"
+                  SubmitText="Add stay"
+                  BusyText="Creating…"
+                  Busy="saving"
+                  Error="@saveError"
+                  OnValidSubmit="SaveAsync"/>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int TripId { get; set; }
+
+    private CreateStayBookingRequest request = new();
+
+    private List<TripDto> trips = new();
+    private List<UserSummaryDto> members = new();
+
+    private bool loading = true;
+    private bool saving = false;
+
+    private string? loadError;
+    private string? saveError;
+
+    private string ListHref => $"trips/{TripId}/bookings/stays";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loadError = null;
+        saveError = null;
+
+        request = new();
+        members = new();
+
+        try
+        {
+            trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+            if (trip is null)
+            {
+                loadError = "Trip not found.";
+                return;
+            }
+            State.Select(TripId);
+            members = trip.Participants;
+        }
+        catch (Exception)
+        {
+            loadError = "Could not load trip details.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/bookings/stays");
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+
+        try
+        {
+            await StayBookingService.CreateStayBookingAsync(
+                TripId,
+                request
+            );
+
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't create your stay. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

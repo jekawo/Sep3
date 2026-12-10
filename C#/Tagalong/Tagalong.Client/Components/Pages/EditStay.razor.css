@@ -1,0 +1,20 @@
+﻿.delete-stay {
+  align-self: center;
+  padding: var(--space-12);
+  border: none;
+  background: none;
+  color: var(--color-danger);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.delete-stay:hover {
+  text-decoration: underline;
+}
+
+.delete-stay:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

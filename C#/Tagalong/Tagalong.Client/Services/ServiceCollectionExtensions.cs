@@ -47,6 +47,9 @@ public static class ServiceCollectionExtensions
         
         services.AddHttpClient<ITravelBookingService, HttpTravelBookingService>(client =>
             client.BaseAddress = ApiBaseAddress);
+        
+        services.AddHttpClient<IStayBookingService, HttpStayBookingService>(client =>
+            client.BaseAddress = ApiBaseAddress);
 
         services.AddScoped<SelectedTripState>();
         services.AddScoped<CurrentUser>();
