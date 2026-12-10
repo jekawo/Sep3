@@ -1,0 +1,338 @@
+@page "/trips/{TripId:int}/budget"
+@page "/budget"
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Response
+@inject LiveUpdateService Live
+@implements IDisposable
+@inject IBudgetService BudgetService
+@inject IExpenseService ExpenseService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Budget – TagAlong</PageTitle>
+
+@* Figma: "D-16 Budget" (with a budget) and "D-16b Budget – no budget set". *@
+<div class="page stack--lg">
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip" />
+    }
+
+    <div class="page-header">
+        <h1>Budget</h1>
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty-state loading-delayed">Loading budget…</p>
+    }
+    else if (noTrips)
+    {
+        <div class="card card--flat empty-state">
+            <p>You don't have any trips yet. Create a trip first – then you can set a budget for it.</p>
+            <a class="btn btn--primary" href="trips/new">Plan your first trip</a>
+        </div>
+    }
+    else if (notFound)
+    {
+        <div class="card card--flat empty-state">
+            <p>We couldn't find this trip.</p>
+            <a class="btn btn--secondary" href="">Back to My trips</a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small" @onclick="() => LoadAsync()">Try again</button>
+        </div>
+    }
+    else if (summary is not null)
+    {
+        if (HasBudget)
+        {
+            @* Spent = your share of the expenses. Planned = the activities you voted for. *@
+            <PersonalBudget Budget="(decimal)summary.Budget!.Value"
+                            Spent="(decimal)summary.Spent"
+                            Planned="(decimal)summary.Planned" />
+
+            <div>
+                <button type="button" class="btn btn--ghost btn--small" @onclick="OpenForm">Change budget</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="btn btn--secondary btn--block" @onclick="OpenForm">+ Add your budget</button>
+        }
+
+        <div>
+            <a class="btn btn--primary" href="@($"trips/{TripId}/budget/expenses/new")">+ Add expense</a>
+        </div>
+
+        <section class="stack">
+            <h2>Personal payments</h2>
+            <p class="text-small text-muted">Things you paid only for yourself.</p>
+
+            @if (personal.Count == 0)
+            {
+                <p class="text-small text-muted">No personal payments yet.</p>
+            }
+            else
+            {
+                <div class="card card--flat budget-expenses">
+                    @foreach (var expense in VisiblePersonal)
+                    {
+                        <ExpenseRow @key="expense.Id"
+                                    Description="@expense.Title"
+                                    Amount="expense.Amount"
+                                    PaidByName="@expense.PaidBy.Name"
+                                    IsYou="true"
+                                    Note="Only for you"
+                                    Date="expense.Date"
+                                    Edited="expense.Edited"
+                                    ShowEdit="ExpenseBalances.CanEdit(expense, Me.Id)"
+                                    OnEdit="() => EditExpense(expense)" />
+                    }
+                </div>
+
+                @if (personal.Count > PersonalPreviewCount)
+                {
+                    <button type="button" class="budget-show-more" @onclick="() => showAllPersonal = !showAllPersonal">
+                        @(showAllPersonal ? "Show fewer ▴" : $"Show all {personal.Count} payments ▾")
+                    </button>
+                }
+            }
+        </section>
+
+        <section class="stack">
+            <h2>Shared with others</h2>
+            <p class="text-small text-muted">What you owe each person, or what they owe you. Tap a person to see the expenses.</p>
+
+            @if (balances.Count == 0)
+            {
+                <p class="text-small text-muted">Nobody else is on this trip yet.</p>
+            }
+            else
+            {
+                <div class="stack budget-balances">
+                    @foreach (var person in balances)
+                    {
+                        @* Figma: each person is a card of their own *@
+                        <div @key="person.Id" class="card card--flat budget-balance">
+                        @if (person.Lines.Count == 0)
+                        {
+                            <ParticipantBalanceRow Name="@person.Name" Balance="person.Balance" />
+                        }
+                        else
+                        {
+                            <ParticipantBalanceRow Name="@person.Name" Balance="person.Balance">
+                                @foreach (var line in person.Lines)
+                                {
+                                    <BalanceExpenseLine Description="@line.Expense.Title"
+                                                        PaidByYou="line.PaidByYou"
+                                                        OtherName="@person.Name"
+                                                        Share="line.Share"
+                                                        Edited="line.Expense.Edited"
+                                                        ShowEdit="ExpenseBalances.CanEdit(line.Expense, Me.Id)"
+                                                        OnEdit="() => EditExpense(line.Expense)" />
+                                }
+                            </ParticipantBalanceRow>
+                        }
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
+</div>
+
+<Modal Show="showForm" OnClose="CloseForm">
+    <h2>@(HasBudget ? "Change your budget" : "Add your budget")</h2>
+    <p class="text-muted">Only you can see your budget. Planned costs are the activities you voted for.</p>
+
+    <EditForm Model="form" OnValidSubmit="SaveAsync" class="stack">
+        <DataAnnotationsValidator />
+
+        <FormField Label="Your budget in kr" Id="personal-budget" Required="true" For="() => form.Amount">
+            <InputNumber id="personal-budget" @bind-Value="form.Amount" />
+        </FormField>
+
+        @if (formError is not null)
+        {
+            <div class="card card--flat card--warning">@formError</div>
+        }
+
+        <div class="row">
+            <button type="submit" class="btn btn--primary" disabled="@saving">@(saving ? "Saving…" : "Save")</button>
+            <button type="button" class="btn btn--ghost" disabled="@saving" @onclick="CloseForm">Cancel</button>
+            @if (HasBudget)
+            {
+                <button type="button" class="btn btn--ghost" disabled="@saving" @onclick="RemoveAsync">Remove budget</button>
+            }
+        </div>
+    </EditForm>
+</Modal>
+
+@code {
+    protected override void OnInitialized() => Live.Updated += OnLiveUpdated;
+
+    // Someone else changed the trip: fetch again. Updates for another trip are not ours.
+    private void OnLiveUpdated(long tripId, global::Tagalong.Contracts.LiveScope? scope)
+    {
+        if (TripId is int shown && tripId != 0 && tripId != shown)
+            return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Live.Updated -= OnLiveUpdated;
+
+    // null when the page is opened as "/budget" – then we redirect to the selected trip
+    [Parameter] public int? TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private BudgetSummaryDto? summary;
+    private BudgetFormModel form = new();
+
+    private bool loading = true;
+    private bool notFound;
+    private bool noTrips;
+    private string? error;
+
+    private bool showForm;
+    private bool saving;
+    private string? formError;
+
+    // Expenses, split the way the page shows them
+    private const int PersonalPreviewCount = 3;
+    private List<ExpenseResponse> personal = new();
+    private List<ExpenseBalances.PersonBalance> balances = new();
+    private bool showAllPersonal;
+
+    private IEnumerable<ExpenseResponse> VisiblePersonal =>
+        showAllPersonal ? personal : personal.Take(PersonalPreviewCount);
+
+    // The API leaves the budget out when none is set. A budget of 0 is a budget.
+    private bool HasBudget => summary?.Budget is not null;
+
+    // Runs on first load AND when the route changes to another trip (TripSwitcher)
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync(bool silent = false)
+    {
+        // A refresh after a live update keeps showing what is there until the new data arrives.
+        if (!silent)
+        {
+            loading = true;
+            error = null;
+            summary = null;
+            showForm = false;
+            showAllPersonal = false;
+            personal = new();
+            balances = new();
+        }
+        notFound = false;
+        noTrips = false;
+        int? redirectToTripId = null;
+        try
+        {
+            trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+
+            if (TripId is not int tripId)
+            {
+                // "/budget": find the selected (or soonest) trip and go to its budget
+                if (State.SelectedTripId is int selectedId)
+                    redirectToTripId = selectedId;
+                else
+                    noTrips = true;
+                return;
+            }
+
+            var trip = trips.FirstOrDefault(t => t.Id == tripId);
+            if (trip is null)
+            {
+                notFound = true;
+                return;
+            }
+
+            // Make the trip we're looking at the selected one (so the Budget tab comes back here)
+            if (State.SelectedTripId != tripId)
+                State.Select(tripId);
+
+            // Load both at the same time
+            var summaryTask = BudgetService.GetBudgetSummaryAsync(tripId);
+            var expensesTask = ExpenseService.GetExpensesAsync(tripId);
+            await Task.WhenAll(summaryTask, expensesTask);
+
+            summary = summaryTask.Result;
+            personal = ExpenseBalances.PersonalPayments(expensesTask.Result, Me.Id);
+            balances = ExpenseBalances.WithOthers(expensesTask.Result, trip.Participants, Me.Id);
+        }
+        catch (Exception)
+        {
+            if (!silent)
+                error = "We couldn't load the budget. Check your connection and try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        // Outside the try: during prerendering NavigateTo works by throwing, and catch (Exception) would swallow it
+        if (redirectToTripId is int id)
+            Nav.NavigateTo($"trips/{id}/budget", replace: true);
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/budget");
+    }
+
+    private void EditExpense(ExpenseResponse expense) =>
+        Nav.NavigateTo($"trips/{TripId}/budget/expenses/{expense.Id}/edit");
+
+    private void OpenForm()
+    {
+        form = new BudgetFormModel { Amount = summary?.Budget is { } budget ? (decimal)budget : null };
+        formError = null;
+        showForm = true;
+    }
+
+    private void CloseForm() => showForm = false;
+
+    private Task SaveAsync() => SetBudgetAsync(form.Amount);
+
+    private Task RemoveAsync() => SetBudgetAsync(null);
+
+    private async Task SetBudgetAsync(decimal? budget)
+    {
+        if (saving || TripId is not int tripId) return;
+        saving = true;
+        formError = null;
+        try
+        {
+            await BudgetService.SetBudgetAsync(tripId, budget);
+            summary = await BudgetService.GetBudgetSummaryAsync(tripId);
+            showForm = false;
+        }
+        catch (Exception)
+        {
+            formError = "We couldn't save your budget. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

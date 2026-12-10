@@ -1,17 +1,76 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@inject TokenStore Tokens
+@inject LiveUpdateService Live
+@inject NavigationManager Nav
+@implements IDisposable
 
 <div class="app-shell">
     <Sidebar />
 
     <main>
+        @* Phones only: avatar in the top right corner showing who is logged in (links to Account).
+           Skipped on the Account page, which has its own top bar with the avatar. *@
+        <AuthorizeView>
+            <Authorized>
+                @if (!OnAccountPage)
+                {
+                    <header class="mobile-account-bar">
+                        <AccountLink Username="@context.User.Identity?.Name" Compact="true" />
+                    </header>
+                }
+            </Authorized>
+        </AuthorizeView>
+
         @Body
     </main>
 
     <BottomNav />
 </div>
 
+@code {
+    // Connects after the first render, so prerendering on the server does not open a connection.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        try
+        {
+            await Tokens.InitializeAsync();
+
+            if (Tokens.Tokens is not null)
+            {
+                Live.RemovedFromTrip += OnRemovedFromTrip;
+                await Live.StartAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // Live updates are optional: without them the pages still work, they just refresh later.
+        }
+    }
+
+    // Looking at a trip the user was just removed from: go to the list of trips.
+    private void OnRemovedFromTrip(long tripId)
+    {
+        if (Nav.ToBaseRelativePath(Nav.Uri).StartsWith($"trips/{tripId}/", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = InvokeAsync(() => Nav.NavigateTo("trips"));
+        }
+    }
+
+    public void Dispose() => Live.RemovedFromTrip -= OnRemovedFromTrip;
+}
+
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    // The layout gets a new Body on every navigation, so this is re-checked each time.
+    private bool OnAccountPage =>
+        NavSections.Get(Nav.ToBaseRelativePath(Nav.Uri)) == NavSection.Account;
+}

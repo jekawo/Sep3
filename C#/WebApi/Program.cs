@@ -44,12 +44,14 @@ public class Program
         var dataServer = new Uri("http://localhost:5001");
 
         builder.Services.AddGrpcClient<Proto.UserService.UserServiceClient>(o => o.Address = dataServer);
-        builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o =>
-            o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.TripService.TripServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.ActivityService.ActivityServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.VoteService.VoteServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.InviteService.InviteServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.BudgetService.BudgetServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.ExpenseService.ExpenseServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
 
         // Services only know the gateway interfaces, so changing the registration here swaps the
         // data source without touching them. If one interface is registered twice, the last one wins.
@@ -60,16 +62,28 @@ public class Program
         builder.Services.AddScoped<IActivityGateway, GrpcActivityGateway>();
         builder.Services.AddScoped<IVoteGateway, GrpcVoteGateway>();
         builder.Services.AddScoped<IInviteGateway, GrpcInviteGateway>();
+        builder.Services.AddScoped<IBudgetGateway, GrpcBudgetGateway>();
+        builder.Services.AddScoped<IExpenseGateway, GrpcExpenseGateway>();
+        builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
 
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddScoped<IUserService, UserService>();
         builder.Services.AddScoped<ITripService, TripService>();
         builder.Services.AddScoped<IActivityService, ActivityService>();
         builder.Services.AddScoped<IInviteService, InviteService>();
-        
+        builder.Services.AddScoped<IBudgetService, BudgetService>();
+        builder.Services.AddScoped<IExpenseService, ExpenseService>();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<LiveConnections>();
+        builder.Services.AddSingleton<ITripNotifier, TripNotifier>();
+
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
         builder.Services.AddScoped<IEmergencyContactService, EmergencyContactService>();
+
+        builder.Services.AddGrpcClient<Proto.NotificationService.NotificationServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddScoped<INotificationGateway, GrpcNotificationGateway>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         
 
         var jwtKey = builder.Configuration[Constants.JwtKey]
@@ -135,9 +149,10 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        // The token is checked when connecting. This option also closes the connection when
-        // the token expires, instead of letting it stay open indefinitely.
-        app.MapHub<LiveHub>(Constants.HubPath, options => options.CloseOnAuthenticationExpiration = true);
+        // The token is only checked when connecting, so a connection is not cut every time the
+        // 15 minute access token expires. Every hub method that touches a trip still checks that the
+        // caller is a member, and the client stops the connection when the user logs out.
+        app.MapHub<LiveHub>(Constants.HubPath);
 
         app.MapControllers();
 

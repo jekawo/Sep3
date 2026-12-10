@@ -1,31 +1,53 @@
-﻿using System.Net.Http.Json;
+using System.Net.Http.Json;
 using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
+using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
+using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
-public class HttpEmergencyContactService : IEmergencyContactService
+public class HttpEmergencyContactService(
+    HttpClient client,
+    TokenStore tokenStore,
+    ApiCache cache) : IEmergencyContactService
 {
-    private readonly HttpClient client;
-    private readonly TokenStore tokenStore;
+    public Task<TripEmergencyContactsResponse> GetByTripAsync(long tripId) =>
+        cache.GetOrAddAsync(ApiCache.Key(tripId, LiveScope.Contacts), () => FetchByTripAsync(tripId));
 
-    public HttpEmergencyContactService(HttpClient client, TokenStore tokenStore)
+    private async Task<TripEmergencyContactsResponse> FetchByTripAsync(
+        long tripId)
     {
-        this.client = client;
-        this.tokenStore = tokenStore;
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(
+                tokenStore,
+                HttpMethod.Get,
+                $"/api/emergencycontacts/trips/{tripId}");
+
+        var contacts = await response.Content
+            .ReadFromJsonAsync<TripEmergencyContactsResponse>();
+
+        return contacts
+               ?? throw new InvalidOperationException(
+                   "Could not load emergency contacts.");
     }
 
     public async Task<EmergencyContactDto> AddEmergencyContactAsync(
         AddEmergencyContactRequest request)
     {
-        using HttpResponseMessage response = await client.SendAuthorizedAsync(
-            tokenStore, HttpMethod.Post, "/api/emergency-contacts", request);
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(
+                tokenStore,
+                HttpMethod.Post,
+                "/api/emergencycontacts",
+                request);
 
-        EmergencyContactDto? contact =
-            await response.Content.ReadFromJsonAsync<EmergencyContactDto>();
+        var contact = await response.Content
+            .ReadFromJsonAsync<EmergencyContactDto>();
 
-        return contact ?? throw new Exception("Could not add emergency contact");
+        return contact
+               ?? throw new InvalidOperationException(
+                   "Could not add emergency contact.");
     }
 }

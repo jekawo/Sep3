@@ -13,25 +13,41 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddTagalongClientServices(
         this IServiceCollection services)
     {
+        services.AddAuthorizationCore();
+        
         services.AddHttpClient<ITagalongApi, TagalongHttpClient>(client =>
             client.BaseAddress = ApiBaseAddress);
         
         services.AddHttpClient<IActivityService, HttpActivityService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
-        services.AddHttpClient<ITripService, HttpTripService>(client =>
+        services.AddHttpClient<IExpenseService, HttpExpenseService>(client =>
             client.BaseAddress = ApiBaseAddress);
+        
+        // Pages use ITripService, which keeps the trip list for a short time (CachedTripService)
+        // and calls the API through HttpTripService.
+        services.AddHttpClient<HttpTripService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+        services.AddScoped<ITripService, CachedTripService>();
         
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);
-        
+
+        services.AddHttpClient<IBudgetService, HttpBudgetService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+
+        services.AddHttpClient<IAuthService, HttpAuthService>(client =>
+            client.BaseAddress = ApiBaseAddress);
+
         services.AddHttpClient<IEmergencyContactService, HttpEmergencyContactService>(client =>
             client.BaseAddress = ApiBaseAddress);
-        
-        services.AddHttpClient<IAuthService, HttpAuthService>(client =>
+
+        services.AddHttpClient<IAccountService, HttpAccountService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
         services.AddScoped<SelectedTripState>();
+        services.AddScoped<ApiCache>();
+        services.AddScoped<LiveUpdateService>();
         services.AddScoped<CurrentUser>();
         
         services.AddScoped<TokenStore>();

@@ -1,3 +1,4 @@
+
 syntax = "proto3";
 
 package tagalong;
@@ -7,7 +8,11 @@ option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
 service EmergencyContactService {
-  rpc AddEmergencyContact(AddEmergencyContactRequest) returns (EmergencyContact);
+  rpc AddEmergencyContact(AddEmergencyContactRequest)
+      returns (EmergencyContact);
+
+  rpc GetTripEmergencyContacts(GetTripEmergencyContactsRequest)
+      returns (GetTripEmergencyContactsResponse);
 }
 
 message EmergencyContact {
@@ -22,4 +27,20 @@ message AddEmergencyContactRequest {
   string name = 2;
   string phone = 3;
   string relation = 4;
+}
+
+message GetTripEmergencyContactsRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+}
+
+message ParticipantEmergencyContacts {
+  int64 user_id = 1;
+  string username = 2;
+  repeated EmergencyContact contacts = 3;
+}
+
+message GetTripEmergencyContactsResponse {
+  int64 trip_id = 1;
+  repeated ParticipantEmergencyContacts participants = 2;
 }

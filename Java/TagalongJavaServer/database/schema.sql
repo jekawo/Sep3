@@ -3,9 +3,15 @@ CREATE TABLE IF NOT EXISTS users (
     username      TEXT NOT NULL,
     email         TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    password_salt TEXT NOT NULL
+    password_salt TEXT NOT NULL,
+    -- Display name. Optional, since registration does not ask for it.
+    name          TEXT
 );
 
+-- Adds the column to databases created before it existed.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+
+-- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
 
@@ -77,3 +83,52 @@ CREATE TABLE IF NOT EXISTS trip_direct_invites (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (trip_id, recipient)
 );
+
+-- Expenses are money someone paid during the trip
+-- the amount is always the total even if "per person" was selected
+CREATE TABLE IF NOT EXISTS expenses (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    title           TEXT NOT NULL,
+    amount          NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    split_type      TEXT NOT NULL CHECK (split_type IN ('TOTAL', 'PER_PERSON')),
+    expense_date    DATE NOT NULL,
+    paid_by         BIGINT NOT NULL REFERENCES users (id),
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ
+);
+
+-- A row per person that an expense is split between
+-- Share is what they owe
+-- The server works out the shares
+CREATE TABLE IF NOT EXISTS expense_participants (
+    expense_id      BIGINT NOT NULL REFERENCES expenses (id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    share           NUMERIC(12, 2) NOT NULL CHECK (share >= 0),
+    PRIMARY KEY (expense_id, user_id)
+);
+
+ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
+
+-- In-app notifications. One row per recipient. read_at is NULL until the user has read it.
+-- trip_id is optional context (which trip it is about) and the row goes away with the trip.
+CREATE TABLE IF NOT EXISTS notifications (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    type       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    message    TEXT,
+    trip_id    BIGINT REFERENCES trips (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    read_at    TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
+-- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
+-- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
+-- only for their first column, so these cover the lookups that start from the other side.
+CREATE INDEX IF NOT EXISTS trip_members_user_id ON trip_members (user_id);
+CREATE INDEX IF NOT EXISTS activities_trip_id ON activities (trip_id);
+CREATE INDEX IF NOT EXISTS expenses_trip_id ON expenses (trip_id);
+CREATE INDEX IF NOT EXISTS expense_participants_user_id ON expense_participants (user_id);

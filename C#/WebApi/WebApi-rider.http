@@ -1,0 +1,216 @@
+// Requests for Rider's HTTP client.
+// Visual Studio has its own file, WebApi.http, because its scripting is different.
+//
+// Start the WebApi (and the Java server) first. Run "Login" once: its response handler script
+// saves the tokens, and every request below sends the saved token. The create requests save
+// the ids the later requests need. Saved values live until Rider is closed.
+
+@host = http://localhost:5216
+@username = demo
+@email = demo@example.com
+@password = Passw0rd!
+
+### Register (answers 201; run login after it. A second run answers 409, since the user exists)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login (saves the access token and the refresh token)
+POST {{host}}/api/users/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "{{username}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.test("Login succeeded", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+    client.global.set("token", response.body.token);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### Refresh the tokens (saves the new ones; the old refresh token cannot be used again)
+POST {{host}}/api/users/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {%
+    client.test("Refresh succeeded", function () {
+        client.assert(response.status === 200, "Expected 200 but got " + response.status);
+    });
+    client.global.set("token", response.body.token);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### Logout
+POST {{host}}/api/users/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Update the logged in user (fields left out are not changed)
+PUT {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "previousPassword": "{{password}}"
+}
+
+### Create a trip (only the title is required; saves the trip id)
+POST {{host}}/api/trips
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Weekend in Berlin",
+  "description": "Museums and food",
+  "destination": "Berlin",
+  "startDate": "2027-03-12",
+  "endDate": "2027-03-14",
+  "budget": 2500
+}
+
+> {%
+    client.test("Trip created", function () {
+        client.assert(response.status === 201, "Expected 201 but got " + response.status);
+    });
+    client.global.set("tripId", response.body.id);
+%}
+
+### Get the trips (add ?inactive=true for finished trips)
+GET {{host}}/api/trips
+Authorization: Bearer {{token}}
+
+### Set your own budget for the trip (sending no budget removes it)
+PUT {{host}}/api/trips/{{tripId}}/budget
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "budget": 1200
+}
+
+### Get your budget summary for the trip (counts the activities you upvoted)
+GET {{host}}/api/trips/{{tripId}}/budget
+Authorization: Bearer {{token}}
+
+### Add an activity to the trip (saves the activity id)
+POST {{host}}/api/trips/{{tripId}}/activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Pergamon Museum",
+  "description": "Book tickets ahead",
+  "date": "2027-03-13",
+  "startTime": "10:00:00",
+  "endTime": "12:30:00",
+  "location": "Museumsinsel",
+  "pricePerPerson": 14.5,
+  "category": "Culture"
+}
+
+> {%
+    client.test("Activity created", function () {
+        client.assert(response.status === 201, "Expected 201 but got " + response.status);
+    });
+    client.global.set("activityId", response.body.id);
+%}
+
+### Get the activities of the trip
+GET {{host}}/api/trips/{{tripId}}/activities
+Authorization: Bearer {{token}}
+
+### Get one activity
+GET {{host}}/api/activities/{{activityId}}
+Authorization: Bearer {{token}}
+
+### Update the activity (answers 501 until the Java server supports it)
+PUT {{host}}/api/activities/{{activityId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pricePerPerson": 16
+}
+
+### Upvote the activity
+POST {{host}}/api/activities/{{activityId}}/vote
+Authorization: Bearer {{token}}
+
+### Remove the vote
+DELETE {{host}}/api/activities/{{activityId}}/vote
+Authorization: Bearer {{token}}
+
+### Create an invite link (valid 7 days unless validDays is given; saves the link token)
+POST {{host}}/api/invites/links
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tripId": {{tripId}},
+  "validDays": 3
+}
+
+> {%
+    client.test("Link created", function () {
+        client.assert(response.status === 201, "Expected 201 but got " + response.status);
+    });
+    client.global.set("inviteToken", response.body.token);
+%}
+
+### Join a trip with a link token (log in as another user first; the creator is already a member)
+POST {{host}}/api/invites/links/accept
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "token": "{{inviteToken}}"
+}
+
+### Invite people by email or username
+POST {{host}}/api/invites/direct
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "tripId": {{tripId}},
+  "recipients": ["friend@example.com", "friend"]
+}
+
+### The logged in user's pending direct invites (saves the id of the first one)
+GET {{host}}/api/users/invites/pending
+Authorization: Bearer {{token}}
+
+> {%
+    if (response.body.length > 0) {
+        client.global.set("inviteId", response.body[0].id);
+    }
+%}
+
+### Accept the saved pending invite
+POST {{host}}/api/users/invites/{{inviteId}}/accept
+Authorization: Bearer {{token}}
+
+### Decline the saved pending invite
+POST {{host}}/api/users/invites/{{inviteId}}/decline
+Authorization: Bearer {{token}}
+
+### Delete the logged in user (cannot be undone)
+DELETE {{host}}/api/users
+Authorization: Bearer {{token}}

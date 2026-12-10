@@ -1,9 +1,12 @@
-﻿using Tagalong.Contracts.DTOs;
+using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
+using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services.Interfaces;
 
 public interface IEmergencyContactService
 {
+    Task<TripEmergencyContactsResponse> GetByTripAsync(long tripId);
+
     Task<EmergencyContactDto> AddEmergencyContactAsync(AddEmergencyContactRequest request);
 }

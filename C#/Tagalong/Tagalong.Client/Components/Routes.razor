@@ -1,22 +1,86 @@
-﻿@using Tagalong.Client.Helpers
-@using Tagalong.Client.Services
-@inject TokenStore TokenStore
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@using Tagalong.Client.Helpers
 
-<Router AppAssembly="typeof(Program).Assembly" NotFoundPage="typeof(Pages.NotFound)">
-    <Found Context="routeData">
-        @if (IsPublic(routeData) || TokenStore.IsLoggedIn)
-        {
-            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
-            <FocusOnNavigate RouteData="routeData" Selector="h1" />
-        }
-        else
-        {
-            <RedirectToLogin />
-        }
-    </Found>
-</Router>
+@inject TokenStore Session
+
+@if (!initialized)
+{
+    @if (error is not null)
+    {
+        <div class="page stack">
+            <p role="alert">@error</p>
+
+            <button type="button"
+                    class="btn btn--primary"
+                    @onclick="InitializeSessionAsync">
+                Try again
+            </button>
+        </div>
+    }
+    else
+    {
+        <p class="empty-state loading-delayed">Loading TagAlong...</p>
+    }
+}
+else
+{
+    <CascadingAuthenticationState>
+
+        <Router AppAssembly="typeof(Program).Assembly"
+                NotFoundPage="typeof(Pages.NotFound)">
+
+            <Found Context="routeData">
+
+                @if (IsPublic(routeData) || Session.Tokens is not null)
+                {
+                    <RouteView RouteData="routeData"
+                               DefaultLayout="typeof(Layout.MainLayout)" />
+
+                    <FocusOnNavigate RouteData="routeData"
+                                     Selector="h1" />
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
+
+            </Found>
+
+        </Router>
+        </CascadingAuthenticationState>
+}
 
 @code {
+    private bool initialized;
+    private string? error;
+
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
+    {
+        if (firstRender)
+        {
+            await InitializeSessionAsync();
+        }
+    }
+
+    private async Task InitializeSessionAsync()
+    {
+        error = null;
+
+        try
+        {
+            await Session.InitializeAsync();
+
+            initialized = true;
+        }
+        catch (Exception)
+        {
+            error = "Unable to initialize session. Please try again.";
+        }
+
+        StateHasChanged();
+    }
+
     private static bool IsPublic(RouteData routeData) =>
         routeData.PageType.IsDefined(typeof(PublicPageAttribute), inherit: true);
 }

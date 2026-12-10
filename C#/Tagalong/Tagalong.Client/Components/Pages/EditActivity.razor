@@ -1,0 +1,275 @@
+﻿
+@page "/trips/{TripId:int}/activities/{ActivityId:int}/edit"
+@using Tagalong.Client.Services.Interfaces
+@inject IActivityService ActivityService
+@inject NavigationManager Navigation
+
+<div class="page page--form">
+
+    <h1>Edit activity</h1>
+
+    <p class="text-muted">
+        Changes are visible to everyone in the trip.
+    </p>
+
+    @if (loading)
+    {
+        <p class="loading-delayed">Loading activity...</p>
+    }
+    else if (!loaded)
+    {
+        <div class="card card--flat card--warning">@error</div>
+    }
+    else
+    {
+        <EditForm Model="@request"
+                  OnValidSubmit="UpdateActivityAsync"
+                  class="stack">
+
+            <DataAnnotationsValidator/>
+
+            <FormField Label="Activity name"
+                       Id="activityName"
+                       Required="true"
+                       For="@(() => request.Name)">
+
+                <InputText id="activityName"
+                           @bind-Value="request.Name"
+                           placeholder="e.g. Eiffel Tower"/>
+            </FormField>
+
+            <FormField Label="Description"
+                       Id="description"
+                       For="@(() => request.Description)">
+
+                <InputTextArea id="description"
+                               @bind-Value="request.Description"
+                               placeholder="Why this place?"/>
+            </FormField>
+
+            <FormField Label="Link"
+                       Id="link"
+                       For="@(() => request.Link)">
+
+                <InputText id="link"
+                           @bind-Value="request.Link"
+                           placeholder="https://example.com"/>
+            </FormField>
+
+            <div class="date-time-row">
+                <FormField Label="Date"
+                           Id="date"
+                           For="@(() => request.Date)">
+
+                    <InputDate id="date"
+                               @bind-Value="request.Date"/>
+                </FormField>
+
+                <div class="field time-field">
+                    <label class="field__label" for="startTime">
+                        Time <span class="field__optional">(optional)</span>
+                    </label>
+
+                    <div class="time-inputs">
+                        <InputDate id="startTime"
+                                   aria-label="Start time"
+                                   Type="InputDateType.Time"
+                                   @bind-Value="request.StartTime"/>
+
+                        <span>–</span>
+
+                        <InputDate id="endTime"
+                                   aria-label="End time"
+                                   Type="InputDateType.Time"
+                                   @bind-Value="request.EndTime"/>
+                    </div>
+                </div>
+            </div>
+
+            <FormField Label="Location"
+                       Id="location"
+                       For="@(() => request.Location)">
+
+                <InputText id="location"
+                           @bind-Value="request.Location"
+                           placeholder="Address or place"/>
+            </FormField>
+
+            <FormField Label="Price per person in kr"
+                       Id="price"
+                       For="@(() => request.PricePerPerson)">
+
+                <InputNumber id="price"
+                             @bind-Value="request.PricePerPerson"
+                             placeholder="0"
+                             min="0"/>
+            </FormField>
+
+            <FormField Label="Category"
+                       For="@(() => request.Category)">
+
+                <div class="category-options">
+                    @foreach (var category in categories)
+                    {
+                        <button type="button"
+                                class="@(request.Category == category
+                                           ? "category-button selected"
+                                           : "category-button")"
+                                aria-pressed="@(request.Category == category)"
+                                @onclick="() => SelectCategory(category)">
+                            @category
+                        </button>
+                    }
+                </div>
+            </FormField>
+
+            <p class="text-caption text-muted">* Required</p>
+
+            @if (error is not null)
+            {
+                <div class="card card--flat card--warning">
+                    @error
+                </div>
+            }
+
+            <button type="submit"
+                    class="btn btn--primary btn--block"
+                    disabled="@saving">
+                @(saving ? "Saving..." : "Save changes")
+            </button>
+
+        </EditForm>
+    }
+
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+    [Parameter] public int ActivityId { get; set; }
+
+    private UpdateActivityRequest request = new();
+
+    private bool loading = true;
+    private bool loaded;
+    private bool saving;
+    private string? error;
+
+    private readonly string[] categories =
+    {
+        "Sightseeing",
+        "Food",
+        "Nightlife",
+        "Outdoor",
+        "Culture"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loaded = false;
+        error = null;
+
+        try
+        {
+            ActivityDto activity =
+                await ActivityService.GetActivityByIdAsync(ActivityId);
+
+            if (activity.TripId != TripId)
+            {
+                error = "This activity does not belong to this trip.";
+                return;
+            }
+
+            request = new UpdateActivityRequest
+            {
+                Name = activity.Name,
+                Description = activity.Description,
+                Link = activity.Link,
+                Date = activity.Date,
+                StartTime = activity.StartTime,
+                EndTime = activity.EndTime,
+                Location = activity.Location,
+                PricePerPerson = activity.PricePerPerson,
+                Category = activity.Category
+            };
+
+            loaded = true;
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load the activity.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SelectCategory(string category)
+    {
+        request.Category = request.Category == category
+            ? null
+            : category;
+    }
+
+    private async Task UpdateActivityAsync()
+    {
+        if (saving || !loaded)
+            return;
+
+        error = null;
+
+        if (!string.IsNullOrWhiteSpace(request.Link))
+        {
+            if (!Uri.TryCreate(request.Link, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp
+                    && uri.Scheme != Uri.UriSchemeHttps)
+                || string.IsNullOrWhiteSpace(uri.Host))
+            {
+                error = "Please enter a valid link starting with http:// or https://.";
+                return;
+            }
+        }
+
+        if (request.StartTime > request.EndTime)
+        {
+            error = "End time cannot be before start time.";
+            return;
+        }
+
+        request.Link = string.IsNullOrWhiteSpace(request.Link)
+            ? null
+            : request.Link;
+
+        request.Description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description;
+
+        saving = true;
+
+        try
+        {
+            await ActivityService.UpdateActivityAsync(ActivityId, request);
+
+            Navigation.NavigateTo($"/trips/{TripId}/activities");
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            error = "Only the creator can edit this activity.";
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "Please check the activity details.";
+        }
+        catch (Exception)
+        {
+            error = "We couldn't update your activity. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

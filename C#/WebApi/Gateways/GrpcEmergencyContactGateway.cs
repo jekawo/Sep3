@@ -23,4 +23,30 @@ public class GrpcEmergencyContactGateway(
             response.Phone,
             string.IsNullOrEmpty(response.Relation) ? null : response.Relation);
     }
+
+    public async Task<List<ParticipantEmergencyContacts>> GetByTrip(
+        long tripId, long requestingUserId)
+    {
+        var response = await client.GetTripEmergencyContactsAsync(
+            new Proto.GetTripEmergencyContactsRequest
+            {
+                TripId = tripId,
+                RequestingUserId = requestingUserId
+            });
+
+        return response.Participants
+            .Select(participant => new ParticipantEmergencyContacts(
+                participant.UserId,
+                participant.Username,
+                participant.Contacts
+                    .Select(contact => new EmergencyContact(
+                        contact.UserId,
+                        contact.Name,
+                        contact.Phone,
+                        string.IsNullOrEmpty(contact.Relation)
+                            ? null
+                            : contact.Relation))
+                    .ToList()))
+            .ToList();
+    }
 }

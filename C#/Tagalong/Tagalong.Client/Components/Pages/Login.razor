@@ -3,7 +3,6 @@
 @layout AuthLayout
 @using Tagalong.Client.Services.Interfaces
 @inject IAuthService AuthService
-@inject CustomAuthStateProvider AuthStateProvider
 @inject TokenStore TokenStore
 @inject NavigationManager Nav
 
@@ -93,7 +92,7 @@
 
         </EditForm>
 
-        <a href="/register" class="btn btn--ghost btn--block">
+        <a href="@RegisterUrl" class="btn btn--ghost btn--block">
             Create account
         </a>
 
@@ -131,11 +130,19 @@
                 return;
             }
 
-            TokenStore.SetTokens(login);
-
-            model.Password = string.Empty;
+            await TokenStore.SetTokensAsync(login);
             
-            Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
+            model.Password = string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(InviteCode))
+            {
+                Nav.NavigateTo(
+                    $"/invite/{Uri.EscapeDataString(InviteCode)}");
+            }
+            else
+            {
+                Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
+            }
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -162,4 +169,12 @@
         && url.StartsWith('/')
         && !url.StartsWith("//")
         && !url.StartsWith("/\\");
+    
+    [SupplyParameterFromQuery(Name = "invite")]
+    public string? InviteCode { get; set; }
+
+    private string RegisterUrl =>
+        string.IsNullOrWhiteSpace(InviteCode)
+            ? "/register"
+            : $"/register?invite={Uri.EscapeDataString(InviteCode)}";
 }

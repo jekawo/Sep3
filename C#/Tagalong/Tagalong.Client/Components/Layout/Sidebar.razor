@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Authorization
+
 @inject SelectedTripState State
-@inject TokenStore TokenStore
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -23,18 +24,37 @@
         <NavIcon Name="activities" />
         <span>Activities</span>
     </a>
+    <a class="sidebar__item@(EmergencyActive ? " active" : "")"
+       href="@EmergencyHref"
+       aria-current="@(EmergencyActive ? "page" : null)">
+        <NavIcon Name="phone" />
+        <span>Emergency</span>
+    </a>
 
-    <div class="sidebar__auth">
-        @if (TokenStore.IsLoggedIn)
-        {
-            <a class="btn btn--ghost btn--block" href="login" @onclick="SignOut" @onclick:preventDefault>Sign out</a>
-        }
-        else
-        {
-            <a class="btn btn--primary btn--block" href="login">Sign in</a>
-            <a class="btn btn--ghost btn--block" href="register">Sign up</a>
-        }
-    </div>
+    <a class="sidebar__item@(BudgetActive ? " active" : "")"
+       href="@BudgetHref"
+       aria-current="@(BudgetActive ? "page" : null)">
+        <NavIcon Name="budget" />
+        <span>Budget</span>
+    </a>
+
+    @* Bottom of the sidebar: who is logged in (links to Account), or sign in / sign up *@
+    <AuthorizeView>
+        <Authorized>
+            <div class="sidebar__auth">
+                <AccountLink Username="@context.User.Identity?.Name" Active="AccountActive" />
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <div class="sidebar__auth">
+                <a class="btn btn--primary btn--block"
+                   href="login">Sign in</a>
+
+                <a class="btn btn--ghost btn--block"
+                   href="register">Sign up</a>
+            </div>
+        </NotAuthorized>
+    </AuthorizeView>
 </nav>
 
 @code {
@@ -44,22 +64,21 @@
 
     private bool ActivitiesActive => Section == NavSection.Activities;
 
+    private bool BudgetActive => Section == NavSection.Budget;
+    private bool AccountActive => Section == NavSection.Account;
+
+    // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
         State.SelectedTripId is int id ? $"trips/{id}/activities" : "activities";
+
+    // Same fallback: "/budget" picks the trip itself.
+    private string BudgetHref =>
+        State.SelectedTripId is int id ? $"trips/{id}/budget" : "budget";
 
     protected override void OnInitialized()
     {
         State.OnChange += HandleChange;
-        TokenStore.OnChange += HandleChange;
         Nav.LocationChanged += HandleLocationChanged;
-    }
-
-    private void SignOut()
-    {
-        TokenStore.ClearTokens();
-        State.Clear();
-
-        Nav.NavigateTo("/login", replace: true);
     }
 
     private void HandleChange() => InvokeAsync(StateHasChanged);
@@ -68,7 +87,13 @@
     public void Dispose()
     {
         State.OnChange -= HandleChange;
-        TokenStore.OnChange -= HandleChange;
         Nav.LocationChanged -= HandleLocationChanged;
     }
+    private bool EmergencyActive =>
+        Section == NavSection.Emergency;
+
+    private string EmergencyHref =>
+        State.SelectedTripId is int id
+            ? $"trips/{id}/emergency"
+            : "emergency";
 }

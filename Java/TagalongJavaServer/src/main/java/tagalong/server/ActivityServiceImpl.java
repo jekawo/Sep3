@@ -5,18 +5,12 @@ import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.ActivityDAO;
 import tagalong.dao.VoteDAO;
-import tagalong.grpc.Activity;
-import tagalong.grpc.ActivityServiceGrpc;
-import tagalong.grpc.ActivityWithVotes;
-import tagalong.grpc.CreateActivityRequest;
-import tagalong.grpc.GetActivityRequest;
-import tagalong.grpc.ListActivitiesRequest;
-import tagalong.grpc.ListActivitiesResponse;
+import tagalong.grpc.*;
+import tagalong.validation.ActivityValidator;
 
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Map;
 
 public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImplBase
 {
@@ -35,54 +29,118 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
     public void createActivity(CreateActivityRequest request,
                                StreamObserver<Activity> responseObserver)
     {
-        if (request.getTitle().isBlank())
+      try
+      {
+        ActivityValidator.validateTitle(request.getTitle());
+
+        ActivityValidator.validatePrice(
+            request.hasPricePerPerson(),
+            request.getPricePerPerson());
+
+        ActivityValidator.validateDateAndTime(
+            request.getDate(),
+            request.getStartTime(),
+            request.getEndTime());
+
+        tripAccess.checkMember(request.getTripId(),
+            request.getRequestingUserId());
+
+        Activity activity = activityDAO.create(request);
+
+        responseObserver.onNext(activity);
+        responseObserver.onCompleted();
+      }
+      catch (IllegalArgumentException e)
+      {
+        responseObserver.onError(invalid(e.getMessage()));
+      }
+      catch (StatusRuntimeException e)
+      {
+        responseObserver.onError(e);
+      }
+      catch (SQLException e)
+      {
+        responseObserver.onError(internalError(e));
+      }
+    }
+
+    @Override public void updateActivity(UpdateActivityRequest request, StreamObserver<Activity>responseObserver)
+    {
+      try
+      {
+        Activity activity = activityDAO
+            .findById(request.getActivityId())
+            .orElse(null);
+
+        if (activity == null)
         {
-            responseObserver.onError(invalid("Titel skal udfyldes"));
-            return;
-        }
-        if (request.hasPricePerPerson() && request.getPricePerPerson() < 0)
-        {
-            responseObserver.onError(invalid("Prisen kan ikke være negativ"));
-            return;
+          responseObserver.onError(Status.NOT_FOUND
+              .withDescription("Activity do not exist")
+              .asRuntimeException());
+          return;
         }
 
-        try
+        tripAccess.checkMember(activity.getTripId(),
+            request.getRequestingUserId());
+
+        if (activity.getCreatedBy() != request.getRequestingUserId())
         {
-            if (!request.getDate().isBlank())
-            {
-                LocalDate.parse(request.getDate());
-            }
-            LocalTime start = parseTime(request.getStartTime());
-            LocalTime end = parseTime(request.getEndTime());
-            if (start != null && end != null && end.isBefore(start))
-            {
-                responseObserver.onError(invalid("Sluttidspunktet kan ikke ligge før starttidspunktet"));
-                return;
-            }
-        }
-        catch (DateTimeParseException e)
-        {
-            responseObserver.onError(invalid("Dato skal være yyyy-MM-dd og tidspunkter HH:mm"));
-            return;
+          responseObserver.onError(Status.PERMISSION_DENIED
+              .withDescription("Only the creator of the activity can edit the activity")
+              .asRuntimeException());
+          return;
         }
 
-        try
-        {
-            tripAccess.checkMember(request.getTripId(), request.getRequestingUserId());
+        ActivityValidator.validateTitle(request.getTitle());
 
-            Activity activity = activityDAO.create(request);
+        ActivityValidator.validatePrice(
+            request.hasPricePerPerson(),
+            request.getPricePerPerson());
 
-            responseObserver.onNext(activity);
-            responseObserver.onCompleted();
-        }
-        catch (StatusRuntimeException e)
+        ActivityValidator.validateDateAndTime(
+            request.getDate(),
+            request.getStartTime(),
+            request.getEndTime());
+
+        ActivityValidator.validateLink(request.getLink());
+
+        Activity.Builder builder = activity.toBuilder()
+            .setTitle(request.getTitle().trim())
+            .setDescription(request.getDescription())
+            .setLocation(request.getLocation())
+            .setLink(request.getLink())
+            .setCategory(request.getCategory())
+            .setDate(request.getDate())
+            .setStartTime(request.getStartTime())
+            .setEndTime(request.getEndTime());
+
+        if (request.hasPricePerPerson())
         {
-            responseObserver.onError(e);
+          builder.setPricePerPerson(request.getPricePerPerson());
         }
-        catch (SQLException e)
+
+        else
         {
-            responseObserver.onError(internalError(e));
+          builder.clearPricePerPerson();
         }
+
+        Activity updatedActivity = activityDAO.update(builder.build());
+
+        responseObserver.onNext(updatedActivity);
+        responseObserver.onCompleted();
+      }
+      catch (IllegalArgumentException e)
+      {
+        responseObserver.onError(invalid(e.getMessage()));
+      }
+      catch (StatusRuntimeException e)
+      {
+        responseObserver.onError(e);
+      }
+      catch (SQLException e)
+      {
+        responseObserver.onError(internalError(e));
+      }
     }
 
     @Override
@@ -123,10 +181,19 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
         {
             tripAccess.checkMember(request.getTripId(), request.getRequestingUserId());
 
+            List<Activity> activities = activityDAO.findByTrip(request.getTripId());
+
+            // The votes of all the activities with one query, instead of one query per activity.
+            Map<Long, ActivityVotes> votes = voteDAO.getVotes(
+                    activities.stream().map(Activity::getId).toList(),
+                    request.getRequestingUserId());
+
             ListActivitiesResponse.Builder response = ListActivitiesResponse.newBuilder();
-            for (Activity activity : activityDAO.findByTrip(request.getTripId()))
+            for (Activity activity : activities)
             {
-                response.addActivities(withVotes(activity, request.getRequestingUserId()));
+                response.addActivities(ActivityWithVotes.newBuilder()
+                        .setActivity(activity)
+                        .setVotes(votes.get(activity.getId())));
             }
 
             responseObserver.onNext(response.build());
@@ -149,11 +216,6 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
                 .setActivity(activity)
                 .setVotes(voteDAO.getVotes(activity.getId(), currentUserId))
                 .build();
-    }
-
-    private LocalTime parseTime(String value)
-    {
-        return value.isBlank() ? null : LocalTime.parse(value);
     }
 
     private StatusRuntimeException invalid(String message)

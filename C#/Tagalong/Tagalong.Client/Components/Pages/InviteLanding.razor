@@ -3,6 +3,13 @@
 @attribute [PublicPage]
 @layout AuthLayout
 
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+
+@inject IInviteService InviteService
+@inject TokenStore TokenStore
+@inject NavigationManager Nav
+
 <div class="invite-landing-container">
 
     @* Decorative travel stamps *@
@@ -20,10 +27,12 @@
                Rotation="-8" />
 
         <div class="desktop-stamp">
+
             <Stamp Label="NYHAVN"
                    Color="Stamp.StampColor.Lime"
                    Size="Stamp.StampSize.Large"
                    Rotation="4" />
+
         </div>
 
     </div>
@@ -40,54 +49,133 @@
         <h2>You've been invited!</h2>
 
         <p class="text-small text-muted">
-            Katalina invited you to plan a trip together on TagAlong.
+            Someone invited you to plan a trip together on TagAlong.
         </p>
 
-        @* Trip preview *@
-
-        <article class="card trip-preview">
-
-            <div class="trip-preview-cover">
-
-                <Stamp Label="KØBENHAVN"
-                       Color="Stamp.StampColor.Lime"
-                       Size="Stamp.StampSize.Medium"
-                       Rotation="6" />
-
-            </div>
-
-            <h3>Weekend i København</h3>
-
-            <p class="text-caption text-muted">
-                København, Danmark · 12 – 14 Jun 2027
+        @if (IsLoggedIn)
+        {
+            <p>
+                Accept the invitation to join the trip
+                and start planning together.
             </p>
 
-            <div class="avatar-stack">
-                <Avatar Name="A B" Small="true" />
-                <Avatar Name="A B" Small="true" />
-                <Avatar Name="A B" Small="true" />
-                <Avatar Name="A B" Small="true" />
-                <Avatar Name="A B" Small="true" />
-            </div>
+            <button type="button"
+                    class="btn btn--primary btn--block"
+                    @onclick="JoinTripAsync"
+                    disabled="@loading">
 
-        </article>
+                @(loading ? "Joining..." : "Join trip")
 
-        @* Account navigation *@
+            </button>
 
-        <a href="/register"
-           class="btn btn--primary btn--block">
-            Create account
-        </a>
+            <a href="/trips"
+               class="btn btn--secondary btn--block">
 
-        <a href="/login"
-           class="btn btn--secondary btn--block">
-            I already have an account – Log in
-        </a>
+                Back to my trips
+
+            </a>
+        }
+        else
+        {
+            <p>
+                Create an account or log in to accept
+                your invitation.
+            </p>
+
+            <a href="@RegisterUrl"
+               class="btn btn--primary btn--block">
+
+                Create account
+
+            </a>
+
+            <a href="@LoginUrl"
+               class="btn btn--secondary btn--block">
+
+                I already have an account – Log in
+
+            </a>
+        }
+
+        @if (error is not null)
+        {
+            <p class="invite-error" role="alert">
+                @error
+            </p>
+        }
 
     </div>
 
 </div>
 
 @code {
-    [Parameter] public string Code { get; set; } = string.Empty;
+    [Parameter]
+    public string Code { get; set; } = string.Empty;
+
+    private bool loading;
+    private string? error;
+
+    private bool IsLoggedIn =>
+        TokenStore.Tokens is not null &&
+        TokenStore.Tokens.Expiry > DateTime.UtcNow &&
+        !string.IsNullOrWhiteSpace(TokenStore.Tokens.Token);
+
+    private string LoginUrl =>
+        $"/login?invite={Uri.EscapeDataString(Code)}";
+
+    private string RegisterUrl =>
+        $"/register?invite={Uri.EscapeDataString(Code)}";
+
+    private async Task JoinTripAsync()
+    {
+        if (loading)
+            return;
+
+        if (string.IsNullOrWhiteSpace(Code))
+        {
+            error = "Invalid invitation link.";
+            return;
+        }
+
+        if (!IsLoggedIn)
+        {
+            Nav.NavigateTo(LoginUrl);
+            return;
+        }
+
+        loading = true;
+        error = null;
+
+        try
+        {
+            var request = new AcceptInviteLinkRequest
+            {
+                Token = Code
+            };
+
+            await InviteService.AcceptInviteLinkAsync(request);
+
+            Nav.NavigateTo("/trips");
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            Nav.NavigateTo(LoginUrl);
+        }
+        catch (HttpRequestException e)
+            when (e.StatusCode == System.Net.HttpStatusCode.NotFound ||
+                  e.StatusCode == System.Net.HttpStatusCode.Gone ||
+                  e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
+        {
+            error = "This invitation link is invalid or has expired.";
+        }
+        catch (Exception)
+        {
+            error = "Unable to join the trip. Please try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
 }

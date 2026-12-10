@@ -15,7 +15,9 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class TripDAOImpl implements TripDAO
@@ -79,78 +81,153 @@ public class TripDAOImpl implements TripDAO
         }
     }
 
+    private static final String SELECT_TRIP = "SELECT t.id, t.title, t.destination, t.start_date, "
+            + "t.end_date, t.description, t.created_by, t.budget FROM trips t ";
+
+    // The members of several trips in one query: "= ANY(?)" takes an array of trip ids.
+    private static final String SELECT_MEMBERS = "SELECT m.trip_id, m.user_id, u.username, m.joined_at "
+            + "FROM trip_members m JOIN users u ON u.id = m.user_id "
+            + "WHERE m.trip_id = ANY(?) ORDER BY m.joined_at";
+
     @Override
     public Optional<Trip> findById(long tripId) throws SQLException
     {
-        String sql = "SELECT id, title, destination, start_date, end_date, description, "
-                + "created_by, budget FROM trips WHERE id = ?";
-
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql))
+             PreparedStatement statement = connection.prepareStatement(SELECT_TRIP + "WHERE t.id = ?"))
         {
             statement.setLong(1, tripId);
 
-            try (ResultSet rs = statement.executeQuery())
+            List<Trip.Builder> trips = readTrips(statement);
+            if (trips.isEmpty())
             {
-                if (rs.next())
-                {
-                    return Optional.of(toTrip(rs));
-                }
                 return Optional.empty();
             }
+            return Optional.of(withMembers(connection, trips).get(0));
         }
     }
 
     @Override
     public List<Trip> findByUser(long userId) throws SQLException
     {
-        String sql = "SELECT t.id, t.title, t.destination, t.start_date, t.end_date, "
-                + "t.description, t.created_by, t.budget FROM trips t "
-                + "JOIN trip_members m ON m.trip_id = t.id "
+        String sql = SELECT_TRIP + "JOIN trip_members m ON m.trip_id = t.id "
                 + "WHERE m.user_id = ? ORDER BY t.start_date NULLS LAST, t.id";
 
+        // Two queries in all, however many trips: the trips, then the members of all of them.
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql))
         {
             statement.setLong(1, userId);
 
-            try (ResultSet rs = statement.executeQuery())
-            {
-                List<Trip> trips = new ArrayList<>();
-                while (rs.next())
-                {
-                    trips.add(toTrip(rs));
-                }
-                return trips;
-            }
+            return withMembers(connection, readTrips(statement));
+        }
+    }
+
+    @Override
+    public List<Trip> findByIds(List<Long> tripIds) throws SQLException
+    {
+        if (tripIds.isEmpty())
+        {
+            return List.of();
+        }
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_TRIP + "WHERE t.id = ANY(?)"))
+        {
+            statement.setArray(1, connection.createArrayOf("bigint", tripIds.toArray()));
+
+            return withMembers(connection, readTrips(statement));
         }
     }
 
     @Override
     public List<Member> findMembers(long tripId) throws SQLException
     {
-        String sql = "SELECT m.user_id, u.username, m.joined_at FROM trip_members m "
-                + "JOIN users u ON u.id = m.user_id WHERE m.trip_id = ? ORDER BY m.joined_at";
+        try (Connection connection = DatabaseConnection.getConnection())
+        {
+            return findMembers(connection, List.of(tripId)).getOrDefault(tripId, List.of());
+        }
+    }
+
+    @Override
+    public TripMembership findMembership(long tripId, long userId) throws SQLException
+    {
+        // The LEFT JOIN keeps the trip row when the user is not a member, so one query tells
+        // "no such trip" (no row) apart from "not a member" (a row without a member).
+        String sql = "SELECT (m.user_id IS NOT NULL) AS member FROM trips t "
+                + "LEFT JOIN trip_members m ON m.trip_id = t.id AND m.user_id = ? "
+                + "WHERE t.id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql))
         {
-            statement.setLong(1, tripId);
+            statement.setLong(1, userId);
+            statement.setLong(2, tripId);
 
             try (ResultSet rs = statement.executeQuery())
             {
-                List<Member> members = new ArrayList<>();
+                if (!rs.next())
+                {
+                    return TripMembership.NO_TRIP;
+                }
+                return rs.getBoolean("member") ? TripMembership.MEMBER : TripMembership.NOT_MEMBER;
+            }
+        }
+    }
+
+    private List<Trip.Builder> readTrips(PreparedStatement statement) throws SQLException
+    {
+        try (ResultSet rs = statement.executeQuery())
+        {
+            List<Trip.Builder> trips = new ArrayList<>();
+            while (rs.next())
+            {
+                trips.add(toTripBuilder(rs));
+            }
+            return trips;
+        }
+    }
+
+    // Adds the members to every trip with one query on the caller's connection.
+    private List<Trip> withMembers(Connection connection, List<Trip.Builder> trips) throws SQLException
+    {
+        if (trips.isEmpty())
+        {
+            return List.of();
+        }
+
+        List<Long> ids = trips.stream().map(Trip.Builder::getId).toList();
+        Map<Long, List<Member>> members = findMembers(connection, ids);
+
+        List<Trip> result = new ArrayList<>();
+        for (Trip.Builder trip : trips)
+        {
+            result.add(trip.addAllMembers(members.getOrDefault(trip.getId(), List.of())).build());
+        }
+        return result;
+    }
+
+    private Map<Long, List<Member>> findMembers(Connection connection, List<Long> tripIds)
+            throws SQLException
+    {
+        try (PreparedStatement statement = connection.prepareStatement(SELECT_MEMBERS))
+        {
+            statement.setArray(1, connection.createArrayOf("bigint", tripIds.toArray()));
+
+            try (ResultSet rs = statement.executeQuery())
+            {
+                Map<Long, List<Member>> members = new HashMap<>();
                 while (rs.next())
                 {
                     Instant joinedAt = rs.getTimestamp("joined_at").toInstant();
-                    members.add(Member.newBuilder()
-                            .setUserId(rs.getLong("user_id"))
-                            .setUsername(rs.getString("username"))
-                            .setJoinedAt(Timestamp.newBuilder()
-                                    .setSeconds(joinedAt.getEpochSecond())
-                                    .setNanos(joinedAt.getNano())
-                                    .build())
-                            .build());
+                    members.computeIfAbsent(rs.getLong("trip_id"), id -> new ArrayList<>())
+                            .add(Member.newBuilder()
+                                    .setUserId(rs.getLong("user_id"))
+                                    .setUsername(rs.getString("username"))
+                                    .setJoinedAt(Timestamp.newBuilder()
+                                            .setSeconds(joinedAt.getEpochSecond())
+                                            .setNanos(joinedAt.getNano())
+                                            .build())
+                                    .build());
                 }
                 return members;
             }
@@ -190,7 +267,30 @@ public class TripDAOImpl implements TripDAO
         }
     }
 
-    private Trip toTrip(ResultSet rs) throws SQLException
+    @Override
+    public void setMemberBudget(long tripId, long userId, Double budget) throws SQLException
+    {
+        String sql = "UPDATE trip_members SET budget = ? WHERE trip_id = ? AND user_id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            if (budget == null)
+            {
+                statement.setNull(1, Types.NUMERIC);
+            }
+            else
+            {
+                statement.setBigDecimal(1, BigDecimal.valueOf(budget));
+            }
+            statement.setLong(2, tripId);
+            statement.setLong(3, userId);
+            statement.executeUpdate();
+        }
+    }
+
+    // The members are added afterwards, for all trips at once (see withMembers).
+    private Trip.Builder toTripBuilder(ResultSet rs) throws SQLException
     {
         Date start = rs.getDate("start_date");
         Date end = rs.getDate("end_date");
@@ -202,15 +302,14 @@ public class TripDAOImpl implements TripDAO
                 .setStartDate(start == null ? "" : start.toString())
                 .setEndDate(end == null ? "" : end.toString())
                 .setDescription(nullToEmpty(rs.getString("description")))
-                .setCreatedBy(rs.getLong("created_by"))
-                .addAllMembers(findMembers(rs.getLong("id")));
+                .setCreatedBy(rs.getLong("created_by"));
 
         BigDecimal budget = rs.getBigDecimal("budget");
         if (budget != null)
         {
             builder.setBudget(budget.doubleValue());
         }
-        return builder.build();
+        return builder;
     }
 
     private Date toDate(String value)

@@ -57,9 +57,85 @@ public class MappingExtensionsTests
         var model = new Proto.Activity { Id = 1, Title = "Tour" }.ToModel();
 
         Assert.Null(model.Description);
+        Assert.Null(model.Link);
         Assert.Null(model.Date);
         Assert.Null(model.StartTime);
         Assert.Null(model.PricePerPerson);
+    }
+    
+    [Fact]
+    public void Activity_ReadsLink()
+    {
+        var model = new Proto.Activity
+        {
+            Title = "Tour",
+            Link = "https://example.com"
+        }.ToModel();
+
+        Assert.Equal("https://example.com", model.Link);
+    }
+    
+    [Fact]
+    public void ActivityUpdate_SendsLink()
+    {
+        var activity = new TripActivity
+        {
+            Id = 1,
+            Title = "Tour",
+            Link = "https://example.com",
+            SuggestedBy = new Participant(7, "alice")
+        };
+
+        var request = activity.ToProto(7);
+
+        Assert.Equal("https://example.com", request.Link);
+    }
+    
+    [Fact]
+    public void ActivityUpdate_SendsMissingValuesAsEmpty()
+    {
+        var activity = new TripActivity
+        {
+            Id = 1,
+            Title = "Tour",
+            SuggestedBy = new Participant(7, "alice")
+        };
+
+        var request = activity.ToProto(7);
+
+        Assert.Equal("", request.Description);
+        Assert.Equal("", request.Link);
+        Assert.Equal("", request.Location);
+        Assert.Equal("", request.Category);
+        Assert.Equal("", request.Date);
+        Assert.Equal("", request.StartTime);
+        Assert.Equal("", request.EndTime);
+        Assert.False(request.HasPricePerPerson);
+    }
+    
+    [Fact]
+    public void ActivityUpdate_SendsDatesAndTimesAsText()
+    {
+        var activity = new TripActivity
+        {
+            Id = 1,
+            Title = "Tour",
+            Date = new DateOnly(2030, 7, 2),
+            StartTime = new TimeOnly(9, 5),
+            EndTime = new TimeOnly(11, 0),
+            PricePerPerson = 25.50m,
+            SuggestedBy = new Participant(7, "alice")
+        };
+
+        var request = activity.ToProto(7);
+
+        Assert.Equal(7, request.RequestingUserId);
+        Assert.Equal(1, request.ActivityId);
+        Assert.Equal("2030-07-02", request.Date);
+        Assert.Equal("09:05:00", request.StartTime);
+        Assert.Equal("11:00:00", request.EndTime);
+        Assert.True(request.HasPricePerPerson);
+        Assert.Equal(25.50, request.PricePerPerson);
     }
 
     [Theory]
@@ -115,6 +191,21 @@ public class MappingExtensionsTests
 
         Assert.Equal(1, response.VoteCount);
         Assert.Equal(expected, response.HasCurrentUserVoted);
+    }
+    
+    [Fact]
+    public void ActivityResponse_ContainsLink()
+    {
+        var activity = new TripActivity
+        {
+            Title = "Tour",
+            Link = "https://example.com",
+            SuggestedBy = new Participant(7, "alice")
+        };
+
+        var response = activity.ToResponse(7);
+
+        Assert.Equal("https://example.com", response.Link);
     }
 
     [Fact]
