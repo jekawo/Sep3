@@ -1,0 +1,290 @@
+
+package tagalong.server;
+
+import com.google.protobuf.Empty;
+import io.grpc.Status;
+import io.grpc.stub.StreamObserver;
+import tagalong.dao.BookingAttachmentDAO;
+import tagalong.grpc.*;
+
+import java.sql.SQLException;
+import java.util.Locale;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
+
+public class BookingAttachmentServiceImpl
+    extends BookingAttachmentServiceGrpc.BookingAttachmentServiceImplBase
+{
+  private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+  private static final Logger LOGGER =
+      Logger.getLogger(BookingAttachmentServiceImpl.class.getName());
+
+  private final BookingAttachmentDAO attachmentDAO;
+
+  public BookingAttachmentServiceImpl(
+      BookingAttachmentDAO attachmentDAO)
+  {
+    this.attachmentDAO = attachmentDAO;
+  }
+
+  @Override
+  public void checkUploadAccess(
+      CheckUploadAccessRequest request,
+      StreamObserver<Empty> responseObserver)
+  {
+    try
+    {
+      validateRequest(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      if (!attachmentDAO.canUpload(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId()))
+      {
+        responseObserver.onError(
+            Status.PERMISSION_DENIED
+                .withDescription("No permission to upload attachments.")
+                .asRuntimeException());
+
+        return;
+      }
+
+      responseObserver.onNext(Empty.getDefaultInstance());
+      responseObserver.onCompleted();
+    }
+    catch (IllegalArgumentException e)
+    {
+      responseObserver.onError(
+          Status.INVALID_ARGUMENT
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  @Override
+  public void createAttachment(
+      CreateAttachmentRequest request,
+      StreamObserver<BookingAttachment> responseObserver)
+  {
+    try
+    {
+      validateRequest(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      validateMetadata(request);
+
+      BookingAttachment attachment =
+          attachmentDAO.create(request);
+
+      responseObserver.onNext(attachment);
+      responseObserver.onCompleted();
+    }
+    catch (IllegalArgumentException e)
+    {
+      responseObserver.onError(
+          Status.INVALID_ARGUMENT
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SecurityException e)
+    {
+      responseObserver.onError(
+          Status.PERMISSION_DENIED
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (IllegalStateException e)
+    {
+      responseObserver.onError(
+          Status.RESOURCE_EXHAUSTED
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  @Override
+  public void listAttachments(
+      ListAttachmentsRequest request,
+      StreamObserver<ListAttachmentsResponse> responseObserver)
+  {
+    try
+    {
+      validateRequest(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      ListAttachmentsResponse response =
+          ListAttachmentsResponse.newBuilder()
+              .addAllAttachments(
+                  attachmentDAO.findByBooking(
+                      request.getBookingId(),
+                      request.getBookingType(),
+                      request.getRequestingUserId()))
+              .build();
+
+      responseObserver.onNext(response);
+      responseObserver.onCompleted();
+    }
+    catch (IllegalArgumentException e)
+    {
+      responseObserver.onError(
+          Status.INVALID_ARGUMENT
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SecurityException e)
+    {
+      responseObserver.onError(
+          Status.PERMISSION_DENIED
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  @Override
+  public void getAttachment(
+      GetAttachmentRequest request,
+      StreamObserver<BookingAttachment> responseObserver)
+  {
+    try
+    {
+      validateRequest(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      if (request.getAttachmentId() <= 0)
+      {
+        throw new IllegalArgumentException(
+            "Invalid attachment ID.");
+      }
+
+      var attachment = attachmentDAO.findById(
+          request.getAttachmentId(),
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      if (attachment.isEmpty())
+      {
+        responseObserver.onError(
+            Status.NOT_FOUND
+                .withDescription("Attachment not found.")
+                .asRuntimeException());
+
+        return;
+      }
+
+      responseObserver.onNext(attachment.get());
+      responseObserver.onCompleted();
+    }
+    catch (IllegalArgumentException e)
+    {
+      responseObserver.onError(
+          Status.INVALID_ARGUMENT
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
+  private void validateRequest(
+      long bookingId,
+      AttachmentBookingType bookingType,
+      long userId)
+  {
+    if (bookingId <= 0 || userId <= 0)
+    {
+      throw new IllegalArgumentException(
+          "Invalid booking or user ID.");
+    }
+
+    if (bookingType !=
+        AttachmentBookingType.ATTACHMENT_BOOKING_TYPE_STAY
+        && bookingType !=
+        AttachmentBookingType.ATTACHMENT_BOOKING_TYPE_TRAVEL)
+    {
+      throw new IllegalArgumentException(
+          "Invalid booking type.");
+    }
+  }
+
+  private void validateMetadata(
+      CreateAttachmentRequest request)
+  {
+    if (request.getFileName().isBlank()
+        || request.getStoredFileName().isBlank())
+    {
+      throw new IllegalArgumentException(
+          "File name is required.");
+    }
+
+    if (request.getSizeBytes() <= 0
+        || request.getSizeBytes() > MAX_FILE_SIZE)
+    {
+      throw new IllegalArgumentException(
+          "Invalid file size.");
+    }
+
+    String extension = switch (request.getContentType())
+    {
+      case "application/pdf" -> ".pdf";
+      case "image/png" -> ".png";
+
+      default -> throw new IllegalArgumentException(
+          "Only PDF and PNG files are allowed.");
+    };
+
+    if (!request.getFileName()
+        .toLowerCase(Locale.ROOT)
+        .endsWith(extension))
+    {
+      throw new IllegalArgumentException(
+          "Invalid file extension.");
+    }
+
+    String storedFileName = request.getStoredFileName();
+
+    if (!storedFileName.matches(
+        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
+            + "[0-9a-f]{4}-[0-9a-f]{12}"
+            + Pattern.quote(extension)))
+    {
+      throw new IllegalArgumentException(
+          "Invalid stored file name.");
+    }
+  }
+
+  private Throwable internalError(SQLException e)
+  {
+    LOGGER.log(Level.SEVERE,
+        "Booking attachment database operation failed.", e);
+
+    return Status.INTERNAL
+        .withDescription("Database operation failed.")
+        .asRuntimeException();
+  }
+}
