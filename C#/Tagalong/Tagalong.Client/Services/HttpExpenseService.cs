@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Json;
 using Tagalong.Client.Helpers;
 using Tagalong.Client.Services.Interfaces;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 
@@ -10,11 +11,13 @@ public class HttpExpenseService : IExpenseService
 {
     private readonly HttpClient client;
     private readonly TokenStore tokenStore;
+    private readonly ApiCache cache;
 
-    public HttpExpenseService(HttpClient client, TokenStore tokenStore)
+    public HttpExpenseService(HttpClient client, TokenStore tokenStore, ApiCache cache)
     {
         this.client = client;
         this.tokenStore = tokenStore;
+        this.cache = cache;
     }
     
     public async Task<ExpenseResponse> CreateExpenseAsync(
@@ -26,10 +29,18 @@ public class HttpExpenseService : IExpenseService
         ExpenseResponse? expense =
             await response.Content.ReadFromJsonAsync<ExpenseResponse>();
 
+        InvalidateExpenses(tripId);
+
         return expense ?? throw new Exception("Could not create expense");
     }
     
     public async Task<List<ExpenseResponse>> GetExpensesAsync(int tripId)
+    {
+        return new List<ExpenseResponse>(await cache.GetOrAddAsync(
+            ApiCache.Key(tripId, LiveScope.Expenses), () => FetchExpensesAsync(tripId)));
+    }
+
+    private async Task<List<ExpenseResponse>> FetchExpensesAsync(int tripId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
             tokenStore, HttpMethod.Get, $"/api/trips/{tripId}/expenses");
@@ -63,6 +74,8 @@ public class HttpExpenseService : IExpenseService
         ExpenseResponse? expense =
             await response.Content.ReadFromJsonAsync<ExpenseResponse>();
 
+        InvalidateExpenses(tripId);
+
         return expense ?? throw new Exception("Could not update expense");
     }
     
@@ -71,5 +84,14 @@ public class HttpExpenseService : IExpenseService
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
             tokenStore, HttpMethod.Delete,
             $"/api/trips/{tripId}/expenses/{expenseId}");
+
+        InvalidateExpenses(tripId);
+    }
+
+    // Expenses also change everyone's budget summary.
+    private void InvalidateExpenses(int tripId)
+    {
+        cache.Invalidate(tripId, LiveScope.Expenses);
+        cache.Invalidate(tripId, LiveScope.Budget);
     }
 }

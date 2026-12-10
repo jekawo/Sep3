@@ -31,27 +31,28 @@
         <NavIcon Name="budget" />
         <span>Budget</span>
     </a>
+  
     <a class="sidebar__item@(BookingsActive ? " active" : "")"
        href="@BookingsHref"
        aria-current="@(BookingsActive ? "page" : null)">
         <NavIcon Name="bookings" />
         <span>Bookings</span>
     </a>
+  
     <a class="sidebar__item@(EmergencyActive ? " active" : "")"
        href="@EmergencyHref"
        aria-current="@(EmergencyActive ? "page" : null)">
         <NavIcon Name="phone" />
         <span>Emergency</span>
     </a>
-  
-    <a class="sidebar__item@(AccountActive ? " active" : "")"
-       href="account"
-       aria-current="@(AccountActive ? "page" : null)">
-        <NavIcon Name="account" />
-        <span>Account</span>
-    </a>
 
+    @* Bottom of the sidebar: who is logged in (links to Account), or sign in / sign up *@
     <AuthorizeView>
+        <Authorized>
+            <div class="sidebar__auth">
+                <AccountLink Username="@context.User.Identity?.Name" Active="AccountActive" />
+            </div>
+        </Authorized>
         <NotAuthorized>
             <div class="sidebar__auth">
                 <a class="btn btn--primary btn--block"

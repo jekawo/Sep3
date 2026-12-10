@@ -12,4 +12,5 @@ public interface IEmergencyContactGateway
     Task<List<ParticipantEmergencyContacts>> GetByTrip(
         long tripId,
         long requestingUserId);
+    Task<List<EmergencyContact>> GetByUser(long userId);
 }

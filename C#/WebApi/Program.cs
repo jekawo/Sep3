@@ -80,9 +80,17 @@ public class Program
         builder.Services.AddScoped<IStayBookingService, StayBookingService>();
         builder.Services.AddScoped<ITravelBookingService, TravelBookingService>();
         
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<LiveConnections>();
+        builder.Services.AddSingleton<ITripNotifier, TripNotifier>();
+
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
         builder.Services.AddScoped<IEmergencyContactService, EmergencyContactService>();
+
+        builder.Services.AddGrpcClient<Proto.NotificationService.NotificationServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddScoped<INotificationGateway, GrpcNotificationGateway>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         
 
         var jwtKey = builder.Configuration[Constants.JwtKey]
@@ -148,9 +156,10 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
-        // The token is checked when connecting. This option also closes the connection when
-        // the token expires, instead of letting it stay open indefinitely.
-        app.MapHub<LiveHub>(Constants.HubPath, options => options.CloseOnAuthenticationExpiration = true);
+        // The token is only checked when connecting, so a connection is not cut every time the
+        // 15 minute access token expires. Every hub method that touches a trip still checks that the
+        // caller is a member, and the client stops the connection when the user logs out.
+        app.MapHub<LiveHub>(Constants.HubPath);
 
         app.MapControllers();
 

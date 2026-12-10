@@ -7,6 +7,8 @@ import tagalong.dao.EmergencyContactDAO;
 import tagalong.grpc.AddEmergencyContactRequest;
 import tagalong.grpc.EmergencyContact;
 import tagalong.grpc.EmergencyContactServiceGrpc;
+import tagalong.grpc.GetMyEmergencyContactsRequest;
+import tagalong.grpc.GetMyEmergencyContactsResponse;
 import tagalong.grpc.GetTripEmergencyContactsRequest;
 import tagalong.grpc.GetTripEmergencyContactsResponse;
 
@@ -134,6 +136,34 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
 
             responseObserver.onError(
                 Status.INTERNAL
+                    .withDescription("Databasefejl")
+                    .asRuntimeException());
+        }
+    }
+
+    @Override
+    public void getMyEmergencyContacts(
+        GetMyEmergencyContactsRequest request,
+        StreamObserver<GetMyEmergencyContactsResponse> responseObserver) {
+
+        long userId = request.getRequestingUserId();
+
+        if (userId <= 0) {
+            responseObserver.onError(invalid("Ugyldigt bruger-ID"));
+            return;
+        }
+
+        try {
+            var contacts = emergencyContactDAO.findByUser(userId);
+
+            responseObserver.onNext(GetMyEmergencyContactsResponse.newBuilder()
+                    .addAllContacts(contacts)
+                    .build());
+            responseObserver.onCompleted();
+        }
+        catch (SQLException e) {
+            e.printStackTrace();
+            responseObserver.onError(Status.INTERNAL
                     .withDescription("Databasefejl")
                     .asRuntimeException());
         }

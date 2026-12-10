@@ -158,6 +158,20 @@ CREATE TABLE IF NOT EXISTS stay_booking_guests (
 
 ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
 
+-- In-app notifications. One row per recipient. read_at is NULL until the user has read it.
+-- trip_id is optional context (which trip it is about) and the row goes away with the trip.
+CREATE TABLE IF NOT EXISTS notifications (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    type       TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    message    TEXT,
+    trip_id    BIGINT REFERENCES trips (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    read_at    TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
 -- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
 -- only for their first column, so these cover the lookups that start from the other side.

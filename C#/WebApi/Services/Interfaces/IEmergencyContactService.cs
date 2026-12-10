@@ -13,4 +13,6 @@ public interface IEmergencyContactService
     Task<TripEmergencyContactsResponse> GetByTrip(
         long tripId,
         long requestingUserId);
+
+    Task<List<EmergencyContactDto>> GetMine(long userId);
 }

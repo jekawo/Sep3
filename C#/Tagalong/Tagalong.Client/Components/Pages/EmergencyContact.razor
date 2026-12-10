@@ -1,0 +1,168 @@
+﻿@page "/account/emergency-contacts"
+@using System.ComponentModel.DataAnnotations
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.Request
+@inject IEmergencyContactService EmergencyContactService
+
+<PageTitle>My emergency contacts – TagAlong</PageTitle>
+
+@* Figma: M-19 / D-19 My emergency contacts *@
+<div class="page page--form">
+    <PageHeader Title="My emergency contacts" BackHref="emergency" BackLabel="Emergency" />
+
+    <p class="text-small text-muted">
+        Who should be called if something happens to you on a trip. Visible to everyone on trips with you.
+    </p>
+
+    @if (contacts is null && loadError is null)
+    {
+        <p class="text-muted loading-delayed">Loading your contacts…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else if (contacts!.Count == 0)
+    {
+        <p class="card card--flat text-muted">You haven't added any emergency contacts yet.</p>
+    }
+    else
+    {
+        <div class="card card--flat my-contacts">
+            @foreach (var contact in contacts)
+            {
+                <div class="my-contact">
+                    <ContactRow Name="@contact.Name"
+                                Phone="@contact.Phone"
+                                Relation="@contact.Relation"
+                                NumberOnRight="true" />
+                </div>
+            }
+        </div>
+    }
+
+    <h2>Add a contact</h2>
+
+    <EditForm Model="@form"
+              OnValidSubmit="AddEmergencyContactAsync"
+              class="stack">
+
+        <DataAnnotationsValidator/>
+
+        <FormField Label="Name"
+                   Id="contactName"
+                   Required="true"
+                   For="@(() => form.Name)">
+
+            <InputText id="contactName"
+                       @bind-Value="form.Name"
+                       placeholder="e.g. Anne Haritova"/>
+        </FormField>
+
+        <FormField Label="Phone number"
+                   Id="contactPhone"
+                   Required="true"
+                   For="@(() => form.Phone)">
+
+            <InputText id="contactPhone"
+                       type="tel"
+                       @bind-Value="form.Phone"
+                       placeholder="+45 12 34 56 78"/>
+        </FormField>
+
+        <FormField Label="Relation (optional)"
+                   Id="contactRelation"
+                   For="@(() => form.Relation)">
+
+            <InputText id="contactRelation"
+                       @bind-Value="form.Relation"
+                       placeholder="e.g. Mother, partner, friend"/>
+        </FormField>
+
+        <p class="text-caption text-muted">* Required</p>
+
+        @if (error is not null)
+        {
+            <div class="card card--flat card--warning">@error</div>
+        }
+
+        @if (saved is not null)
+        {
+            <div class="card card--flat">@saved</div>
+        }
+
+        <button type="submit" class="btn btn--primary btn--block add-contact"
+                disabled="@saving">
+            @(saving ? "Adding..." : "Add contact")
+        </button>
+    </EditForm>
+</div>
+
+@code {
+    private EmergencyContactForm form = new();
+
+    private List<EmergencyContactDto>? contacts;
+    private string? loadError;
+
+    private bool saving = false;
+    private string? error;
+    private string? saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            contacts = await EmergencyContactService.GetMineAsync();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load your emergency contacts. Try again later.";
+        }
+    }
+
+    private async Task AddEmergencyContactAsync()
+    {
+        saving = true;
+        error = null;
+        saved = null;
+
+        try
+        {
+            var added = await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
+            {
+                Name = form.Name,
+                Phone = form.Phone,
+                Relation = form.Relation
+            });
+
+            contacts?.Add(added);
+            saved = $"{form.Name} was added as your emergency contact. You can add another.";
+            form = new EmergencyContactForm();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't save your emergency contact. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    // The rules match the API: name 1-100 characters, phone 8-15 digits (spaces and a leading + are fine),
+    // relation at most 50 characters. The API checks them again, so this only gives faster feedback.
+    private class EmergencyContactForm
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        [StringLength(100, ErrorMessage = "The name can be at most 100 characters.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter a phone number.")]
+        [RegularExpression(@"^\s*\+?(\s*\d){8,15}\s*$",
+            ErrorMessage = "The phone number must have 8-15 digits.")]
+        public string Phone { get; set; } = string.Empty;
+
+        [StringLength(50, ErrorMessage = "The relation can be at most 50 characters.")]
+        public string? Relation { get; set; }
+    }
+}

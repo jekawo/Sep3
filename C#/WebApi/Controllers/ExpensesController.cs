@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
+using WebApi.Services;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
@@ -9,7 +11,10 @@ namespace WebApi.Controllers;
 [Route("api/trips/{tripId:long}/expenses")]
 [Authorize]
 [ApiController]
-public class ExpensesController(IExpenseService expenseService) : ControllerBase
+public class ExpensesController(
+    IExpenseService expenseService,
+    ITripNotifier notifier,
+    INotificationService notifications) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> AddExpense(long tripId, [FromBody] CreateExpenseRequest request)
@@ -21,10 +26,24 @@ public class ExpensesController(IExpenseService expenseService) : ControllerBase
 
         var result = await expenseService.Add(User.GetUserId(), tripId, request);
 
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await Notify(tripId);
+
+        // The people the expense was split with hear about it, except the one who added it.
+        var userId = User.GetUserId();
+        await notifications.Notify(
+            result.Value!.Shares.Select(share => share.Participant.Id).Where(id => id != userId),
+            NotificationType.ExpenseAdded,
+            "New expense on the trip",
+            $"{result.Value.Title}: {result.Value.Amount:0.00} kr",
+            tripId);
+
         // 201 Created. There is no endpoint for a single expense yet, so the location is the trip's list.
-        return result.Succeeded
-            ? Created($"/api/trips/{tripId}/expenses", result.Value)
-            : this.Failure(result);
+        return Created($"/api/trips/{tripId}/expenses", result.Value);
     }
 
     [HttpGet]
@@ -60,9 +79,13 @@ public class ExpensesController(IExpenseService expenseService) : ControllerBase
             return NotFound();
         }
         var result = await expenseService.Update(userId, expenseId, request);
-        return result.Succeeded
-            ? Ok(result.Value)
-            : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await Notify(tripId);
+        return Ok(result.Value);
     }
     
     [HttpDelete("{expenseId:long}")]
@@ -76,8 +99,19 @@ public class ExpensesController(IExpenseService expenseService) : ControllerBase
         }
         var result = await expenseService.Delete(userId, expenseId);
 
-        return result.Succeeded
-            ? NoContent()
-            : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await Notify(tripId);
+        return NoContent();
+    }
+
+    // Expenses also change everyone's budget summary.
+    private async Task Notify(long tripId)
+    {
+        await notifier.Changed(tripId, LiveScope.Expenses);
+        await notifier.Changed(tripId, LiveScope.Budget);
     }
 }

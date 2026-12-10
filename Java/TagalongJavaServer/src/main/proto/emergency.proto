@@ -13,6 +13,9 @@ service EmergencyContactService {
 
   rpc GetTripEmergencyContacts(GetTripEmergencyContactsRequest)
       returns (GetTripEmergencyContactsResponse);
+
+  rpc GetMyEmergencyContacts(GetMyEmergencyContactsRequest)
+      returns (GetMyEmergencyContactsResponse);
 }
 
 message EmergencyContact {
@@ -43,4 +46,12 @@ message ParticipantEmergencyContacts {
 message GetTripEmergencyContactsResponse {
   int64 trip_id = 1;
   repeated ParticipantEmergencyContacts participants = 2;
+}
+
+message GetMyEmergencyContactsRequest {
+  int64 requesting_user_id = 1;
+}
+
+message GetMyEmergencyContactsResponse {
+  repeated EmergencyContact contacts = 1;
 }
