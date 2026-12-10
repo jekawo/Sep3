@@ -109,6 +109,53 @@ CREATE TABLE IF NOT EXISTS expense_participants (
     PRIMARY KEY (expense_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS travel_bookings (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    kind            TEXT NOT NULL CHECK (kind IN ('BOOKING', 'AGREEMENT')),
+    transport       TEXT NOT NULL CHECK (transport IN ('TRAIN', 'FLIGHT', 'BUS', 'CAR', 'FERRY', 'WALK', 'OTHER')),
+    from_place      TEXT NOT NULL,
+    to_place        TEXT,
+    travel_date     DATE NOT NULL,
+    departure_time  TIME,
+    arrival_time    TIME,
+    place           TEXT,
+    reference       TEXT,
+    comment         TEXT,
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS travel_booking_travellers (
+    booking_id      BIGINT NOT NULL REFERENCES travel_bookings (id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (booking_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS stay_bookings (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    name            TEXT NOT NULL,
+    address         TEXT,
+    check_in        DATE NOT NULL,
+    check_out       DATE NOT NULL,
+    reference       TEXT,
+    price           NUMERIC(12, 2) CHECK (price >= 0),
+    comment         TEXT,
+    created_by      BIGINT NOT NULL REFERENCES users (id),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ,
+    CHECK (check_out > check_in)
+);
+
+CREATE TABLE IF NOT EXISTS stay_booking_guests (
+    booking_id      BIGINT NOT NULL REFERENCES stay_bookings (id) ON DELETE CASCADE,
+    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (booking_id, user_id)
+);
+
+
 ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
 
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
@@ -118,3 +165,7 @@ CREATE INDEX IF NOT EXISTS trip_members_user_id ON trip_members (user_id);
 CREATE INDEX IF NOT EXISTS activities_trip_id ON activities (trip_id);
 CREATE INDEX IF NOT EXISTS expenses_trip_id ON expenses (trip_id);
 CREATE INDEX IF NOT EXISTS expense_participants_user_id ON expense_participants (user_id);
+CREATE INDEX IF NOT EXISTS travel_bookings_trip_id ON travel_bookings (trip_id);
+CREATE INDEX IF NOT EXISTS travel_booking_travellers_user_id ON travel_booking_travellers (user_id);
+CREATE INDEX IF NOT EXISTS stay_bookings_trip_id ON stay_bookings (trip_id);
+CREATE INDEX IF NOT EXISTS stay_booking_guests_user_id ON stay_booking_guests (user_id);

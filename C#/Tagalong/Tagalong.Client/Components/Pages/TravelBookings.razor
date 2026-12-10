@@ -1,0 +1,157 @@
+@page "/bookings"
+@page "/trips/{TripId:int}/bookings"
+@page "/trips/{TripId:int}/bookings/travel"
+@using Tagalong.Client.Services.Interfaces
+@inject ITravelBookingService TravelService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Travel – TagAlong</PageTitle>
+
+@* Figma: M-25 Bookings – Travel. Travel is the default tab until Stays is built. *@
+<div class="page stack--lg">
+
+    @if (TripId is int currentTripId && !noTrips && !notFound)
+    {
+        <BookingsHeader Trips="trips" TripId="currentTripId" Tab="BookingsHeader.BookingsTab.Travel" />
+    }
+    else
+    {
+        <h1>Bookings</h1>
+    }
+
+    @if (loading)
+    {
+        <p class="empty-state loading-delayed">Loading travel…</p>
+    }
+    else if (noTrips)
+    {
+        <div class="card card--flat empty-state">
+            <p>You don't have any trips yet. Create a trip first – then you can add travel to it.</p>
+            <a class="btn btn--primary" href="trips/new">Plan your first trip</a>
+        </div>
+    }
+    else if (notFound)
+    {
+        <div class="card card--flat empty-state">
+            <p>We couldn't find this trip.</p>
+            <a class="btn btn--secondary" href="">Back to My trips</a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+        </div>
+    }
+    else
+    {
+        <div class="stack">
+            <a class="btn btn--primary btn--block" href="@AddHref">+ Add travel</a>
+            <p class="text-small text-muted">Booked transport and meet-up plans, in order.</p>
+        </div>
+
+        @if (days.Count == 0)
+        {
+            <div class="card card--flat empty-state">
+                <p>No travel yet. Add your train, flight or where you meet – so everyone knows the plan.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var day in days)
+            {
+                <section class="travel-day" @key="day.Key">
+                    <h2 class="travel-day__heading">@TravelFormatting.DayHeading(day.Key)</h2>
+                    @foreach (var travel in day)
+                    {
+                        <TravelCard @key="travel.Id"
+                                    Travel="travel"
+                                    CurrentUserId="Me.Id"
+                                    ShowEdit="@(travel.CreatedBy.Id == Me.Id)"
+                                    OnEdit="() => Edit(travel)" />
+                    }
+                </section>
+            }
+        }
+    }
+</div>
+
+@code {
+    // null when the page is opened as "/bookings" – then we redirect to the selected trip
+    [Parameter] public int? TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private List<IGrouping<DateOnly, TravelBookingDto>> days = new();
+
+    private bool loading = true;
+    private bool notFound;
+    private bool noTrips;
+    private string? error;
+
+    private string AddHref => $"trips/{TripId}/bookings/travel/new";
+
+    // Runs on first load AND when the route changes to another trip (TripSwitcher)
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        notFound = false;
+        noTrips = false;
+        error = null;
+        int? redirectToTripId = null;
+        try
+        {
+            if (TripId is not int tripId)
+            {
+                // "/bookings": find the selected (or soonest) trip and go to its travel
+                trips = await TripService.GetMyTripsAsync();
+                State.UpdateTrips(trips);
+
+                if (State.SelectedTripId is int selectedId)
+                    redirectToTripId = selectedId;
+                else
+                    noTrips = true;
+                return;
+            }
+
+            var tripsTask = TripService.GetMyTripsAsync();
+            var travelTask = TravelService.GetTravelBookingsAsync(tripId);
+            await Task.WhenAll(tripsTask, travelTask);
+
+            trips = tripsTask.Result;
+            State.UpdateTrips(trips);
+
+            if (!trips.Any(t => t.Id == tripId))
+            {
+                notFound = true;
+                return;
+            }
+
+            // Make the trip we're looking at the selected one (so the Bookings tab comes back here)
+            if (State.SelectedTripId != tripId)
+                State.Select(tripId);
+
+            days = TravelFormatting.GroupByDay(travelTask.Result);
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load the travel plans. Check your connection and try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+
+        // Outside the try: during prerendering NavigateTo works by throwing, and catch (Exception) would swallow it
+        if (redirectToTripId is int id)
+            Nav.NavigateTo($"trips/{id}/bookings/travel", replace: true);
+    }
+
+    private void Edit(TravelBookingDto travel) =>
+        Nav.NavigateTo($"trips/{travel.TripId}/bookings/travel/{travel.Id}/edit");
+}

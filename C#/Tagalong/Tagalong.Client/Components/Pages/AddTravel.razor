@@ -1,0 +1,130 @@
+@page "/trips/{TripId:int}/bookings/travel/new"
+@using Tagalong.Client.Services.Interfaces
+@inject ITravelBookingService TravelService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Add travel – TagAlong</PageTitle>
+
+@* Figma: M-28 Add travel *@
+<div class="page page--form stack">
+
+    <h1>Add travel</h1>
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip"/>
+    }
+
+    @if (loading)
+    {
+        <p class="text-muted loading-delayed">Loading…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else
+    {
+        <TravelForm Model="form"
+                    Members="members"
+                    CurrentUserId="Me.Id"
+                    PendingFiles="pendingFiles"
+                    SubmitText="Add travel"
+                    BusyText="Adding…"
+                    Busy="saving"
+                    Error="@saveError"
+                    OnValidSubmit="SaveAsync"/>
+    }
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private List<UserSummaryDto> members = new();
+    private TravelFormModel form = new();
+    private List<PendingFile> pendingFiles = new();
+
+    private bool loading = true;
+    private string? loadError;
+    private bool saving;
+    private string? saveError;
+
+    private string ListHref => $"trips/{TripId}/bookings/travel";
+
+    // Runs on first load AND when the TripSwitcher changes the route to another trip
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loadError = null;
+        saveError = null;
+        form = new TravelFormModel();
+        pendingFiles = new List<PendingFile>();
+
+        try
+        {
+            // There is no "get one trip" call, so we load my trips and pick this one.
+            trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+            if (trip is null)
+            {
+                loadError = "We couldn't find this trip.";
+                return;
+            }
+
+            if (State.SelectedTripId != TripId)
+                State.Select(TripId);
+
+            members = trip.Participants;
+
+            // Defaults: everyone travels, on the first day of the trip.
+            form.TravellerIds = members.Select(m => m.Id).ToList();
+            form.Date = trip.StartDate;
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load the trip. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/bookings/travel/new");
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+
+        try
+        {
+            var created = await TravelService.CreateTravelBookingAsync(TripId, form.ToRequest());
+
+            // TODO (files): upload pendingFiles here – files can only be attached once the booking exists,
+            //               so use created.Id. Until then, picked files are not saved.
+
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't add the travel. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

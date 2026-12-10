@@ -1,0 +1,135 @@
+@page "/trips/{TripId:int}/bookings/stays"
+
+@using Tagalong.Client.Services.Interfaces
+
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject IStayBookingService StayBookingService
+@inject NavigationManager Nav
+@inject CurrentUser Me
+
+<PageTitle>Stays – TagAlong</PageTitle>
+
+<div class="page stack--lg">
+
+    @if (!notFound)
+    {
+        <BookingsHeader Trips="trips"
+                        TripId="TripId"
+                        Tab="BookingsHeader.BookingsTab.Stays"/>
+    }
+    else
+    {
+        <h1>Bookings</h1>
+    }
+
+    @if (loading)
+    {
+        <p class="empty-state loading-delayed">Loading stays...</p>
+    }
+    else if (notFound)
+    {
+        <div class="card card--flat empty-state">
+            <p>We couldn't find this trip.</p>
+
+            <a class="btn btn--secondary" href="">
+                Back to My trips
+            </a>
+        </div>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+
+            <button class="btn btn--secondary btn--small"
+                    @onclick="LoadAsync">
+                Try again
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="stack">
+            <a class="btn btn--primary btn--block" href="@AddHref">
+                + Add stay
+            </a>
+
+            <p class="text-small text-muted">
+                Hotel and accommodation bookings.
+            </p>
+        </div>
+
+        @if (stays.Count == 0)
+        {
+            <div class="card card--flat empty-state">
+                <p>No stays yet.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var stay in stays)
+            {
+                <StayCard @key="stay.Id"
+                          Stay="stay"
+                          CurrentUserId="Me.Id"
+                          ShowEdit="@(stay.CreatedBy.Id == Me.Id)"
+                          OnEdit="() => Edit(stay)"/>
+            }
+        }
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int TripId { get; set; }
+
+    private List<TripDto> trips = new();
+    private List<StayBookingDto> stays = new();
+    private bool loading = true;
+    private bool notFound;
+    private string? error;
+    private string AddHref => $"trips/{TripId}/bookings/stays/new";
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        notFound = false;
+        error = null;
+        stays = new();
+
+        try
+        {
+            trips = await TripService.GetMyTripsAsync();
+
+            State.UpdateTrips(trips);
+
+            if (!trips.Any(t => t.Id == TripId))
+            {
+                notFound = true;
+                return;
+            }
+
+            if (State.SelectedTripId != TripId)
+                State.Select(TripId);
+            stays = await StayBookingService.GetStayBookingsAsync(TripId);
+        }
+        catch (Exception)
+        {
+            error = "Could not load stay bookings.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void Edit(StayBookingDto stay)
+    {
+        Nav.NavigateTo(
+            $"trips/{stay.TripId}/bookings/stays/{stay.Id}/edit"
+        );
+    }
+}

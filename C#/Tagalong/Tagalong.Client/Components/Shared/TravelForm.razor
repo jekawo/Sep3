@@ -1,0 +1,198 @@
+@using Tagalong.Contracts.DTOs
+@* The fields of Add travel (M-28) and Edit travel (M-29). The pages load the data and save it;
+   this component only shows and edits the model, the picked files and the existing files. *@
+<EditForm Model="@Model" OnValidSubmit="OnValidSubmit" class="stack">
+    <DataAnnotationsValidator/>
+
+    @* No For here, so FormField can't work out TValue by itself *@
+    <FormField TValue="TravelKind" Label="This is a" ShowOptional="false">
+        <SegmentedControl First="Booking"
+                          Second="Agreement"
+                          @bind-SelectedIndex="KindIndex"/>
+    </FormField>
+
+    <FormField Label="Transport"
+               Id="transport"
+               Required="true"
+               For="@(() => Model.Transport)">
+        <InputSelect id="transport" @bind-Value="Model.Transport">
+            <option value="">Choose</option>
+            @foreach (var transport in Enum.GetValues<TransportType>())
+            {
+                <option value="@transport">@transport</option>
+            }
+        </InputSelect>
+    </FormField>
+
+    <div class="two-columns">
+        <FormField Label="From"
+                   Id="from"
+                   Required="true"
+                   ShowOptional="false"
+                   For="@(() => Model.From)">
+            <InputText id="from" @bind-Value="Model.From" placeholder="e.g. Copenhagen H"/>
+        </FormField>
+
+        <FormField Label="To"
+                   Id="to"
+                   ShowOptional="false"
+                   For="@(() => Model.To)">
+            <InputText id="to" @bind-Value="Model.To" placeholder="e.g. Berlin Hbf"/>
+        </FormField>
+    </div>
+
+    <div class="two-columns">
+        <FormField Label="Date"
+                   Id="date"
+                   Required="true"
+                   ShowOptional="false"
+                   For="@(() => Model.Date)">
+            <InputDate id="date" @bind-Value="Model.Date"/>
+        </FormField>
+
+        @* Two inputs under one label: "Departure → arrival" *@
+        <div class="field">
+            <label class="field__label" for="departure">Time</label>
+            <div class="time-inputs">
+                <InputDate id="departure"
+                           aria-label="Departure or meeting time"
+                           Type="InputDateType.Time"
+                           @bind-Value="Model.DepartureTime"/>
+                <span aria-hidden="true">→</span>
+                <InputDate id="arrival"
+                           aria-label="Arrival time"
+                           Type="InputDateType.Time"
+                           @bind-Value="Model.ArrivalTime"/>
+            </div>
+        </div>
+    </div>
+
+    <FormField Label="Place"
+               Id="place"
+               ShowOptional="false"
+               For="@(() => Model.Place)">
+        <InputText id="place" @bind-Value="Model.Place" placeholder="Platform, gate or meeting point"/>
+    </FormField>
+
+    <FormField Label="Booking reference"
+               Id="reference"
+               ShowOptional="false"
+               For="@(() => Model.Reference)">
+        <InputText id="reference"
+                   @bind-Value="Model.Reference"
+                   disabled="@(Model.Kind == TravelKind.Agreement)"
+                   placeholder="Only for bookings"/>
+    </FormField>
+
+    @* Not a FormField, because "Select all" sits on the same line as the label *@
+    <div class="field">
+        <div class="split-label-row">
+            <span class="field__label">
+                Who's travelling <span class="field__required" aria-hidden="true">*</span>
+            </span>
+            <button type="button" class="select-all" @onclick="ToggleAll">
+                @(AllChecked ? "Deselect all" : "Select all")
+            </button>
+        </div>
+
+        <div class="card card--flat split-list">
+            @foreach (var member in Members)
+            {
+                <SplitParticipantRow Name="@member.Name"
+                                     IsYou="@(member.Id == CurrentUserId)"
+                                     Checked="@Model.TravellerIds.Contains(member.Id)"
+                                     CheckedChanged="@(isChecked => SetTraveller(member.Id, isChecked))"/>
+            }
+        </div>
+
+        <ValidationMessage For="@(() => Model.TravellerIds)"/>
+    </div>
+
+    <FormField Label="Comment"
+               Id="comment"
+               ShowOptional="false"
+               For="@(() => Model.Comment)">
+        <InputText id="comment" @bind-Value="Model.Comment" placeholder="Anything the others should know"/>
+    </FormField>
+
+    <div class="field">
+        <span class="field__label">Files</span>
+
+        <FilePicker ExistingFiles="ExistingFiles"
+                    OnRemoveExistingFile="OnRemoveExistingFile"
+                    PendingFiles="PendingFiles"/>
+    </div>
+
+    <p class="text-caption text-muted">* Required</p>
+
+    @if (Error is not null)
+    {
+        <div class="card card--flat card--warning">@Error</div>
+    }
+
+    <button type="submit" class="btn btn--primary btn--block" disabled="@Busy">
+        @(Busy ? BusyText : SubmitText)
+    </button>
+
+    @ChildContent
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public TravelFormModel Model { get; set; } = new();
+
+    /// <summary>The trip's participants – the rows in "Who's travelling".</summary>
+    [Parameter, EditorRequired] public List<UserSummaryDto> Members { get; set; } = new();
+
+    [Parameter, EditorRequired] public int CurrentUserId { get; set; }
+
+    /// <summary>Files already saved on the booking (only on Edit travel).</summary>
+    [Parameter] public List<TravelFileDto> ExistingFiles { get; set; } = new();
+
+    /// <summary>Called when "Remove" is clicked on a saved file. The page removes it when saving.</summary>
+    [Parameter] public EventCallback<TravelFileDto> OnRemoveExistingFile { get; set; }
+
+    /// <summary>Files picked here; the page uploads them after saving. The page owns the list.</summary>
+    [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();
+
+    [Parameter, EditorRequired] public string SubmitText { get; set; } = "";
+    [Parameter] public string BusyText { get; set; } = "Saving…";
+
+    /// <summary>true while saving or deleting – disables the submit button.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>Shown above the submit button, e.g. "We couldn't save. Try again."</summary>
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public EventCallback OnValidSubmit { get; set; }
+
+    /// <summary>Shown under the submit button, e.g. "Delete travel".</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    // ---- This is a ----
+
+    // SegmentedControl works with 0 (left) and 1 (right), the model with TravelKind.
+    private int KindIndex
+    {
+        get => Model.Kind == TravelKind.Booking ? 0 : 1;
+        set => Model.Kind = value == 0 ? TravelKind.Booking : TravelKind.Agreement;
+    }
+
+    // ---- Who's travelling ----
+
+    private bool AllChecked => Members.Count > 0 && Model.TravellerIds.Count == Members.Count;
+
+    private void SetTraveller(int userId, bool isChecked)
+    {
+        if (isChecked && !Model.TravellerIds.Contains(userId))
+            Model.TravellerIds.Add(userId);
+        else if (!isChecked)
+            Model.TravellerIds.Remove(userId);
+    }
+
+    private void ToggleAll()
+    {
+        Model.TravellerIds = AllChecked
+            ? new List<int>()
+            : Members.Select(m => m.Id).ToList();
+    }
+}

@@ -1,0 +1,182 @@
+﻿@using Tagalong.Contracts.Request
+@using Tagalong.Contracts.DTOs
+
+<EditForm Model="@Model"
+          OnValidSubmit="OnValidSubmit"
+          class="stack">
+
+    <DataAnnotationsValidator/>
+
+    <FormField Label="Name"
+               Id="name"
+               Required="true"
+               For="@(() => Model.Name)">
+
+        <InputText id="name"
+                   @bind-Value="Model.Name"
+                   placeholder="e.g. Hotel Adlon"/>
+    </FormField>
+
+    <FormField Label="Address"
+               Id="address"
+               ShowOptional="false"
+               For="@(() => Model.Address)">
+
+        <InputText id="address"
+                   @bind-Value="Model.Address"
+                   placeholder="Street, city"/>
+    </FormField>
+
+    <div class="two-columns">
+
+        <FormField Label="Check-in"
+                   Id="checkIn"
+                   Required="true"
+                   ShowOptional="false"
+                   For="@(() => Model.CheckIn)">
+
+            <InputDate id="checkIn"
+                       @bind-Value="Model.CheckIn"/>
+        </FormField>
+
+        <FormField Label="Check-out"
+                   Id="checkOut"
+                   Required="true"
+                   ShowOptional="false"
+                   For="@(() => Model.CheckOut)">
+
+            <InputDate id="checkOut"
+                       @bind-Value="Model.CheckOut"/>
+        </FormField>
+
+    </div>
+
+    <div class="two-columns">
+
+        <FormField Label="Booking reference"
+                   Id="reference"
+                   ShowOptional="false"
+                   For="@(() => Model.Reference)">
+
+            <InputText id="reference"
+                       @bind-Value="Model.Reference"
+                       placeholder="Optional"/>
+        </FormField>
+
+        <FormField Label="Price in kr"
+                   Id="price"
+                   ShowOptional="false"
+                   For="@(() => Model.Price)">
+
+            <InputNumber id="price"
+                         @bind-Value="Model.Price"
+                         placeholder="Optional"
+                         min="0"/>
+        </FormField>
+
+    </div>
+
+    <div class="field">
+
+        <div class="split-label-row">
+            <span class="field__label">
+                Who's staying
+                <span class="field__required" aria-hidden="true">*</span>
+            </span>
+
+            <button type="button"
+                    class="select-all"
+                    @onclick="ToggleAll">
+                @(AllChecked ? "Deselect all" : "Select all")
+            </button>
+        </div>
+
+        <div class="card card--flat split-list">
+            @foreach (var member in Members)
+            {
+                <SplitParticipantRow Name="@member.Name"
+                                     IsYou="@(member.Id == CurrentUserId)"
+                                     Checked="@Model.GuestIds.Contains(member.Id)"
+                                     CheckedChanged="@(isChecked => SetGuest(member.Id, isChecked))"/>
+            }
+        </div>
+        <ValidationMessage For="@(() => Model.GuestIds)"/>
+
+    </div>
+
+    <FormField Label="Comment"
+               Id="comment"
+               ShowOptional="false"
+               For="@(() => Model.Comment)">
+
+        <InputText id="comment"
+                   @bind-Value="Model.Comment"
+                   placeholder="Anything the others should know"/>
+    </FormField>
+
+    <p class="text-caption text-muted">* Required</p>
+
+    @if (Error is not null)
+    {
+        <div class="card card--flat card--warning">
+            @Error
+        </div>
+    }
+
+    <button type="submit"
+            class="btn btn--primary btn--block"
+            disabled="@Busy">
+        @(Busy ? BusyText : SubmitText)
+    </button>
+
+    @ChildContent
+
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired]
+    public CreateStayBookingRequest Model { get; set; } = new();
+
+    [Parameter, EditorRequired]
+    public List<UserSummaryDto> Members { get; set; } = new();
+
+    [Parameter, EditorRequired]
+    public int CurrentUserId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string SubmitText { get; set; } = "";
+
+    [Parameter]
+    public string BusyText { get; set; } = "Saving…";
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public EventCallback OnValidSubmit { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool AllChecked =>
+        Members.Count > 0 &&
+        Members.All(member => Model.GuestIds.Contains(member.Id));
+
+    private void SetGuest(long userId, bool isChecked)
+    {
+        if (isChecked && !Model.GuestIds.Contains(userId))
+            Model.GuestIds.Add(userId);
+        else if (!isChecked)
+            Model.GuestIds.Remove(userId);
+    }
+
+    private void ToggleAll()
+    {
+        Model.GuestIds = AllChecked
+            ? new List<long>()
+            : Members.Select(member => (long)member.Id).ToList();
+    }
+}

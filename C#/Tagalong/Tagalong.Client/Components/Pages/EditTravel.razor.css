@@ -1,0 +1,21 @@
+/* "Delete travel" – cherry text under "Save changes" (M-29) */
+.delete-travel {
+    align-self: center;
+    padding: var(--space-12);
+    border: none;
+    background: none;
+    color: var(--color-danger);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.delete-travel:hover {
+    text-decoration: underline;
+}
+
+.delete-travel:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

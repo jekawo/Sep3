@@ -1,0 +1,90 @@
+<section class="stack">
+    <h2>TravelCard</h2>
+    <p class="text-small text-muted">You are "Katalina" (id 1). Click the pencil to see which card was clicked.</p>
+    <p class="text-small">Last edit click: <strong>@(lastEdit ?? "none yet")</strong></p>
+
+    <div class="card-grid">
+        @foreach (var item in items)
+        {
+            <div class="stack">
+                <p class="text-small text-muted">@item.Caption</p>
+                <TravelCard Travel="item.Travel"
+                            CurrentUserId="me.Id"
+                            ShowEdit="item.Edit"
+                            OnEdit="() => lastEdit = TravelFormatting.Route(item.Travel)" />
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly UserSummaryDto me = new() { Id = 1, Name = "Katalina Haritova" };
+    private static readonly UserSummaryDto emre = new() { Id = 2, Name = "Emre Kekec" };
+    private static readonly UserSummaryDto jesper = new() { Id = 4, Name = "Jesper Wohlgemuth" };
+    private static readonly UserSummaryDto hatice = new() { Id = 3, Name = "Hatice Cevirici" };
+    private static readonly UserSummaryDto rumeysa = new() { Id = 5, Name = "Rumeysa Erdogan" };
+
+    private record Item(string Caption, TravelBookingDto Travel, bool Edit = true);
+
+    private string? lastEdit;
+
+    // The same cards as the M-25 mockup, plus a few edge cases
+    private readonly List<Item> items = new()
+    {
+        new("Booking with times, place, comment, file and reference",
+            new TravelBookingDto
+            {
+                Id = 1, Kind = TravelKind.Booking, Transport = TransportType.Train,
+                From = "Copenhagen H", To = "Berlin Hbf", Date = new(2026, 12, 4),
+                DepartureTime = new(7, 42), ArrivalTime = new(14, 31),
+                Place = "Platform 5 · Car 12, seats 41–44", Reference = "DSB-4471",
+                Comment = "Bring your passport, we cross the border.",
+                CreatedBy = me, Travellers = new() { me, emre, jesper },
+                Files = new() { File(1, "dsb-ticket.pdf", 240_000) }
+            }),
+
+        new("Agreement without To → \"Meet at …\", added by someone else",
+            new TravelBookingDto
+            {
+                Id = 2, Kind = TravelKind.Agreement, Transport = TransportType.Walk,
+                From = "Copenhagen H", Date = new(2026, 12, 4), DepartureTime = new(7, 10),
+                Place = "Main hall, under the big clock", Comment = "Grab coffee for the train first.",
+                CreatedBy = emre, Travellers = new() { me, emre, jesper },
+                Files = new() { File(2, "map.png", 80_000) }
+            }),
+
+        new("Agreement with To and one time → \"Meet 09:30\", added by you",
+            new TravelBookingDto
+            {
+                Id = 3, Kind = TravelKind.Agreement, Transport = TransportType.Walk,
+                From = "Hotel Adlon", To = "Brandenburger Tor", Date = new(2026, 12, 5),
+                DepartureTime = new(9, 30), Place = "Hotel lobby, by the main entrance",
+                Comment = "We walk together, about 15 min.",
+                CreatedBy = me, Travellers = new() { me, emre, jesper }
+            }),
+
+        new("Several files (click to list them), 5 travellers (+1)",
+            new TravelBookingDto
+            {
+                Id = 4, Kind = TravelKind.Booking, Transport = TransportType.Flight,
+                From = "BER", To = "CPH", Date = new(2026, 12, 7),
+                DepartureTime = new(18, 5), ArrivalTime = new(19, 10),
+                Place = "Terminal 1 · Gate opens 17:20", Reference = "SK1678",
+                CreatedBy = emre, Travellers = new() { emre, hatice, jesper, rumeysa, me },
+                Files = new() { File(3, "boarding-pass-katalina.pdf", 120_000), File(4, "boarding-pass-emre.pdf", 118_000) }
+            }),
+
+        new("Bare minimum: no time, place, comment, files – and no pencil",
+            new TravelBookingDto
+            {
+                Id = 5, Kind = TravelKind.Booking, Transport = TransportType.Bus,
+                From = "Alexanderplatz", To = "Potsdam", Date = new(2026, 12, 6),
+                CreatedBy = hatice, Travellers = new() { hatice }
+            },
+            Edit: false)
+    };
+
+    // No real file behind these links in the gallery
+    private static TravelFileDto File(int id, string name, long size) =>
+        new() { Id = id, FileName = name, SizeBytes = size, Url = "#" };
+}
