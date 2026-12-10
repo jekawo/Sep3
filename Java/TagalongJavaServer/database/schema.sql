@@ -1,162 +1,598 @@
-CREATE TABLE IF NOT EXISTS users (
-    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    username      TEXT NOT NULL,
-    email         TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    password_salt TEXT NOT NULL,
+CREATE TABLE IF NOT EXISTS users
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    username
+    TEXT
+    NOT
+    NULL,
+    email
+    TEXT
+    NOT
+    NULL,
+    password_hash
+    TEXT
+    NOT
+    NULL,
+    password_salt
+    TEXT
+    NOT
+    NULL,
     -- Display name. Optional, since registration does not ask for it.
-    name          TEXT
+    name
+    TEXT
 );
 
 -- Adds the column to databases created before it existed.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS name TEXT;
 
 -- Usernames and emails are unique regardless of upper and lower case.
-CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
-CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower (username));
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower (email));
 
-CREATE TABLE IF NOT EXISTS refresh_tokens (
-    token_hash TEXT PRIMARY KEY,
-    user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+CREATE TABLE IF NOT EXISTS refresh_tokens
+(
+    token_hash
+    TEXT
+    PRIMARY
+    KEY,
+    user_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    users
+(
+    id
+) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
-    used       BOOLEAN NOT NULL DEFAULT FALSE
-);
+    used BOOLEAN NOT NULL DEFAULT FALSE
+    );
 
-CREATE TABLE IF NOT EXISTS trips (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    title       TEXT NOT NULL,
-    destination TEXT,
-    start_date  DATE,
-    end_date    DATE,
+CREATE TABLE IF NOT EXISTS trips
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    title
+    TEXT
+    NOT
+    NULL,
+    destination
+    TEXT,
+    start_date
+    DATE,
+    end_date
+    DATE,
+    description
+    TEXT,
+    budget
+    NUMERIC
+(
+    12,
+    2
+) CHECK
+(
+    budget
+    >=
+    0
+),
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+    );
+
+CREATE TABLE IF NOT EXISTS trip_members
+(
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+  ON DELETE CASCADE,
+    joined_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    PRIMARY KEY
+(
+    trip_id,
+    user_id
+)
+    );
+
+CREATE TABLE IF NOT EXISTS activities
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    title TEXT NOT NULL,
     description TEXT,
-    budget      NUMERIC(12, 2) CHECK (budget >= 0),
-    created_by  BIGINT NOT NULL REFERENCES users (id)
-);
+    location TEXT,
+    link TEXT,
+    category TEXT,
+    activity_date DATE,
+    start_time TIME,
+    end_time TIME,
+    price_per_person NUMERIC
+(
+    12,
+    2
+) CHECK
+(
+    price_per_person
+    >=
+    0
+),
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+)
+    );
 
-CREATE TABLE IF NOT EXISTS trip_members (
-    trip_id   BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    user_id   BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (trip_id, user_id)
-);
+CREATE TABLE IF NOT EXISTS votes
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    activity_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    activities
+(
+    id
+) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+  ON DELETE CASCADE,
+    value SMALLINT NOT NULL CHECK
+(
+    value
+    IN
+(
+    -
+    1,
+    1
+)),
+    UNIQUE
+(
+    activity_id,
+    user_id
+)
+    );
 
-CREATE TABLE IF NOT EXISTS activities (
-    id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id          BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    title            TEXT NOT NULL,
-    description      TEXT,
-    location         TEXT,
-    link             TEXT,
-    category         TEXT,
-    activity_date    DATE,
-    start_time       TIME,
-    end_time         TIME,
-    price_per_person NUMERIC(12, 2) CHECK (price_per_person >= 0),
-    created_by       BIGINT NOT NULL REFERENCES users (id),
-    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE TABLE IF NOT EXISTS votes (
-    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    activity_id BIGINT NOT NULL REFERENCES activities (id) ON DELETE CASCADE,
-    user_id     BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    value       SMALLINT NOT NULL CHECK (value IN (-1, 1)),
-    UNIQUE (activity_id, user_id)
-);
-
-CREATE TABLE IF NOT EXISTS trip_invite_links (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    token      TEXT NOT NULL UNIQUE,
+CREATE TABLE IF NOT EXISTS trip_invite_links
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
-    created_by BIGINT NOT NULL REFERENCES users (id),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+)
+    );
 
-CREATE TABLE IF NOT EXISTS trip_direct_invites (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    recipient  TEXT NOT NULL,
-    status     TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'ACCEPTED', 'DECLINED')),
+CREATE TABLE IF NOT EXISTS trip_direct_invites
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    recipient TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING' CHECK
+(
+    status
+    IN
+(
+    'PENDING',
+    'ACCEPTED',
+    'DECLINED'
+)),
     expires_at TIMESTAMPTZ NOT NULL,
-    invited_by BIGINT NOT NULL REFERENCES users (id),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (trip_id, recipient)
-);
+    invited_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    UNIQUE
+(
+    trip_id,
+    recipient
+)
+    );
 
 -- Expenses are money someone paid during the trip
 -- the amount is always the total even if "per person" was selected
-CREATE TABLE IF NOT EXISTS expenses (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    title           TEXT NOT NULL,
-    amount          NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
-    split_type      TEXT NOT NULL CHECK (split_type IN ('TOTAL', 'PER_PERSON')),
-    expense_date    DATE NOT NULL,
-    paid_by         BIGINT NOT NULL REFERENCES users (id),
-    created_by      BIGINT NOT NULL REFERENCES users (id),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ
-);
+CREATE TABLE IF NOT EXISTS expenses
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    amount NUMERIC
+(
+    12,
+    2
+) NOT NULL CHECK
+(
+    amount >
+    0
+),
+    split_type TEXT NOT NULL CHECK
+(
+    split_type
+    IN
+(
+    'TOTAL',
+    'PER_PERSON'
+)),
+    expense_date DATE NOT NULL,
+    paid_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    updated_at TIMESTAMPTZ
+    );
 
 -- A row per person that an expense is split between
 -- Share is what they owe
 -- The server works out the shares
-CREATE TABLE IF NOT EXISTS expense_participants (
-    expense_id      BIGINT NOT NULL REFERENCES expenses (id) ON DELETE CASCADE,
-    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    share           NUMERIC(12, 2) NOT NULL CHECK (share >= 0),
-    PRIMARY KEY (expense_id, user_id)
-);
+CREATE TABLE IF NOT EXISTS expense_participants
+(
+    expense_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    expenses
+(
+    id
+) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+  ON DELETE CASCADE,
+    share NUMERIC
+(
+    12,
+    2
+) NOT NULL CHECK
+(
+    share
+    >=
+    0
+),
+    PRIMARY KEY
+(
+    expense_id,
+    user_id
+)
+    );
 
-CREATE TABLE IF NOT EXISTS travel_bookings (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    kind            TEXT NOT NULL CHECK (kind IN ('BOOKING', 'AGREEMENT')),
-    transport       TEXT NOT NULL CHECK (transport IN ('TRAIN', 'FLIGHT', 'BUS', 'CAR', 'FERRY', 'WALK', 'OTHER')),
-    from_place      TEXT NOT NULL,
-    to_place        TEXT,
-    travel_date     DATE NOT NULL,
-    departure_time  TIME,
-    arrival_time    TIME,
-    place           TEXT,
-    reference       TEXT,
-    comment         TEXT,
-    created_by      BIGINT NOT NULL REFERENCES users (id),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ
-);
+CREATE TABLE IF NOT EXISTS travel_bookings
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK
+(
+    kind
+    IN
+(
+    'BOOKING',
+    'AGREEMENT'
+)),
+    transport TEXT NOT NULL CHECK
+(
+    transport
+    IN
+(
+    'TRAIN',
+    'FLIGHT',
+    'BUS',
+    'CAR',
+    'FERRY',
+    'WALK',
+    'OTHER'
+)),
+    from_place TEXT NOT NULL,
+    to_place TEXT,
+    travel_date DATE NOT NULL,
+    departure_time TIME,
+    arrival_time TIME,
+    place TEXT,
+    reference TEXT,
+    comment TEXT,
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    updated_at TIMESTAMPTZ
+    );
 
-CREATE TABLE IF NOT EXISTS travel_booking_travellers (
-    booking_id      BIGINT NOT NULL REFERENCES travel_bookings (id) ON DELETE CASCADE,
-    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (booking_id, user_id)
-);
+CREATE TABLE IF NOT EXISTS travel_booking_travellers
+(
+    booking_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    travel_bookings
+(
+    id
+) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+  ON DELETE CASCADE,
+    PRIMARY KEY
+(
+    booking_id,
+    user_id
+)
+    );
 
-CREATE TABLE IF NOT EXISTS stay_bookings (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
-    name            TEXT NOT NULL,
-    address         TEXT,
-    check_in        DATE NOT NULL,
-    check_out       DATE NOT NULL,
-    reference       TEXT,
-    price           NUMERIC(12, 2) CHECK (price >= 0),
-    comment         TEXT,
-    created_by      BIGINT NOT NULL REFERENCES users (id),
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at      TIMESTAMPTZ,
-    CHECK (check_out > check_in)
-);
+CREATE TABLE IF NOT EXISTS stay_bookings
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    trip_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    trips
+(
+    id
+) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    address TEXT,
+    check_in DATE NOT NULL,
+    check_out DATE NOT NULL,
+    reference TEXT,
+    price NUMERIC
+(
+    12,
+    2
+) CHECK
+(
+    price
+    >=
+    0
+),
+    comment TEXT,
+    created_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    updated_at TIMESTAMPTZ,
+    CHECK
+(
+    check_out >
+    check_in
+)
+    );
 
-CREATE TABLE IF NOT EXISTS stay_booking_guests (
-    booking_id      BIGINT NOT NULL REFERENCES stay_bookings (id) ON DELETE CASCADE,
-    user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    PRIMARY KEY (booking_id, user_id)
-);
+CREATE TABLE IF NOT EXISTS stay_booking_guests
+(
+    booking_id
+    BIGINT
+    NOT
+    NULL
+    REFERENCES
+    stay_bookings
+(
+    id
+) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users
+(
+    id
+)
+  ON DELETE CASCADE,
+    PRIMARY KEY
+(
+    booking_id,
+    user_id
+)
+    );
+
+CREATE TABLE IF NOT EXISTS booking_attachments
+(
+    id
+    BIGINT
+    GENERATED
+    ALWAYS AS
+    IDENTITY
+    PRIMARY
+    KEY,
+    stay_booking_id
+    BIGINT
+    REFERENCES
+    stay_bookings
+(
+    id
+) ON DELETE CASCADE,
+    travel_booking_id BIGINT REFERENCES travel_bookings
+(
+    id
+)
+  ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    stored_file_name TEXT NOT NULL UNIQUE,
+    content_type TEXT NOT NULL CHECK
+(
+    content_type
+    IN
+(
+    'application/pdf',
+    'image/png'
+)
+    ),
+    size_bytes BIGINT NOT NULL CHECK
+(
+    size_bytes >
+    0
+    AND
+    size_bytes
+    <=
+    5242880
+),
+    uploaded_by BIGINT NOT NULL REFERENCES users
+(
+    id
+),
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now
+(
+),
+    CONSTRAINT exactly_one_booking CHECK
+(
+(
+    stay_booking_id
+    IS
+    NOT
+    NULL
+    AND
+    travel_booking_id
+    IS
+    NULL
+)
+    OR
+(
+    stay_booking_id
+    IS
+    NULL
+    AND
+    travel_booking_id
+    IS
+    NOT
+    NULL
+)
+    )
+    );
 
 
-ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
+ALTER TABLE trip_members
+    ADD COLUMN IF NOT EXISTS budget NUMERIC (12, 2) CHECK (budget >= 0);
 
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
 -- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
@@ -169,3 +605,5 @@ CREATE INDEX IF NOT EXISTS travel_bookings_trip_id ON travel_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS travel_booking_travellers_user_id ON travel_booking_travellers (user_id);
 CREATE INDEX IF NOT EXISTS stay_bookings_trip_id ON stay_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS stay_booking_guests_user_id ON stay_booking_guests (user_id);
+CREATE INDEX IF NOT EXISTS booking_attachments_stay_id ON booking_attachments (stay_booking_id);
+CREATE INDEX IF NOT EXISTS booking_attachments_travel_id ON booking_attachments (travel_booking_id);
