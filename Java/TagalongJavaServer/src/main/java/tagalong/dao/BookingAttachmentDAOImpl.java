@@ -1,3 +1,4 @@
+
 package tagalong.dao;
 
 import tagalong.database.DatabaseConnection;
@@ -16,46 +17,63 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
   private static final int MAX_FILES = 10;
 
   private static final String SELECT_ATTACHMENT = """
-        SELECT a.*, COALESCE(u.name, u.username) AS uploader_name
-        FROM booking_attachments a
-        JOIN users u ON u.id = a.uploaded_by
-        """;
+      SELECT a.*, COALESCE(u.name, u.username) AS uploader_name
+      FROM booking_attachments a
+      JOIN users u ON u.id = a.uploaded_by
+      """;
 
-  private static final String CAN_SEE_TRAVEL = """
+  private record BookingTables(
+      String bookingTable,
+      String participantTable,
+      String foreignKey)
+  {
+  }
+
+  private static BookingTables getTables(
+      AttachmentBookingType bookingType)
+  {
+    return switch (bookingType)
+    {
+      case ATTACHMENT_BOOKING_TYPE_STAY ->
+          new BookingTables(
+              "stay_bookings",
+              "stay_booking_guests",
+              "stay_booking_id");
+
+      case ATTACHMENT_BOOKING_TYPE_TRAVEL ->
+          new BookingTables(
+              "travel_bookings",
+              "travel_booking_travellers",
+              "travel_booking_id");
+
+      default -> throw new IllegalArgumentException(
+          "Invalid booking type.");
+    };
+  }
+
+  private String canSee(BookingTables tables)
+  {
+    return """
         EXISTS (
             SELECT 1
-            FROM travel_bookings b
+            FROM %s b
             JOIN trip_members m ON m.trip_id = b.trip_id
-            WHERE b.id = a.travel_booking_id
+            WHERE b.id = a.%s
             AND m.user_id = ?
             AND (
                 b.created_by = ?
                 OR EXISTS (
                     SELECT 1
-                    FROM travel_booking_travellers t
-                    WHERE t.booking_id = b.id
-                    AND t.user_id = ?
+                    FROM %s p
+                    WHERE p.booking_id = b.id
+                    AND p.user_id = ?
                 )
             )
         )
-        """;
-
-  private static void requireTravel(
-      AttachmentBookingType bookingType)
-  {
-    if (bookingType ==
-        AttachmentBookingType.ATTACHMENT_BOOKING_TYPE_STAY)
-    {
-      throw new UnsupportedOperationException(
-          "Stay attachments are not implemented yet.");
-    }
-
-    if (bookingType !=
-        AttachmentBookingType.ATTACHMENT_BOOKING_TYPE_TRAVEL)
-    {
-      throw new IllegalArgumentException(
-          "Invalid booking type.");
-    }
+        """.formatted(
+        tables.bookingTable(),
+        tables.foreignKey(),
+        tables.participantTable());
   }
 
   @Override
@@ -64,29 +82,30 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       AttachmentBookingType bookingType,
       long userId) throws SQLException
   {
-    requireTravel(bookingType);
+    BookingTables tables = getTables(bookingType);
 
     try (Connection connection =
         DatabaseConnection.getConnection())
     {
-      return canUploadTravel(
-          connection, bookingId, userId);
+      return canUpload(
+          connection, tables, bookingId, userId);
     }
   }
 
-  private boolean canUploadTravel(
+  private boolean canUpload(
       Connection connection,
+      BookingTables tables,
       long bookingId,
       long userId) throws SQLException
   {
     String sql = """
-            SELECT 1
-            FROM travel_bookings b
-            JOIN trip_members m ON m.trip_id = b.trip_id
-            WHERE b.id = ?
-            AND b.created_by = ?
-            AND m.user_id = ?
-            """;
+        SELECT 1
+        FROM %s b
+        JOIN trip_members m ON m.trip_id = b.trip_id
+        WHERE b.id = ?
+        AND b.created_by = ?
+        AND m.user_id = ?
+        """.formatted(tables.bookingTable());
 
     try (PreparedStatement statement =
         connection.prepareStatement(sql))
@@ -106,7 +125,10 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
   public BookingAttachment create(
       CreateAttachmentRequest request) throws SQLException
   {
-    requireTravel(request.getBookingType());
+    AttachmentBookingType bookingType =
+        request.getBookingType();
+
+    BookingTables tables = getTables(bookingType);
 
     long bookingId = request.getBookingId();
     long userId = request.getRequestingUserId();
@@ -121,32 +143,35 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
 
       try
       {
-        lockTravelBooking(connection, bookingId);
+        lockBooking(connection, tables, bookingId);
 
-        if (!canUploadTravel(
-            connection, bookingId, userId))
+        if (!canUpload(
+            connection, tables, bookingId, userId))
         {
           throw new SecurityException(
               "No permission to upload attachments.");
         }
 
-        if (countTravelAttachments(
-            connection, bookingId) >= MAX_FILES)
+        if (countAttachments(
+            connection, tables, bookingId) >= MAX_FILES)
         {
           throw new IllegalStateException(
               "A booking can have a maximum of 10 files.");
         }
 
         long attachmentId =
-            insertTravelAttachment(connection, request);
+            insertAttachment(connection, tables, request);
 
         BookingAttachment attachment =
-            findTravelAttachment(
+            findAttachment(
                 connection,
+                tables,
                 attachmentId,
                 bookingId,
+                bookingType,
                 userId
-            ).orElseThrow();
+            ).orElseThrow(() -> new SecurityException(
+                "Attachment is inaccessible."));
 
         connection.commit();
 
@@ -154,22 +179,31 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       }
       catch (SQLException | RuntimeException e)
       {
-        connection.rollback();
+        try
+        {
+          connection.rollback();
+        }
+        catch (SQLException rollbackException)
+        {
+          e.addSuppressed(rollbackException);
+        }
+
         throw e;
       }
     }
   }
 
-  private void lockTravelBooking(
+  private void lockBooking(
       Connection connection,
+      BookingTables tables,
       long bookingId) throws SQLException
   {
     String sql = """
-            SELECT id
-            FROM travel_bookings
-            WHERE id = ?
-            FOR UPDATE
-            """;
+        SELECT id
+        FROM %s
+        WHERE id = ?
+        FOR UPDATE
+        """.formatted(tables.bookingTable());
 
     try (PreparedStatement statement =
         connection.prepareStatement(sql))
@@ -187,15 +221,16 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
-  private int countTravelAttachments(
+  private int countAttachments(
       Connection connection,
+      BookingTables tables,
       long bookingId) throws SQLException
   {
     String sql = """
-            SELECT COUNT(*)
-            FROM booking_attachments
-            WHERE travel_booking_id = ?
-            """;
+        SELECT COUNT(*)
+        FROM booking_attachments
+        WHERE %s = ?
+        """.formatted(tables.foreignKey());
 
     try (PreparedStatement statement =
         connection.prepareStatement(sql))
@@ -210,22 +245,23 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
-  private long insertTravelAttachment(
+  private long insertAttachment(
       Connection connection,
+      BookingTables tables,
       CreateAttachmentRequest request) throws SQLException
   {
     String sql = """
-            INSERT INTO booking_attachments (
-                travel_booking_id,
-                file_name,
-                stored_file_name,
-                content_type,
-                size_bytes,
-                uploaded_by
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-            RETURNING id
-            """;
+        INSERT INTO booking_attachments (
+            %s,
+            file_name,
+            stored_file_name,
+            content_type,
+            size_bytes,
+            uploaded_by
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        RETURNING id
+        """.formatted(tables.foreignKey());
 
     try (PreparedStatement statement =
         connection.prepareStatement(sql))
@@ -245,26 +281,33 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
-  @Override
-  public List<BookingAttachment> findByBooking(
+  private boolean canReadBooking(
+      Connection connection,
+      BookingTables tables,
       long bookingId,
-      AttachmentBookingType bookingType,
       long userId) throws SQLException
   {
-    requireTravel(bookingType);
+    String sql = """
+        SELECT 1
+        FROM %s b
+        JOIN trip_members m ON m.trip_id = b.trip_id
+        WHERE b.id = ?
+        AND m.user_id = ?
+        AND (
+            b.created_by = ?
+            OR EXISTS (
+                SELECT 1
+                FROM %s p
+                WHERE p.booking_id = b.id
+                AND p.user_id = ?
+            )
+        )
+        """.formatted(
+        tables.bookingTable(),
+        tables.participantTable());
 
-    String sql = SELECT_ATTACHMENT
-        + " WHERE a.travel_booking_id = ? AND "
-        + CAN_SEE_TRAVEL
-        + " ORDER BY a.uploaded_at, a.id";
-
-    List<BookingAttachment> attachments =
-        new ArrayList<>();
-
-    try (Connection connection =
-        DatabaseConnection.getConnection();
-        PreparedStatement statement =
-            connection.prepareStatement(sql))
+    try (PreparedStatement statement =
+        connection.prepareStatement(sql))
     {
       statement.setLong(1, bookingId);
       statement.setLong(2, userId);
@@ -273,9 +316,52 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
 
       try (ResultSet rs = statement.executeQuery())
       {
-        while (rs.next())
+        return rs.next();
+      }
+    }
+  }
+
+  @Override
+  public List<BookingAttachment> findByBooking(
+      long bookingId,
+      AttachmentBookingType bookingType,
+      long userId) throws SQLException
+  {
+    BookingTables tables = getTables(bookingType);
+
+    String sql = SELECT_ATTACHMENT
+        + " WHERE a." + tables.foreignKey() + " = ? AND "
+        + canSee(tables)
+        + " ORDER BY a.uploaded_at, a.id";
+
+    List<BookingAttachment> attachments =
+        new ArrayList<>();
+
+    try (Connection connection =
+        DatabaseConnection.getConnection())
+    {
+      if (!canReadBooking(
+          connection, tables, bookingId, userId))
+      {
+        throw new SecurityException(
+            "Booking does not exist or is inaccessible.");
+      }
+
+      try (PreparedStatement statement =
+          connection.prepareStatement(sql))
+      {
+        statement.setLong(1, bookingId);
+        statement.setLong(2, userId);
+        statement.setLong(3, userId);
+        statement.setLong(4, userId);
+
+        try (ResultSet rs = statement.executeQuery())
         {
-          attachments.add(toAttachment(rs));
+          while (rs.next())
+          {
+            attachments.add(
+                toAttachment(rs, tables, bookingType));
+          }
         }
       }
     }
@@ -290,30 +376,34 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       AttachmentBookingType bookingType,
       long userId) throws SQLException
   {
-    requireTravel(bookingType);
+    BookingTables tables = getTables(bookingType);
 
     try (Connection connection =
         DatabaseConnection.getConnection())
     {
-      return findTravelAttachment(
+      return findAttachment(
           connection,
+          tables,
           attachmentId,
           bookingId,
+          bookingType,
           userId
       );
     }
   }
 
-  private Optional<BookingAttachment> findTravelAttachment(
+  private Optional<BookingAttachment> findAttachment(
       Connection connection,
+      BookingTables tables,
       long attachmentId,
       long bookingId,
+      AttachmentBookingType bookingType,
       long userId) throws SQLException
   {
     String sql = SELECT_ATTACHMENT
         + " WHERE a.id = ?"
-        + " AND a.travel_booking_id = ? AND "
-        + CAN_SEE_TRAVEL;
+        + " AND a." + tables.foreignKey() + " = ? AND "
+        + canSee(tables);
 
     try (PreparedStatement statement =
         connection.prepareStatement(sql))
@@ -328,7 +418,8 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       {
         if (rs.next())
         {
-          return Optional.of(toAttachment(rs));
+          return Optional.of(
+              toAttachment(rs, tables, bookingType));
         }
 
         return Optional.empty();
@@ -337,14 +428,14 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
   }
 
   private BookingAttachment toAttachment(
-      ResultSet rs) throws SQLException
+      ResultSet rs,
+      BookingTables tables,
+      AttachmentBookingType bookingType) throws SQLException
   {
     return BookingAttachment.newBuilder()
         .setId(rs.getLong("id"))
-        .setBookingId(rs.getLong("travel_booking_id"))
-        .setBookingType(
-            AttachmentBookingType
-                .ATTACHMENT_BOOKING_TYPE_TRAVEL)
+        .setBookingId(rs.getLong(tables.foreignKey()))
+        .setBookingType(bookingType)
         .setFileName(rs.getString("file_name"))
         .setStoredFileName(rs.getString("stored_file_name"))
         .setContentType(rs.getString("content_type"))
