@@ -1,0 +1,9 @@
+/* My emergency contacts (Figma M-19 / D-19) */
+
+/* Full width on phones (btn--block), only as wide as its text on desktop */
+@media (min-width: 768px) {
+    .add-contact {
+        width: auto;
+        align-self: flex-start;
+    }
+}

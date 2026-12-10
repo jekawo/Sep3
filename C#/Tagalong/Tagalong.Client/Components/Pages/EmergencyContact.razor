@@ -1,15 +1,20 @@
-﻿@page "/emergency-contacts"
+﻿@page "/account/emergency-contacts"
 @using System.ComponentModel.DataAnnotations
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.Request
 @inject IEmergencyContactService EmergencyContactService
 
-<div class="page page--form">
-    <BackButton Href="/trips" Label="My trips"/>
-    
-    <h1>Emergency contact</h1>
+<PageTitle>My emergency contacts – TagAlong</PageTitle>
 
-    <p class="text-muted">Your group can contact this person if something happens to you.</p>
+@* Figma: M-19 / D-19 My emergency contacts *@
+<div class="page page--form">
+    <PageHeader Title="My emergency contacts" BackHref="emergency" BackLabel="Emergency" />
+
+    <p class="text-small text-muted">
+        Who should be called if something happens to you on a trip. Visible to everyone on trips with you.
+    </p>
+
+    <h2>Add a contact</h2>
 
     <EditForm Model="@form"
               OnValidSubmit="AddEmergencyContactAsync"
@@ -24,7 +29,7 @@
 
             <InputText id="contactName"
                        @bind-Value="form.Name"
-                       placeholder="e.g. Mette Hansen"/>
+                       placeholder="e.g. Anne Haritova"/>
         </FormField>
 
         <FormField Label="Phone number"
@@ -35,7 +40,7 @@
             <InputText id="contactPhone"
                        type="tel"
                        @bind-Value="form.Phone"
-                       placeholder="e.g. +45 12 34 56 78"/>
+                       placeholder="+45 12 34 56 78"/>
         </FormField>
 
         <FormField Label="Relation (optional)"
@@ -44,7 +49,7 @@
 
             <InputText id="contactRelation"
                        @bind-Value="form.Relation"
-                       placeholder="e.g. Mother"/>
+                       placeholder="e.g. Mother, partner, friend"/>
         </FormField>
 
         <p class="text-caption text-muted">* Required</p>
@@ -59,9 +64,9 @@
             <div class="card card--flat">@saved</div>
         }
 
-        <button type="submit" class="btn btn--primary btn--block"
+        <button type="submit" class="btn btn--primary btn--block add-contact"
                 disabled="@saving">
-            @(saving ? "Saving..." : "Save emergency contact")
+            @(saving ? "Adding..." : "Add contact")
         </button>
     </EditForm>
 </div>

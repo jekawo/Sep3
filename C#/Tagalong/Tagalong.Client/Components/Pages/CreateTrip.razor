@@ -6,9 +6,7 @@
 @inject ITripService TripService
 
 <div class="page page--form">
-    <BackButton Href="/trips" Label="My trips"/>
-
-    <h1>New trip</h1>
+    <PageHeader Title="New trip" BackHref="trips" BackLabel="My trips" />
     <p>Start planning – you can invite people and add activities afterwards</p>
 
     <EditForm Model="@request"

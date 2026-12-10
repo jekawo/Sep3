@@ -4,11 +4,9 @@
 @inject NavigationManager Navigation
 
 <div class="page page--form">
-    <BackButton Href="@ActivitiesHref" Label="Activities"/>
+    <PageHeader Title="Add activity" BackHref="@ActivitiesHref" BackLabel="Activities" />
 
     @* TODO: Add TripSwitcher when implemented *@
-
-    <h1>Add activity</h1>
 
     <EditForm Model="@request"
               OnValidSubmit="CreateActivityAsync"
