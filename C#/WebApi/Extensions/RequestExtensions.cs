@@ -197,6 +197,46 @@ public static class RequestExtensions
         }
     }
 
+    // Also covers UpdateTravelBookingRequest, which inherits from it. The limits match the form.
+    extension(CreateTravelBookingRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            // IsDefined also catches numbers that are not a kind or transport, such as 7.
+            if (!Enum.IsDefined(request.Kind))
+            {
+                modelState.AddModelError(nameof(request.Kind), "Choose whether this is a booking or an agreement.");
+            }
+
+            if (request.Transport is not { } transport || !Enum.IsDefined(transport))
+            {
+                modelState.AddModelError(nameof(request.Transport), "Choose how you travel.");
+            }
+
+            Require(modelState, request.From, nameof(request.From), "Enter where you start or meet.");
+            RequireMaxLength(modelState, request.From, 120, nameof(request.From));
+            RequireMaxLength(modelState, request.To, 120, nameof(request.To));
+            RequireMaxLength(modelState, request.Place, 200, nameof(request.Place));
+            RequireMaxLength(modelState, request.Reference, 60, nameof(request.Reference));
+            RequireMaxLength(modelState, request.Comment, 500, nameof(request.Comment));
+
+            if (request.Date is null)
+            {
+                modelState.AddModelError(nameof(request.Date), "Choose a date.");
+            }
+
+            // Arrival before departure is allowed: a night train or a flight can arrive the next day.
+
+            // The list itself is null if the client sends "travellerIds": null.
+            if (request.TravellerIds is null || request.TravellerIds.Count == 0)
+            {
+                modelState.AddModelError(nameof(request.TravellerIds), "Choose at least one person who is travelling.");
+            }
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(CreateInviteLinkRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)
@@ -285,6 +325,14 @@ public static class RequestExtensions
         if (username?.Contains('@') == true)
         {
             modelState.AddModelError(key, UsernameRule);
+        }
+    }
+
+    private static void RequireMaxLength(ModelStateDictionary modelState, string? value, int maxLength, string key)
+    {
+        if (value?.Trim().Length > maxLength)
+        {
+            modelState.AddModelError(key, $"Keep it under {maxLength} characters.");
         }
     }
 

@@ -1,0 +1,82 @@
+syntax = "proto3";
+import "google/protobuf/empty.proto";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+service StayBookingService {
+  rpc CreateStayBooking(CreateStayBookingRequest) returns (StayBooking);
+  rpc ListStayBookings(ListStayBookingsRequest) returns (ListStayBookingsResponse);
+  rpc GetStayBooking(GetStayBookingRequest) returns (StayBooking);
+  rpc UpdateStayBooking(UpdateStayBookingRequest) returns (StayBooking);
+  rpc DeleteStayBooking(DeleteStayBookingRequest) returns (google.protobuf.Empty);
+}
+
+message StayGuest {
+  int64 user_id = 1;
+  string name = 2;
+}
+
+message StayBooking {
+  int64 id = 1;
+  int64 trip_id = 2;
+  string name = 3;
+  string address = 4;
+  string check_in = 5;
+  string check_out = 6;
+  string reference = 7;
+  optional double price = 8;
+  string comment = 9;
+  int64 created_by = 10;
+  string created_by_name = 11;
+  repeated StayGuest guests = 12;
+}
+
+message CreateStayBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+  string name = 3;
+  string address = 4;
+  string check_in = 5;
+  string check_out = 6;
+  string reference = 7;
+  optional double price = 8;
+  string comment = 9;
+  repeated int64 guest_ids = 10;
+}
+
+message ListStayBookingsRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+}
+
+message ListStayBookingsResponse {
+  repeated StayBooking stay_bookings = 1;
+}
+
+message GetStayBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+}
+
+message UpdateStayBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+  string name = 3;
+  string address = 4;
+  // yyyy-MM-dd
+  string check_in = 5;
+  string check_out = 6;
+  string reference = 7;
+  optional double price = 8;
+  string comment = 9;
+  repeated int64 guest_ids = 10;
+}
+
+message DeleteStayBookingRequest {
+  int64 requesting_user_id = 1;
+  int64 booking_id = 2;
+}

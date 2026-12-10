@@ -1,0 +1,61 @@
+@using Tagalong.Contracts.DTOs
+@inject SelectedTripState State
+@inject NavigationManager Nav
+
+@* The top of both Bookings pages (M-25): trip switcher, "Bookings" and the Stays / Travel switch.
+   Each tab is its own page, so the switch just navigates – and Back from "Add travel" lands on Travel again. *@
+@if (Trips.Count > 0)
+{
+    <TripSwitcher Trips="State.OrderForDisplay(Trips)"
+                  SelectedTripId="TripId"
+                  OnTripSelected="SwitchTrip" />
+}
+
+<h1>Bookings</h1>
+
+<SegmentedControl First="Stays"
+                  Second="Travel"
+                  SelectedIndex="@(Tab == BookingsTab.Stays ? 0 : 1)"
+                  SelectedIndexChanged="SwitchTab" />
+
+@code {
+    public enum BookingsTab { Stays, Travel }
+
+    [Parameter, EditorRequired] public List<TripDto> Trips { get; set; } = new();
+
+    [Parameter, EditorRequired] public int TripId { get; set; }
+
+    /// <summary>The tab of the page that uses this header.</summary>
+    [Parameter, EditorRequired] public BookingsTab Tab { get; set; }
+
+    /// <summary>Optional. When set, it is called instead of navigating to the other tab (used by the gallery).</summary>
+    [Parameter] public EventCallback<BookingsTab> OnTabSelected { get; set; }
+
+    /// <summary>Optional. When set, it is called instead of navigating to the other trip (used by the gallery).</summary>
+    [Parameter] public EventCallback<TripDto> OnTripSelected { get; set; }
+
+    private static string Segment(BookingsTab tab) => tab == BookingsTab.Stays ? "stays" : "travel";
+
+    private async Task SwitchTab(int index)
+    {
+        var tab = index == 0 ? BookingsTab.Stays : BookingsTab.Travel;
+        if (OnTabSelected.HasDelegate)
+        {
+            await OnTabSelected.InvokeAsync(tab);
+            return;
+        }
+        Nav.NavigateTo($"trips/{TripId}/bookings/{Segment(tab)}");
+    }
+
+    // Stay on the same tab, just for the other trip
+    private async Task SwitchTrip(TripDto trip)
+    {
+        if (OnTripSelected.HasDelegate)
+        {
+            await OnTripSelected.InvokeAsync(trip);
+            return;
+        }
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/bookings/{Segment(Tab)}");
+    }
+}

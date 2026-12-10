@@ -1,0 +1,33 @@
+<section class="stack">
+    <h2>FilePicker</h2>
+    <p class="text-small text-muted">
+        Pick a PDF or image – it shows up as "not saved yet". Nothing is uploaded here; the page does that when saving.
+        Try a file over 10 MB or a .txt to see the error.
+    </p>
+
+    <div class="file-picker-examples">
+        <div class="stack">
+            <p class="text-small text-muted">Empty (Add travel)</p>
+            <FilePicker PendingFiles="emptyPending" />
+            <p class="text-small">Picked: <strong>@emptyPending.Count</strong></p>
+        </div>
+
+        <div class="stack">
+            <p class="text-small text-muted">With a saved file (Edit travel) – "Remove" hides it</p>
+            <FilePicker ExistingFiles="existing"
+                        OnRemoveExistingFile="f => existing.Remove(f)"
+                        PendingFiles="editPending" />
+        </div>
+    </div>
+</section>
+
+@code {
+    private readonly List<PendingFile> emptyPending = new();
+    private readonly List<PendingFile> editPending = new();
+
+    private readonly List<TravelFileDto> existing = new()
+    {
+        new TravelFileDto { Id = 1, FileName = "dsb-ticket.pdf", ContentType = "application/pdf",
+                            SizeBytes = 240 * 1024, Url = "#" }
+    };
+}

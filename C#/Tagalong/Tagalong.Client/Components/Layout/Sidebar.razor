@@ -24,18 +24,26 @@
         <NavIcon Name="activities" />
         <span>Activities</span>
     </a>
-    <a class="sidebar__item@(EmergencyActive ? " active" : "")"
-       href="@EmergencyHref"
-       aria-current="@(EmergencyActive ? "page" : null)">
-        <NavIcon Name="phone" />
-        <span>Emergency</span>
-    </a>
 
     <a class="sidebar__item@(BudgetActive ? " active" : "")"
        href="@BudgetHref"
        aria-current="@(BudgetActive ? "page" : null)">
         <NavIcon Name="budget" />
         <span>Budget</span>
+    </a>
+  
+    <a class="sidebar__item@(BookingsActive ? " active" : "")"
+       href="@BookingsHref"
+       aria-current="@(BookingsActive ? "page" : null)">
+        <NavIcon Name="bookings" />
+        <span>Bookings</span>
+    </a>
+  
+    <a class="sidebar__item@(EmergencyActive ? " active" : "")"
+       href="@EmergencyHref"
+       aria-current="@(EmergencyActive ? "page" : null)">
+        <NavIcon Name="phone" />
+        <span>Emergency</span>
     </a>
 
     @* Bottom of the sidebar: who is logged in (links to Account), or sign in / sign up *@
@@ -66,6 +74,11 @@
 
     private bool BudgetActive => Section == NavSection.Budget;
     private bool AccountActive => Section == NavSection.Account;
+    private bool BookingsActive => Section == NavSection.Bookings;
+
+    // Same fallback: "/bookings" picks the trip itself.
+    private string BookingsHref =>
+        State.SelectedTripId is int id ? $"trips/{id}/bookings" : "bookings";
 
     // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
 using WebApi.Models.Trips;
 using Proto = Tagalong.Grpc;
@@ -13,6 +14,9 @@ public static class ProtoMappingExtensions
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string TimeFormat = "HH:mm:ss";
+
+    // travel_booking.proto sends times without seconds.
+    private const string TravelTimeFormat = "HH:mm";
 
     extension(Proto.Trip trip)
     {
@@ -173,6 +177,79 @@ public static class ProtoMappingExtensions
         };
     }
 
+    extension(StayBookingCreation stay)
+{
+    public Proto.CreateStayBookingRequest ToProto(long userId)
+    {
+        var request = new Proto.CreateStayBookingRequest
+        {
+            RequestingUserId = userId,
+            TripId = stay.TripId,
+            Name = stay.Name,
+            Address = stay.Address ?? string.Empty,
+            CheckIn = Format(stay.CheckIn),
+            CheckOut = Format(stay.CheckOut),
+            Reference = stay.Reference ?? string.Empty,
+            Comment = stay.Comment ?? string.Empty,
+            GuestIds = { stay.GuestIds }
+        };
+
+        if (stay.Price is { } price)
+        {
+            request.Price = (double)price;
+        }
+
+        return request;
+    }
+}
+
+extension(StayBookingUpdate stay)
+{
+    public Proto.UpdateStayBookingRequest ToProto(long userId)
+    {
+        var request = new Proto.UpdateStayBookingRequest
+        {
+            RequestingUserId = userId,
+            BookingId = stay.StayId,
+            Name = stay.Name,
+            Address = stay.Address ?? string.Empty,
+            CheckIn = Format(stay.CheckIn),
+            CheckOut = Format(stay.CheckOut),
+            Reference = stay.Reference ?? string.Empty,
+            Comment = stay.Comment ?? string.Empty,
+            GuestIds = { stay.GuestIds }
+        };
+
+        if (stay.Price is { } price)
+        {
+            request.Price = (double)price;
+        }
+
+        return request;
+    }
+}
+
+extension(Proto.StayBooking stay)
+{
+    public StayBooking ToModel() => new()
+    {
+        Id = stay.Id,
+        TripId = stay.TripId,
+        Name = stay.Name,
+        Address = NullIfEmpty(stay.Address),
+        CheckIn = DateOnly.ParseExact(
+            stay.CheckIn, DateFormat, CultureInfo.InvariantCulture),
+        CheckOut = DateOnly.ParseExact(
+            stay.CheckOut, DateFormat, CultureInfo.InvariantCulture),
+        Reference = NullIfEmpty(stay.Reference),
+        Price = stay.HasPrice ? (decimal)stay.Price : null,
+        Comment = NullIfEmpty(stay.Comment),
+        CreatedBy = new Participant(stay.CreatedBy, stay.CreatedByName),
+        Guests = stay.Guests
+            .Select(guest => new Participant(guest.UserId, guest.Name))
+            .ToList()
+    };
+}
     extension(TripActivity activity)
     {
         public Proto.UpdateActivityRequest ToProto(long userId)
@@ -211,6 +288,7 @@ public static class ProtoMappingExtensions
             new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt.ToDateTime());
     }
 
+    
     extension(Proto.PendingInvite invite)
     {
         public PendingInvite ToModel() => new(
@@ -221,6 +299,105 @@ public static class ProtoMappingExtensions
             invite.CreatedAt.ToDateTime(),
             invite.ExpiresAt.ToDateTime());
     }
+
+    extension(Proto.TravelBooking booking)
+    {
+        public TripTravelBooking ToModel() => new(
+            booking.Id,
+            booking.TripId,
+            ToContract(booking.Kind),
+            ToContract(booking.Transport),
+            booking.FromPlace,
+            NullIfEmpty(booking.ToPlace),
+            // A travel booking always has a date.
+            DateOnly.ParseExact(booking.Date, DateFormat, CultureInfo.InvariantCulture),
+            ParseTime(booking.DepartureTime),
+            ParseTime(booking.ArrivalTime),
+            NullIfEmpty(booking.Place),
+            NullIfEmpty(booking.Reference),
+            NullIfEmpty(booking.Comment),
+            new Participant(booking.CreatedBy, booking.CreatedByName),
+            booking.Travellers.Select(traveller => new Participant(traveller.UserId, traveller.Name)).ToList());
+    }
+
+    extension(TravelBookingDetails details)
+    {
+        public Proto.CreateTravelBookingRequest ToCreateProto(long userId, long tripId) => new()
+        {
+            RequestingUserId = userId,
+            TripId = tripId,
+            Kind = ToProto(details.Kind),
+            Transport = ToProto(details.Transport),
+            FromPlace = details.From,
+            ToPlace = details.To ?? string.Empty,
+            Date = Format(details.Date),
+            DepartureTime = FormatTravelTime(details.DepartureTime),
+            ArrivalTime = FormatTravelTime(details.ArrivalTime),
+            Place = details.Place ?? string.Empty,
+            Reference = details.Reference ?? string.Empty,
+            Comment = details.Comment ?? string.Empty,
+            TravellerIds = { details.TravellerIds }
+        };
+
+        public Proto.UpdateTravelBookingRequest ToUpdateProto(long userId, long bookingId) => new()
+        {
+            RequestingUserId = userId,
+            BookingId = bookingId,
+            Kind = ToProto(details.Kind),
+            Transport = ToProto(details.Transport),
+            FromPlace = details.From,
+            ToPlace = details.To ?? string.Empty,
+            Date = Format(details.Date),
+            DepartureTime = FormatTravelTime(details.DepartureTime),
+            ArrivalTime = FormatTravelTime(details.ArrivalTime),
+            Place = details.Place ?? string.Empty,
+            Reference = details.Reference ?? string.Empty,
+            Comment = details.Comment ?? string.Empty,
+            TravellerIds = { details.TravellerIds }
+        };
+    }
+
+    // The generated C# enums drop the TRAVEL_KIND_ / TRANSPORT_TYPE_ prefix, e.g. Proto.TransportType.Train.
+    private static Proto.TravelKind ToProto(TravelKind kind) => kind switch
+    {
+        TravelKind.Booking => Proto.TravelKind.Booking,
+        TravelKind.Agreement => Proto.TravelKind.Agreement,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown travel kind.")
+    };
+
+    private static TravelKind ToContract(Proto.TravelKind kind) => kind switch
+    {
+        Proto.TravelKind.Booking => TravelKind.Booking,
+        Proto.TravelKind.Agreement => TravelKind.Agreement,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown travel kind.")
+    };
+
+    private static Proto.TransportType ToProto(TransportType transport) => transport switch
+    {
+        TransportType.Train => Proto.TransportType.Train,
+        TransportType.Flight => Proto.TransportType.Flight,
+        TransportType.Bus => Proto.TransportType.Bus,
+        TransportType.Car => Proto.TransportType.Car,
+        TransportType.Ferry => Proto.TransportType.Ferry,
+        TransportType.Walk => Proto.TransportType.Walk,
+        TransportType.Other => Proto.TransportType.Other,
+        _ => throw new ArgumentOutOfRangeException(nameof(transport), transport, "Unknown transport type.")
+    };
+
+    private static TransportType ToContract(Proto.TransportType transport) => transport switch
+    {
+        Proto.TransportType.Train => TransportType.Train,
+        Proto.TransportType.Flight => TransportType.Flight,
+        Proto.TransportType.Bus => TransportType.Bus,
+        Proto.TransportType.Car => TransportType.Car,
+        Proto.TransportType.Ferry => TransportType.Ferry,
+        Proto.TransportType.Walk => TransportType.Walk,
+        Proto.TransportType.Other => TransportType.Other,
+        _ => throw new ArgumentOutOfRangeException(nameof(transport), transport, "Unknown transport type.")
+    };
+
+    private static string FormatTravelTime(TimeOnly? time) =>
+        time?.ToString(TravelTimeFormat, CultureInfo.InvariantCulture) ?? string.Empty;
 
     private static Proto.SplitType ToProto(SplitType splitType) => splitType switch
     {
@@ -251,5 +428,6 @@ public static class ProtoMappingExtensions
     private static TimeOnly? ParseTime(string value) => string.IsNullOrEmpty(value)
         ? null
         : TimeOnly.Parse(value, CultureInfo.InvariantCulture);
-    
 }
+
+

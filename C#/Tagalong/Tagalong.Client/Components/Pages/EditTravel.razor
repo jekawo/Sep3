@@ -1,0 +1,192 @@
+@page "/trips/{TripId:int}/bookings/travel/{TravelId:int}/edit"
+@using Tagalong.Client.Services.Interfaces
+@inject ITravelBookingService TravelService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Edit travel – TagAlong</PageTitle>
+
+@* Figma: M-29 Edit travel *@
+<div class="page page--form stack">
+
+    <h1>Edit travel</h1>
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip"/>
+    }
+
+    @if (loading)
+    {
+        <p class="text-muted loading-delayed">Loading…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+        <a class="btn btn--secondary" href="@ListHref">Back to travel</a>
+    }
+    else
+    {
+        <TravelForm Model="form"
+                    Members="members"
+                    CurrentUserId="Me.Id"
+                    ExistingFiles="existingFiles"
+                    OnRemoveExistingFile="RemoveExistingFile"
+                    PendingFiles="pendingFiles"
+                    SubmitText="Save changes"
+                    BusyText="Saving…"
+                    Busy="@(saving || deleting)"
+                    Error="@saveError"
+                    OnValidSubmit="SaveAsync">
+
+            <button type="button"
+                    class="delete-travel"
+                    disabled="@(saving || deleting)"
+                    @onclick="() => showDeleteDialog = true">
+                Delete travel
+            </button>
+        </TravelForm>
+
+        <ConfirmDialog Show="showDeleteDialog"
+                       Title="Delete this travel?"
+                       Body="The people travelling will stop seeing it. This can't be undone."
+                       ConfirmText="Delete"
+                       OnConfirm="DeleteAsync"
+                       OnCancel="() => showDeleteDialog = false"/>
+    }
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+    [Parameter] public int TravelId { get; set; }
+
+    private List<TripDto> trips = new();
+    private List<UserSummaryDto> members = new();
+    private TravelFormModel form = new();
+
+    private List<TravelFileDto> existingFiles = new();
+    private readonly List<TravelFileDto> removedFiles = new();
+    private List<PendingFile> pendingFiles = new();
+
+    private bool loading = true;
+    private string? loadError;
+    private bool saving;
+    private bool deleting;
+    private string? saveError;
+    private bool showDeleteDialog;
+
+    private string ListHref => $"trips/{TripId}/bookings/travel";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loadError = null;
+        saveError = null;
+        removedFiles.Clear();
+        pendingFiles = new List<PendingFile>();
+
+        try
+        {
+            var tripsTask = TripService.GetMyTripsAsync();
+            var travelTask = TravelService.GetTravelBookingAsync(TripId, TravelId);
+            await Task.WhenAll(tripsTask, travelTask);
+
+            trips = tripsTask.Result;
+            State.UpdateTrips(trips);
+
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+            var travel = travelTask.Result;
+            if (trip is null || travel is null)
+            {
+                loadError = "We couldn't find this travel.";
+                return;
+            }
+
+            // Only the person who added it can change it. The API refuses it too – this just says so
+            // before the form is filled in (e.g. when someone opens the /edit link directly).
+            if (travel.CreatedBy.Id != Me.Id)
+            {
+                loadError = "Only the person who added this travel can change it.";
+                return;
+            }
+
+            if (State.SelectedTripId != TripId)
+                State.Select(TripId);
+
+            members = trip.Participants;
+            form = TravelFormModel.FromTravel(travel);
+            existingFiles = travel.Files.ToList();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load the travel. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // A booking belongs to one trip, so picking another trip goes to that trip's travel list.
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+        Nav.NavigateTo($"trips/{trip.Id}/bookings/travel");
+    }
+
+    // Only hidden here – removedFiles is what "Save changes" should delete once files are built.
+    private void RemoveExistingFile(TravelFileDto file)
+    {
+        existingFiles.Remove(file);
+        removedFiles.Add(file);
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+
+        try
+        {
+            await TravelService.UpdateTravelBookingAsync(TripId, TravelId, form.ToUpdateRequest());
+
+            // TODO (files): delete removedFiles and upload pendingFiles here.
+            //               Until then, file changes on this page are not saved.
+
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't save the changes. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        showDeleteDialog = false;
+        deleting = true;
+        saveError = null;
+
+        try
+        {
+            await TravelService.DeleteTravelBookingAsync(TripId, TravelId);
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't delete the travel. Try again.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+}

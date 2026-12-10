@@ -1,0 +1,211 @@
+﻿@page "/trips/{TripId:int}/bookings/stays/{StayId:int}/edit"
+
+@using Tagalong.Contracts.Request
+@using Tagalong.Contracts.DTOs
+@using Tagalong.Client.Services.Interfaces
+
+@inject IStayBookingService StayBookingService
+@inject ITripService TripService
+@inject SelectedTripState State
+@inject CurrentUser Me
+@inject NavigationManager Nav
+
+<PageTitle>Edit stay – TagAlong</PageTitle>
+
+<div class="page page--form stack">
+
+    <h1>Edit stay</h1>
+
+    @if (trips.Count > 0)
+    {
+        <TripSwitcher Trips="State.OrderForDisplay(trips)"
+                      SelectedTripId="TripId"
+                      OnTripSelected="SwitchTrip"/>
+    }
+
+    @if (loading)
+    {
+        <p class="text-muted loading-delayed">Loading…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">
+            @loadError
+        </div>
+
+        <a class="btn btn--secondary" href="@ListHref">
+            Back to bookings
+        </a>
+    }
+    else
+    {
+        <StayForm Model="request"
+                  Members="members"
+                  CurrentUserId="Me.Id"
+                  SubmitText="Save changes"
+                  BusyText="Saving…"
+                  Busy="@(saving || deleting)"
+                  Error="@saveError"
+                  OnValidSubmit="SaveAsync">
+
+            <button type="button"
+                    class="delete-stay"
+                    disabled="@(saving || deleting)"
+                    @onclick="() => showDeleteDialog = true">
+                Delete stay
+            </button>
+
+        </StayForm>
+
+        <ConfirmDialog Show="showDeleteDialog"
+                       Title="Delete this stay?"
+                       Body="Everyone on the trip will stop seeing it. This can't be undone."
+                       ConfirmText="Delete"
+                       OnConfirm="DeleteAsync"
+                       OnCancel="() => showDeleteDialog = false"/>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int TripId { get; set; }
+
+    [Parameter]
+    public int StayId { get; set; }
+
+    private UpdateStayBookingRequest request = new();
+
+    private List<TripDto> trips = new();
+    private List<UserSummaryDto> members = new();
+
+    private bool loading = true;
+    private bool saving;
+    private bool deleting;
+    private bool showDeleteDialog;
+
+    private string? loadError;
+    private string? saveError;
+
+    private string ListHref => $"trips/{TripId}/bookings/stays";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        loadError = null;
+        saveError = null;
+        showDeleteDialog = false;
+
+        try
+        {
+            var tripsTask = TripService.GetMyTripsAsync();
+
+            var stayTask = StayBookingService.GetStayBookingAsync(
+                TripId, StayId);
+
+            await Task.WhenAll(tripsTask, stayTask);
+
+            trips = tripsTask.Result;
+            State.UpdateTrips(trips);
+
+            var trip = trips.FirstOrDefault(t => t.Id == TripId);
+            var stay = stayTask.Result;
+
+            if (trip is null || stay is null)
+            {
+                loadError = "We couldn't find this stay.";
+                return;
+            }
+
+            if (stay.CreatedBy.Id != Me.Id)
+            {
+                loadError = "Only the person who added this stay can change it.";
+                return;
+            }
+
+            if (State.SelectedTripId != TripId)
+                State.Select(TripId);
+
+            members = trip.Participants;
+
+            request = new UpdateStayBookingRequest
+            {
+                Name = stay.Name,
+                Address = stay.Address,
+                CheckIn = stay.CheckIn,
+                CheckOut = stay.CheckOut,
+                Reference = stay.Reference,
+                Price = stay.Price,
+                Comment = stay.Comment,
+                GuestIds = stay.Guests
+                    .Select(guest => (long)guest.Id)
+                    .ToList()
+            };
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load the stay. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void SwitchTrip(TripDto trip)
+    {
+        State.Select(trip.Id);
+
+        Nav.NavigateTo($"trips/{trip.Id}/bookings/stays");
+    }
+
+    private async Task SaveAsync()
+    {
+        saving = true;
+        saveError = null;
+
+        try
+        {
+            await StayBookingService.UpdateStayBookingAsync(
+                TripId,
+                StayId,
+                request
+            );
+
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't save the changes. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        showDeleteDialog = false;
+        deleting = true;
+        saveError = null;
+
+        try
+        {
+            await StayBookingService.DeleteStayBookingAsync(
+                TripId,
+                StayId
+            );
+
+            Nav.NavigateTo(ListHref);
+        }
+        catch (Exception)
+        {
+            saveError = "We couldn't delete the stay. Try again.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+}
