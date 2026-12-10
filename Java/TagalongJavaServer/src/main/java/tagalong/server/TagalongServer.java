@@ -48,6 +48,13 @@ public class TagalongServer
 
     server.start();
 
+    // Stop taking requests first, then close the pooled database connections.
+    Runtime.getRuntime().addShutdownHook(new Thread(() ->
+    {
+      server.shutdown();
+      DatabaseConnection.close();
+    }));
+
     System.out.println("Tagalong gRPC server started on port 5001");
 
     server.awaitTermination();

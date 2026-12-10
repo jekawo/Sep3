@@ -24,8 +24,11 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IExpenseService, HttpExpenseService>(client =>
             client.BaseAddress = ApiBaseAddress);
         
-        services.AddHttpClient<ITripService, HttpTripService>(client =>
+        // Pages use ITripService, which keeps the trip list for a short time (CachedTripService)
+        // and calls the API through HttpTripService.
+        services.AddHttpClient<HttpTripService>(client =>
             client.BaseAddress = ApiBaseAddress);
+        services.AddScoped<ITripService, CachedTripService>();
         
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = ApiBaseAddress);

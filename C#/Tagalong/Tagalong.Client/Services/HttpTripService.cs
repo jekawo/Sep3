@@ -19,7 +19,8 @@ public class HttpTripService : ITripService
         this.cache = cache;
     }
 
-    public async Task<List<TripDto>> GetMyTripsAsync()
+    // Always asks the API. CachedTripService decides when to call this.
+    public async Task<List<TripDto>> GetMyTripsAsync(bool refresh = false)
     {
         // A copy, so a page changing its list does not change the cached one.
         return new List<TripDto>(await cache.GetOrAddAsync(ApiCache.TripListKey, FetchMyTripsAsync));
