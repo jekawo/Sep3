@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
+using WebApi.Services;
 using WebApi.Extensions;
 using WebApi.Services.Interfaces;
 
@@ -11,7 +13,7 @@ namespace WebApi.Controllers;
 [Route("api")]
 [Authorize]
 [ApiController]
-public class ActivitiesController(IActivityService activityService) : ControllerBase
+public class ActivitiesController(IActivityService activityService, ITripNotifier notifier) : ControllerBase
 {
     [HttpPost("trips/{tripId:long}/activities")]
     public async Task<IActionResult> AddActivity(long tripId, [FromBody] CreateActivityRequest request)
@@ -22,6 +24,8 @@ public class ActivitiesController(IActivityService activityService) : Controller
         }
 
         var activity = await activityService.Add(User.GetUserId(), tripId, request);
+
+        await notifier.Changed(tripId, LiveScope.Activities);
 
         // 201 Created, with a Location header pointing at GetActivityById for the new activity.
         return CreatedAtAction(nameof(GetActivityById), new { id = activity.Id }, activity);
@@ -49,19 +53,34 @@ public class ActivitiesController(IActivityService activityService) : Controller
 
         var result = await activityService.Update(User.GetUserId(), id, request);
 
-        return result.Succeeded ? Ok(result.Value) : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifier.Changed(result.Value!.TripId, LiveScope.Activities);
+
+        return Ok(result.Value);
     }
 
     // No body: calling the endpoint is the upvote.
     [HttpPost("activities/{id:long}/vote")]
     public async Task<IActionResult> Vote(long id)
     {
-        return Ok(await activityService.Upvote(User.GetUserId(), id));
+        var activity = await activityService.Upvote(User.GetUserId(), id);
+
+        await notifier.Changed(activity.TripId, LiveScope.Activities);
+
+        return Ok(activity);
     }
 
     [HttpDelete("activities/{id:long}/vote")]
     public async Task<IActionResult> RemoveVote(long id)
     {
-        return Ok(await activityService.RemoveVote(User.GetUserId(), id));
+        var activity = await activityService.RemoveVote(User.GetUserId(), id);
+
+        await notifier.Changed(activity.TripId, LiveScope.Activities);
+
+        return Ok(activity);
     }
 }

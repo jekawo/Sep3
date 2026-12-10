@@ -22,6 +22,15 @@ public class TokenStore
 
     public LoginResponse? Tokens { get; private set; }
 
+    /// <summary>Raised when the tokens are removed: logout, or a session that could not be renewed.</summary>
+    public event Action? SignedOut;
+
+    /// <summary>
+    /// The id of the SignalR connection, sent with every request so the server does not tell
+    /// this client about its own writes. It lives here because every request already gets this object.
+    /// </summary>
+    public string? LiveConnectionId { get; set; }
+
     public TokenStore(
         IJSRuntime js,
         IAuthService authService,
@@ -175,6 +184,8 @@ public class TokenStore
         Tokens = null;
 
         authStateProvider.SetAnonymousUser();
+
+        SignedOut?.Invoke();
 
         await js.InvokeVoidAsync(
             "sessionStorage.removeItem", StorageKey);
