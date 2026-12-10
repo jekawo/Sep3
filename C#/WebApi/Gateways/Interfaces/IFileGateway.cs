@@ -2,6 +2,10 @@ using WebApi.Models;
 
 namespace WebApi.Gateways.Interfaces;
 
+/// <summary>
+/// Defines the contract for accessing booking attachment
+/// metadata and checking upload permissions.
+/// </summary>
 public interface IFileGateway
 {
     Task CheckUploadAccess(

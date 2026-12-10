@@ -1,5 +1,9 @@
 namespace WebApi.Models;
 
+/// <summary>
+/// Represents attachment metadata retrieved from the database,
+/// including its booking relation and internal storage reference.
+/// </summary>
 public class BookingAttachment
 {
     public long Id { get; set; }

@@ -3,6 +3,10 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Extensions;
 
+/// <summary>
+/// Maps booking attachment models and booking types
+/// between the Web API and gRPC representations.
+/// </summary>
 public static class BookingAttachmentExtensions
 {
     public static Proto.AttachmentBookingType ToProto(

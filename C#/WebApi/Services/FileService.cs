@@ -1,11 +1,15 @@
 using WebApi.Models;
 using WebApi.Services.Interfaces;
+using Grpc.Core;
+using WebApi.Gateways.Interfaces;
 
 namespace WebApi.Services;
 
 public class FileService(
     IConfiguration configuration,
-    IWebHostEnvironment environment) : IFileService
+    IWebHostEnvironment environment,
+    IFileGateway fileGateway, 
+    ILogger<FileService> logger) : IFileService
 {
     //File validation 
     private const long MaxFileSize = 5 * 1024 * 1024;
@@ -41,7 +45,53 @@ public class FileService(
             }
         };
     
-    public async Task<StoredFile> Upload(IFormFile file)
+    
+    public async Task<BookingAttachment> Upload(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType,
+        IFormFile file)
+    {
+        // Verify that the user is allowed to modify the booking.
+        await fileGateway.CheckUploadAccess(
+            userId, bookingId, bookingType);
+
+        // Validate and store the physical file.
+        StoredFile storedFile = await SaveFile(file);
+
+        try
+        {
+            // Persist attachment metadata in the database.
+            return await fileGateway.Create(
+                userId,
+                bookingId,
+                bookingType,
+                storedFile);
+        }
+        catch (RpcException ex) when (
+            ex.StatusCode == StatusCode.InvalidArgument ||
+            ex.StatusCode == StatusCode.PermissionDenied ||
+            (ex.StatusCode == StatusCode.ResourceExhausted &&
+             ex.Status.Detail ==
+             "A booking can have a maximum of 10 files."))
+        {
+            // Remove the physical file when metadata creation is rejected.
+            DeleteStoredFile(storedFile.StoredFileName);
+
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // Preserve the file if the database outcome is uncertain.
+            logger.LogError(ex,
+                "Attachment metadata creation failed for {StoredFileName}.",
+                storedFile.StoredFileName);
+
+            throw;
+        }
+    }
+    
+    private async Task<StoredFile> SaveFile(IFormFile file)
     {
         if (file == null || file.Length == 0)
         {
@@ -152,4 +202,31 @@ private static async Task<bool> HasValidSignatureAsync(
 
     return header.SequenceEqual(expectedSignature);
 }
+
+private void DeleteStoredFile(string storedFileName)
+{
+    try
+    {
+        string storagePath = configuration["FileStorage:Path"]
+                             ?? throw new InvalidOperationException(
+                                 "File storage path is not configured.");
+
+        string uploadFolder = Path.GetFullPath(
+            storagePath,
+            environment.ContentRootPath);
+
+        string filePath = Path.Combine(
+            uploadFolder,
+            storedFileName);
+
+        File.Delete(filePath);
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex,
+            "Failed to clean up stored file {StoredFileName}.",
+            storedFileName);
+    }
+}
+
 }

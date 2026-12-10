@@ -6,6 +6,10 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>
+/// Implements the file gateway using gRPC communication
+/// with the Java data server.
+/// </summary>
 public class GrpcFileGateway(
     Proto.BookingAttachmentService.BookingAttachmentServiceClient client)
     : IFileGateway
