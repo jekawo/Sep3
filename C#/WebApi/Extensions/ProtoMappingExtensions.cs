@@ -173,6 +173,79 @@ public static class ProtoMappingExtensions
         };
     }
 
+    extension(StayBookingCreation stay)
+{
+    public Proto.CreateStayBookingRequest ToProto(long userId)
+    {
+        var request = new Proto.CreateStayBookingRequest
+        {
+            RequestingUserId = userId,
+            TripId = stay.TripId,
+            Name = stay.Name,
+            Address = stay.Address ?? string.Empty,
+            CheckIn = Format(stay.CheckIn),
+            CheckOut = Format(stay.CheckOut),
+            Reference = stay.Reference ?? string.Empty,
+            Comment = stay.Comment ?? string.Empty,
+            GuestIds = { stay.GuestIds }
+        };
+
+        if (stay.Price is { } price)
+        {
+            request.Price = (double)price;
+        }
+
+        return request;
+    }
+}
+
+extension(StayBookingUpdate stay)
+{
+    public Proto.UpdateStayBookingRequest ToProto(long userId)
+    {
+        var request = new Proto.UpdateStayBookingRequest
+        {
+            RequestingUserId = userId,
+            BookingId = stay.StayId,
+            Name = stay.Name,
+            Address = stay.Address ?? string.Empty,
+            CheckIn = Format(stay.CheckIn),
+            CheckOut = Format(stay.CheckOut),
+            Reference = stay.Reference ?? string.Empty,
+            Comment = stay.Comment ?? string.Empty,
+            GuestIds = { stay.GuestIds }
+        };
+
+        if (stay.Price is { } price)
+        {
+            request.Price = (double)price;
+        }
+
+        return request;
+    }
+}
+
+extension(Proto.StayBooking stay)
+{
+    public StayBooking ToModel() => new()
+    {
+        Id = stay.Id,
+        TripId = stay.TripId,
+        Name = stay.Name,
+        Address = NullIfEmpty(stay.Address),
+        CheckIn = DateOnly.ParseExact(
+            stay.CheckIn, DateFormat, CultureInfo.InvariantCulture),
+        CheckOut = DateOnly.ParseExact(
+            stay.CheckOut, DateFormat, CultureInfo.InvariantCulture),
+        Reference = NullIfEmpty(stay.Reference),
+        Price = stay.HasPrice ? (decimal)stay.Price : null,
+        Comment = NullIfEmpty(stay.Comment),
+        CreatedBy = new Participant(stay.CreatedBy, stay.CreatedByName),
+        Guests = stay.Guests
+            .Select(guest => new Participant(guest.UserId, guest.Name))
+            .ToList()
+    };
+}
     extension(TripActivity activity)
     {
         public Proto.UpdateActivityRequest ToProto(long userId)
@@ -211,6 +284,7 @@ public static class ProtoMappingExtensions
             new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt.ToDateTime());
     }
 
+    
     extension(Proto.PendingInvite invite)
     {
         public PendingInvite ToModel() => new(
@@ -251,5 +325,6 @@ public static class ProtoMappingExtensions
     private static TimeOnly? ParseTime(string value) => string.IsNullOrEmpty(value)
         ? null
         : TimeOnly.Parse(value, CultureInfo.InvariantCulture);
-    
 }
+
+

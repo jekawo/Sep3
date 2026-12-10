@@ -1,6 +1,7 @@
 using Tagalong.Contracts.Response;
 using WebApi.Models.Trips;
 using WebApi.Models.User;
+using Tagalong.Contracts.DTOs;
 
 namespace WebApi.Extensions;
 
@@ -92,5 +93,21 @@ public static class ResponseMappingExtensions
             "Pending",
             invite.CreatedAt,
             invite.ExpiresAt);
+    }
+    
+    extension(StayBooking stay)
+    {
+        public StayBookingResponse ToResponse() => new(
+            stay.Id,
+            stay.TripId,
+            stay.Name,
+            stay.Address,
+            stay.CheckIn,
+            stay.CheckOut,
+            stay.Reference,
+            stay.Price,
+            stay.Comment,
+            stay.CreatedBy.ToResponse(),
+            stay.Guests.Select(guest => guest.ToResponse()).ToList());
     }
 }

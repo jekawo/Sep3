@@ -52,6 +52,7 @@ public class Program
         builder.Services.AddGrpcClient<Proto.BudgetService.BudgetServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.ExpenseService.ExpenseServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.StayBookingService.StayBookingServiceClient>(o => o.Address = dataServer);
 
         // Services only know the gateway interfaces, so changing the registration here swaps the
         // data source without touching them. If one interface is registered twice, the last one wins.
@@ -65,6 +66,7 @@ public class Program
         builder.Services.AddScoped<IBudgetGateway, GrpcBudgetGateway>();
         builder.Services.AddScoped<IExpenseGateway, GrpcExpenseGateway>();
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
+        builder.Services.AddScoped<IStayBookingGateway, GrpcStayBookingGateway>();
 
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddScoped<IUserService, UserService>();
@@ -73,6 +75,7 @@ public class Program
         builder.Services.AddScoped<IInviteService, InviteService>();
         builder.Services.AddScoped<IBudgetService, BudgetService>();
         builder.Services.AddScoped<IExpenseService, ExpenseService>();
+        builder.Services.AddScoped<IStayBookingService, StayBookingService>();
         
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();

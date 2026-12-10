@@ -34,6 +34,7 @@ public class TagalongServer
         .addService(new TravelBookingServiceImpl(new TravelBookingDAOImpl(), tripAccess))
         .addService(new EmergencyContactServiceImpl(
             new EmergencyContactDAOImpl(), tripAccess))
+        .addService(new StayBookingServiceImpl(new StayBookingDAOImpl(), tripAccess))
         .build();
 
     try (Connection connection = DatabaseConnection.getConnection())
