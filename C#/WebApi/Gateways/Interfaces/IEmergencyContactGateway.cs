@@ -13,4 +13,11 @@ public interface IEmergencyContactGateway
         long tripId,
         long requestingUserId);
     Task<List<EmergencyContact>> GetByUser(long userId);
+    Task<EmergencyContact> Update(
+        long userId,
+        string currentPhone,
+        string name,
+        string phone,
+        string? relation);
+    Task Delete(long userId, string phone);
 }

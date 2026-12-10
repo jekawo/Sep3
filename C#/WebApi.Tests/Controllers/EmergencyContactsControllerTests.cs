@@ -52,6 +52,23 @@ public class EmergencyContactsControllerTests
                 new("Anne Haritova", "+4512345678", "Mother")
             });
         }
+
+        public string? UpdatedPhone { get; private set; }
+
+        public Task<EmergencyContactDto> Update(
+            long userId, string currentPhone, UpdateEmergencyContactRequest request)
+        {
+            UpdatedPhone = currentPhone;
+            return Task.FromResult(new EmergencyContactDto(request.Name, request.Phone, request.Relation));
+        }
+
+        public (long UserId, string Phone)? Deleted { get; private set; }
+
+        public Task Delete(long userId, string phone)
+        {
+            Deleted = (userId, phone);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
@@ -142,5 +159,51 @@ public class EmergencyContactsControllerTests
         Assert.IsType<UnprocessableEntityObjectResult>(result);
 
         Assert.False(service.GetCalled);
+    }
+
+    [Fact]
+    public async Task Update_ReturnsUpdatedContact()
+    {
+        var service = new FakeService();
+        var controller = CreateController(service);
+
+        var result = await controller.UpdateEmergencyContact("+4512345678", new UpdateEmergencyContactRequest
+        {
+            Name = "Anne Haritova",
+            Phone = "+4587654321"
+        });
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var contact = Assert.IsType<EmergencyContactDto>(ok.Value);
+        Assert.Equal("+4587654321", contact.Phone);
+        Assert.Equal("+4512345678", service.UpdatedPhone);
+    }
+
+    [Fact]
+    public async Task Update_RejectsInvalidPhone()
+    {
+        var service = new FakeService();
+        var controller = CreateController(service);
+
+        var result = await controller.UpdateEmergencyContact("+4512345678", new UpdateEmergencyContactRequest
+        {
+            Name = "Anne Haritova",
+            Phone = "123"
+        });
+
+        Assert.IsType<UnprocessableEntityObjectResult>(result);
+        Assert.Null(service.UpdatedPhone);
+    }
+
+    [Fact]
+    public async Task Delete_UsesAuthenticatedUserId()
+    {
+        var service = new FakeService();
+        var controller = CreateController(service);
+
+        var result = await controller.DeleteEmergencyContact("+4512345678");
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal((2L, "+4512345678"), service.Deleted);
     }
 }

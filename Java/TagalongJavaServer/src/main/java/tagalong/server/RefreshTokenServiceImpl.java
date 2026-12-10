@@ -33,7 +33,7 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
         if (request.getTokenHash().isBlank() || !request.hasExpiresAt())
         {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("token_hash og expires_at skal udfyldes")
+                    .withDescription("token_hash and expires_at must be filled in")
                     .asRuntimeException());
             return;
         }
@@ -50,7 +50,7 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
             if (FOREIGN_KEY_VIOLATION.equals(e.getSQLState()))
             {
                 responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Bruger findes ikke")
+                        .withDescription("The user does not exist")
                         .asRuntimeException());
             }
             else
@@ -73,7 +73,7 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
                         responseObserver.onCompleted();
                     },
                     () -> responseObserver.onError(Status.NOT_FOUND
-                            .withDescription("Token findes ikke")
+                            .withDescription("The token does not exist")
                             .asRuntimeException()));
         }
         catch (SQLException e)
@@ -138,6 +138,6 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

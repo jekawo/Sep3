@@ -11,4 +11,8 @@ public interface IEmergencyContactService
     Task<EmergencyContactDto> AddEmergencyContactAsync(AddEmergencyContactRequest request);
 
     Task<List<EmergencyContactDto>> GetMineAsync();
+
+    Task<EmergencyContactDto> UpdateEmergencyContactAsync(string currentPhone, UpdateEmergencyContactRequest request);
+
+    Task DeleteEmergencyContactAsync(string phone);
 }

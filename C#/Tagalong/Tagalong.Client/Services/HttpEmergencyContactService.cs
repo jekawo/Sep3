@@ -53,6 +53,37 @@ public class HttpEmergencyContactService(
                    "Could not add emergency contact.");
     }
 
+    public async Task<EmergencyContactDto> UpdateEmergencyContactAsync(
+        string currentPhone, UpdateEmergencyContactRequest request)
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(
+                tokenStore,
+                HttpMethod.Put,
+                $"/api/emergencycontacts/{Uri.EscapeDataString(currentPhone)}",
+                request);
+
+        var contact = await response.Content
+            .ReadFromJsonAsync<EmergencyContactDto>();
+
+        cache.InvalidateEveryTrip(LiveScope.Contacts);
+
+        return contact
+               ?? throw new InvalidOperationException(
+                   "Could not update emergency contact.");
+    }
+
+    public async Task DeleteEmergencyContactAsync(string phone)
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(
+                tokenStore,
+                HttpMethod.Delete,
+                $"/api/emergencycontacts/{Uri.EscapeDataString(phone)}");
+
+        cache.InvalidateEveryTrip(LiveScope.Contacts);
+    }
+
     public async Task<List<EmergencyContactDto>> GetMineAsync()
     {
         using HttpResponseMessage response =

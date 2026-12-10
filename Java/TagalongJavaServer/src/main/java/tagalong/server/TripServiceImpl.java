@@ -35,13 +35,13 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
     {
         if (request.getTitle().isBlank())
         {
-            responseObserver.onError(invalid("Titel skal udfyldes"));
+            responseObserver.onError(invalid("Title must be filled in"));
             return;
         }
 
         if (request.hasBudget() && request.getBudget() < 0)
         {
-            responseObserver.onError(invalid("Budgettet kan ikke være negativt"));
+            responseObserver.onError(invalid("The budget cannot be negative"));
             return;
         }
 
@@ -54,13 +54,13 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         }
         catch (DateTimeParseException e)
         {
-            responseObserver.onError(invalid("Datoer skal have formatet yyyy-MM-dd"));
+            responseObserver.onError(invalid("Dates must have the format yyyy-MM-dd"));
             return;
         }
 
         if (start != null && end != null && end.isBefore(start))
         {
-            responseObserver.onError(invalid("Slutdato kan ikke ligge før startdato!!!!"));
+            responseObserver.onError(invalid("End date cannot be before start date"));
             return;
         }
 
@@ -78,7 +78,7 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
             if (FOREIGN_KEY_VIOLATION.equals(e.getSQLState()))
             {
                 responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Bruger findes ikke")
+                        .withDescription("The user does not exist")
                         .asRuntimeException());
             }
             else
@@ -152,7 +152,7 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
     {
         if (request.hasBudget() && request.getBudget() < 0)
         {
-            responseObserver.onError(invalid("Budgettet kan ikke være negativt"));
+            responseObserver.onError(invalid("The budget cannot be negative"));
             return;
         }
 
@@ -192,6 +192,6 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

@@ -27,6 +27,29 @@ public class EmergencyContactsController(
         return StatusCode(StatusCodes.Status201Created, contact);
     }
 
+    [HttpPut("{phone}")]
+    public async Task<IActionResult> UpdateEmergencyContact(
+        string phone, [FromBody] UpdateEmergencyContactRequest request)
+    {
+        if (!request.Validate(ModelState))
+        {
+            return UnprocessableEntity(ModelState);
+        }
+
+        var contact = await emergencyContactService.Update(
+            User.GetUserId(), phone, request);
+
+        return Ok(contact);
+    }
+
+    [HttpDelete("{phone}")]
+    public async Task<IActionResult> DeleteEmergencyContact(string phone)
+    {
+        await emergencyContactService.Delete(User.GetUserId(), phone);
+
+        return NoContent();
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetMyEmergencyContacts()
     {

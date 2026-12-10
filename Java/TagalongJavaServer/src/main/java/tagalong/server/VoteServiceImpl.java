@@ -34,7 +34,7 @@ public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
                 && request.getValue() != VoteValue.VOTE_VALUE_DOWN)
         {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("value skal være UP eller DOWN")
+                    .withDescription("value must be UP or DOWN")
                     .asRuntimeException());
             return;
         }
@@ -86,7 +86,7 @@ public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
         Activity activity = activityDAO.findById(activityId).orElse(null);
         if (activity == null)
         {
-            throw Status.NOT_FOUND.withDescription("Aktiviteten findes ikke").asRuntimeException();
+            throw Status.NOT_FOUND.withDescription("The activity does not exist").asRuntimeException();
         }
         tripAccess.checkMember(activity.getTripId(), userId);
     }
@@ -94,6 +94,6 @@ public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

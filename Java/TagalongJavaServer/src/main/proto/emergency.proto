@@ -1,5 +1,6 @@
 
 syntax = "proto3";
+import "google/protobuf/empty.proto";
 
 package tagalong;
 
@@ -16,6 +17,12 @@ service EmergencyContactService {
 
   rpc GetMyEmergencyContacts(GetMyEmergencyContactsRequest)
       returns (GetMyEmergencyContactsResponse);
+
+  rpc UpdateEmergencyContact(UpdateEmergencyContactRequest)
+      returns (EmergencyContact);
+
+  rpc DeleteEmergencyContact(DeleteEmergencyContactRequest)
+      returns (google.protobuf.Empty);
 }
 
 message EmergencyContact {
@@ -54,4 +61,18 @@ message GetMyEmergencyContactsRequest {
 
 message GetMyEmergencyContactsResponse {
   repeated EmergencyContact contacts = 1;
+}
+
+// A user's contacts are told apart by phone number.
+message UpdateEmergencyContactRequest {
+  int64 requesting_user_id = 1;
+  string current_phone = 2;
+  string name = 3;
+  string phone = 4;
+  string relation = 5;
+}
+
+message DeleteEmergencyContactRequest {
+  int64 requesting_user_id = 1;
+  string phone = 2;
 }

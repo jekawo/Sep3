@@ -42,6 +42,8 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
             request.getStartTime(),
             request.getEndTime());
 
+        ActivityValidator.validateLink(request.getLink());
+
         tripAccess.checkMember(request.getTripId(),
             request.getRequestingUserId());
 
@@ -153,7 +155,7 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
             if (activity == null)
             {
                 responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Aktiviteten findes ikke")
+                        .withDescription("The activity does not exist")
                         .asRuntimeException());
                 return;
             }
@@ -226,6 +228,6 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

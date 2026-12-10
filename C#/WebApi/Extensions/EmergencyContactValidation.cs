@@ -17,21 +17,21 @@ public static class EmergencyContactValidation
 
         if (name.Length == 0)
         {
-            modelState.AddModelError(nameof(request.Name), "Navn er påkrævet.");
+            modelState.AddModelError(nameof(request.Name), "Name is required.");
         }
         else if (name.Length > MaxName)
         {
-            modelState.AddModelError(nameof(request.Name), $"Navn må højst være {MaxName} tegn.");
+            modelState.AddModelError(nameof(request.Name), $"Name must be at most {MaxName} characters.");
         }
 
         if (!PhonePattern.IsMatch(phone))
         {
-            modelState.AddModelError(nameof(request.Phone), "Telefonnummer skal have 8-15 cifre.");
+            modelState.AddModelError(nameof(request.Phone), "Phone number must have 8-15 digits.");
         }
 
         if (request.Relation is { } relation && relation.Trim().Length > MaxRelation)
         {
-            modelState.AddModelError(nameof(request.Relation), $"Relation må højst være {MaxRelation} tegn.");
+            modelState.AddModelError(nameof(request.Relation), $"Relation must be at most {MaxRelation} characters.");
         }
 
         return modelState.IsValid;

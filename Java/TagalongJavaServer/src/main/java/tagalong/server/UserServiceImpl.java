@@ -29,7 +29,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         if (request.getEmail().isBlank() || request.getUsername().isBlank()
                 || request.getPasswordHash().isBlank() || request.getPasswordSalt().isBlank()) {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("email, username, password_hash og password_salt skal udfyldes")
+                    .withDescription("email, username, password_hash and password_salt must be filled in")
                     .asRuntimeException());
             return;
         }
@@ -38,7 +38,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         // an email.
         if (request.getUsername().contains("@")) {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("Brugernavnet må ikke indeholde @")
+                    .withDescription("The username cannot contain @")
                     .asRuntimeException());
             return;
         }
@@ -55,7 +55,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         } catch (SQLException e) {
             if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
                 responseObserver.onError(Status.ALREADY_EXISTS
-                        .withDescription("E-mailen eller brugernavnet er allerede i brug")
+                        .withDescription("The email or username is already in use")
                         .asRuntimeException());
             } else {
                 responseObserver.onError(internalError(e));
@@ -72,7 +72,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
                         responseObserver.onCompleted();
                     },
                     () -> responseObserver.onError(Status.NOT_FOUND
-                            .withDescription("Bruger findes ikke")
+                            .withDescription("The user does not exist")
                             .asRuntimeException()));
         } catch (SQLException e) {
             responseObserver.onError(internalError(e));
@@ -104,7 +104,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
     public void updateUser(UpdateUserRequest request, StreamObserver<UpdateUserResult> responseObserver) {
         if (request.hasPasswordHash() != request.hasPasswordSalt()) {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("password_hash og password_salt skal sendes sammen")
+                    .withDescription("password_hash and password_salt must be sent together")
                     .asRuntimeException());
             return;
         }
@@ -118,7 +118,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         // A sent field must have a value; leave it out to keep the current one.
         if (isBlank(email) || isBlank(username) || isBlank(name) || isBlank(password) || isBlank(salt)) {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("Felter der sendes, må ikke være tomme")
+                    .withDescription("Fields that are sent cannot be empty")
                     .asRuntimeException());
             return;
         }
@@ -126,7 +126,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         // The same rule as createUser: login accepts a username or an email.
         if (username != null && username.contains("@")) {
             responseObserver.onError(Status.INVALID_ARGUMENT
-                    .withDescription("Brugernavnet må ikke indeholde @")
+                    .withDescription("The username cannot contain @")
                     .asRuntimeException());
             return;
         }
@@ -141,12 +141,12 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
             if (!updated) {
                 boolean userExists = userDAO.findById(request.getUserId()).isPresent();
                 if (!userExists) {
-                    responseObserver.onError(Status.NOT_FOUND.withDescription("Bruger findes ikke").asRuntimeException());
+                    responseObserver.onError(Status.NOT_FOUND.withDescription("The user does not exist").asRuntimeException());
                     return;
                 }
                 if (!nothingToUpdate) {
                     // The user existed when the update ran but not when we looked, or the reverse.
-                    responseObserver.onError(Status.ABORTED.withDescription("Brugeren blev ændret samtidig, prøv igen").asRuntimeException());
+                    responseObserver.onError(Status.ABORTED.withDescription("The user was changed at the same time, try again").asRuntimeException());
                     return;
                 }
                 // Nothing was sent, so nothing changed: answer with updated = false.
@@ -158,7 +158,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         } catch (SQLException e) {
             if (UNIQUE_VIOLATION.equals(e.getSQLState())) {
                 responseObserver.onError(Status.ALREADY_EXISTS
-                        .withDescription("E-mailen eller brugernavnet er allerede i brug")
+                        .withDescription("The email or username is already in use")
                         .asRuntimeException());
             } else {
                 responseObserver.onError(internalError(e));
@@ -179,12 +179,12 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
                     responseObserver.onCompleted();
                 },
                 () -> responseObserver.onError(Status.NOT_FOUND
-                        .withDescription("Bruger findes ikke")
+                        .withDescription("The user does not exist")
                         .asRuntimeException()));
     }
 
     private io.grpc.StatusRuntimeException internalError(SQLException e) {
         e.printStackTrace();
-        return Status.INTERNAL.withDescription("Databasefejl").asRuntimeException();
+        return Status.INTERNAL.withDescription("Database error").asRuntimeException();
     }
 }

@@ -16,6 +16,7 @@ public class ActivityService(IActivityGateway activities, IVoteGateway votes) : 
             tripId,
             request.Title,
             request.Description,
+            request.Link,
             request.Date,
             request.StartTime,
             request.EndTime,

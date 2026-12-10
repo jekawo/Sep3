@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class EmergencyContactDAOImpl implements EmergencyContactDAO
 {
@@ -150,6 +151,55 @@ public class EmergencyContactDAOImpl implements EmergencyContactDAO
 
                 return contacts;
             }
+        }
+    }
+
+    @Override
+    public Optional<EmergencyContact> update(
+        long userId, String currentPhone, String name, String phone, String relation)
+            throws SQLException
+    {
+        String sql = """
+                UPDATE emergency_contacts
+                SET name = ?, phone = ?, relation = ?
+                WHERE user_id = ? AND phone = ?
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setString(1, name);
+            statement.setString(2, phone);
+            statement.setString(3, relation.isEmpty() ? null : relation);
+            statement.setLong(4, userId);
+            statement.setString(5, currentPhone);
+
+            if (statement.executeUpdate() == 0)
+            {
+                return Optional.empty();
+            }
+
+            return Optional.of(EmergencyContact.newBuilder()
+                    .setUserId(userId)
+                    .setName(name)
+                    .setPhone(phone)
+                    .setRelation(relation)
+                    .build());
+        }
+    }
+
+    @Override
+    public boolean delete(long userId, String phone) throws SQLException
+    {
+        String sql = "DELETE FROM emergency_contacts WHERE user_id = ? AND phone = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setLong(1, userId);
+            statement.setString(2, phone);
+
+            return statement.executeUpdate() > 0;
         }
     }
 }
