@@ -5,6 +5,7 @@ public enum NavSection
     Trips,
     Activities,
     Budget,
+    Bookings,
     Emergency,
     Account
 }
@@ -21,6 +22,9 @@ public static class NavSections
 
         if(segments.Any(s => s.Equals("budget", StringComparison.OrdinalIgnoreCase)))
             return NavSection.Budget;
+
+        if (segments.Any(s => s.Equals("bookings", StringComparison.OrdinalIgnoreCase)))
+            return NavSection.Bookings;
 
         if (segments.Any(s =>
                 s.Equals("emergency",

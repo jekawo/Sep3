@@ -1,3 +1,4 @@
+using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Response;
 using WebApi.Models.Trips;
 using WebApi.Models.User;
@@ -12,6 +13,31 @@ public static class ResponseMappingExtensions
         // Never includes the password hash or salt.
         public UserResponse ToResponse() => new(user.Id, user.Username, user.Email, user.Name);
     }
+
+    extension(TripTravelBooking booking)
+    {
+        public TravelBookingDto ToResponse() => new()
+        {
+            Id = (int)booking.Id,
+            TripId = (int)booking.TripId,
+            Kind = booking.Kind,
+            Transport = booking.Transport,
+            From = booking.From,
+            To = booking.To,
+            Date = booking.Date,
+            DepartureTime = booking.DepartureTime,
+            ArrivalTime = booking.ArrivalTime,
+            Place = booking.Place,
+            Reference = booking.Reference,
+            Comment = booking.Comment,
+            CreatedBy = ToUserSummary(booking.CreatedBy),
+            Travellers = booking.Travellers.Select(ToUserSummary).ToList(),
+            Files = []
+        };
+    }
+
+    private static UserSummaryDto ToUserSummary(Participant participant) =>
+        new() { Id = (int)participant.Id, Name = participant.Name };
 
     extension(Participant participant)
     {

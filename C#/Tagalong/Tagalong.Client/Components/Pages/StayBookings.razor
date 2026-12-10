@@ -1,0 +1,35 @@
+@page "/trips/{TripId:int}/bookings/stays"
+@using Tagalong.Client.Services.Interfaces
+@inject ITripService TripService
+@inject SelectedTripState State
+
+<PageTitle>Stays – TagAlong</PageTitle>
+
+@* Bookings → Stays. Only the shared header for now; the stays themselves are built by someone else. *@
+<div class="page stack--lg">
+    <BookingsHeader Trips="trips" TripId="TripId" Tab="BookingsHeader.BookingsTab.Stays" />
+</div>
+
+@code {
+    [Parameter] public int TripId { get; set; }
+
+    // Only needed for the trip switcher in the header
+    private List<TripDto> trips = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            trips = await TripService.GetMyTripsAsync();
+            State.UpdateTrips(trips);
+
+            // Make this trip the selected one, so the Bookings tab comes back to it
+            if (trips.Any(t => t.Id == TripId) && State.SelectedTripId != TripId)
+                State.Select(TripId);
+        }
+        catch (Exception)
+        {
+            // Without trips the header just has no switcher – no need to break the page
+        }
+    }
+}

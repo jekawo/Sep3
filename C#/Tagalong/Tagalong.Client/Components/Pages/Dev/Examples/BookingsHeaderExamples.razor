@@ -1,0 +1,28 @@
+<section class="stack">
+    <h2>BookingsHeader</h2>
+    <p class="text-small text-muted">
+        Top of the Bookings pages. In the app, switching tab or trip navigates – here it only updates the values below.
+    </p>
+
+    <div style="max-width: 480px" class="stack">
+        <BookingsHeader Trips="trips"
+                        TripId="tripId"
+                        Tab="tab"
+                        OnTabSelected="t => tab = t"
+                        OnTripSelected="t => tripId = t.Id" />
+        <p class="text-small text-muted">Tab: <strong>@tab</strong> · Trip id: <strong>@tripId</strong></p>
+    </div>
+</section>
+
+@code {
+    private int tripId = 1;
+    private BookingsHeader.BookingsTab tab = BookingsHeader.BookingsTab.Travel;
+
+    private List<TripDto> trips = new()
+    {
+        new TripDto { Id = 1, Name = "Berlin juleshopping",
+                      StartDate = new DateOnly(2026, 12, 4), EndDate = new DateOnly(2026, 12, 7) },
+        new TripDto { Id = 2, Name = "Roadtrip Norge",
+                      StartDate = new DateOnly(2027, 6, 28), EndDate = new DateOnly(2027, 7, 4) }
+    };
+}

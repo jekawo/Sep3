@@ -31,3 +31,8 @@
     background: var(--color-accent-pink);
     color: var(--color-text);
 }
+
+.badge--accent {
+    background: var(--color-accent-cyan);
+    color: var(--color-text);
+}

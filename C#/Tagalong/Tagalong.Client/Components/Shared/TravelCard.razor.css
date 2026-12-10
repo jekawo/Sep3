@@ -1,0 +1,99 @@
+/* TravelCard – calm card (.card .card--flat from components.css) */
+
+.travel-card {
+    gap: var(--space-12);
+}
+
+/* Badges on the left, pencil on the right */
+.travel-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+}
+
+.travel-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+
+.travel-card__edit {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.travel-card__edit:hover {
+    background: var(--color-wire-light);
+}
+
+.travel-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+/* "07:42 → 14:31" */
+.travel-card__times {
+    font-weight: 700;
+}
+
+.travel-card__comment {
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+/* Avatars on the left, files and Ref / Added by on the right */
+.travel-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    padding-top: var(--space-4);
+}
+
+.travel-card__more {
+    margin-left: var(--space-8);
+    font-size: var(--text-small);
+    font-weight: 600;
+}
+
+.travel-card__meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    min-width: 0;
+    margin-left: auto;
+}
+
+/* "📎 1 file" – a link or a button that looks like one */
+.travel-card__files {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: 600;
+    text-decoration: underline;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.travel-card__file-list {
+    margin: 0;
+    padding-left: var(--space-16);
+    font-size: var(--text-small);
+}

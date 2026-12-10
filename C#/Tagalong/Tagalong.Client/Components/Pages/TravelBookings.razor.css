@@ -1,0 +1,6 @@
+/* One day on the Travel list: "Fri 4 Dec" and its cards */
+.travel-day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+}
