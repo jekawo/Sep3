@@ -46,6 +46,8 @@ public static class ServiceCollectionExtensions
             client.BaseAddress = ApiBaseAddress);
         
         services.AddScoped<SelectedTripState>();
+        services.AddScoped<ApiCache>();
+        services.AddScoped<LiveUpdateService>();
         services.AddScoped<CurrentUser>();
         
         services.AddScoped<TokenStore>();

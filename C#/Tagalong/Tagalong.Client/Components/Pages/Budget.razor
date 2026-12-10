@@ -2,6 +2,8 @@
 @page "/budget"
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.Response
+@inject LiveUpdateService Live
+@implements IDisposable
 @inject IBudgetService BudgetService
 @inject IExpenseService ExpenseService
 @inject ITripService TripService
@@ -47,7 +49,7 @@
     {
         <div class="card card--flat card--warning">
             <p>@error</p>
-            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+            <button class="btn btn--secondary btn--small" @onclick="() => LoadAsync()">Try again</button>
         </div>
     }
     else if (summary is not null)
@@ -177,6 +179,23 @@
 </Modal>
 
 @code {
+    protected override void OnInitialized() => Live.Updated += OnLiveUpdated;
+
+    // Someone else changed the trip: fetch again. Updates for another trip are not ours.
+    private void OnLiveUpdated(long tripId, global::Tagalong.Contracts.LiveScope? scope)
+    {
+        if (TripId is int shown && tripId != 0 && tripId != shown)
+            return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Live.Updated -= OnLiveUpdated;
+
     // null when the page is opened as "/budget" – then we redirect to the selected trip
     [Parameter] public int? TripId { get; set; }
 
@@ -208,17 +227,21 @@
     // Runs on first load AND when the route changes to another trip (TripSwitcher)
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool silent = false)
     {
-        loading = true;
+        // A refresh after a live update keeps showing what is there until the new data arrives.
+        if (!silent)
+        {
+            loading = true;
+            error = null;
+            summary = null;
+            showForm = false;
+            showAllPersonal = false;
+            personal = new();
+            balances = new();
+        }
         notFound = false;
         noTrips = false;
-        error = null;
-        summary = null;
-        showForm = false;
-        showAllPersonal = false;
-        personal = new();
-        balances = new();
         int? redirectToTripId = null;
         try
         {
@@ -257,7 +280,8 @@
         }
         catch (Exception)
         {
-            error = "We couldn't load the budget. Check your connection and try again.";
+            if (!silent)
+                error = "We couldn't load the budget. Check your connection and try again.";
         }
         finally
         {

@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WebApi\WebApi.csproj" />
     <ProjectReference Include="..\Tagalong.Contracts\Tagalong.Contracts.csproj" />
+    <ProjectReference Include="..\Tagalong\Tagalong.Client\Tagalong.Client.csproj" />
   </ItemGroup>
 
 </Project>

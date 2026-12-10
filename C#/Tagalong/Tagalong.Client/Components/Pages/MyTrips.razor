@@ -9,6 +9,7 @@
 @inject IInviteService InviteService
 @inject SelectedTripState State
 @implements IDisposable
+@inject LiveUpdateService Live
 
 
 <PageTitle>My trips – TagAlong</PageTitle>
@@ -28,7 +29,7 @@
     {
         <div class="card card--flat card--warning">
             <p>@error</p>
-            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+            <button class="btn btn--secondary btn--small" @onclick="() => LoadAsync()">Try again</button>
         </div>
     }
     else
@@ -92,16 +93,30 @@
     protected override async Task OnInitializedAsync()
     {
         State.OnChange += HandleStateChanged;
+        Live.Updated += OnLiveUpdated;
+        Live.UserUpdated += OnUserUpdated;
         await LoadAsync();
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         int.TryParse(userId, out currentUserId);
     }
 
-    private async Task LoadAsync()
+    // Someone else changed a trip, or the invites: fetch again.
+    private void OnLiveUpdated(long tripId, global::Tagalong.Contracts.LiveScope? scope) =>
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+
+    private async Task LoadAsync(bool silent = false)
     {
-        loading = true;
-        error = null;
+        // A refresh after a live update keeps showing what is there until the new data arrives.
+        if (!silent)
+        {
+            loading = true;
+            error = null;
+        }
         try
         {
             // Load both at the same time. The trip overview always asks the API, so new trips
@@ -116,7 +131,8 @@
         }
         catch (Exception)
         {
-            error = "We couldn't load your trips. Check your connection and try again.";
+            if (!silent)
+                error = "We couldn't load your trips. Check your connection and try again.";
         }
         finally
         {
@@ -139,5 +155,18 @@
 
     private void HandleStateChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => State.OnChange -= HandleStateChanged;
+    // New invites, or a change to the trips this user is in from another device.
+    private void OnUserUpdated(global::Tagalong.Contracts.UserScope scope) =>
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+
+    public void Dispose()
+    {
+        Live.UserUpdated -= OnUserUpdated;
+        State.OnChange -= HandleStateChanged;
+        Live.Updated -= OnLiveUpdated;
+    }
 }
