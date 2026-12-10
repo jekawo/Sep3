@@ -9,4 +9,6 @@ public interface IEmergencyContactService
     Task<TripEmergencyContactsResponse> GetByTripAsync(long tripId);
 
     Task<EmergencyContactDto> AddEmergencyContactAsync(AddEmergencyContactRequest request);
+
+    Task<List<EmergencyContactDto>> GetMineAsync();
 }

@@ -46,8 +46,26 @@ public class HttpEmergencyContactService(
         var contact = await response.Content
             .ReadFromJsonAsync<EmergencyContactDto>();
 
+        cache.InvalidateEveryTrip(LiveScope.Contacts);
+
         return contact
                ?? throw new InvalidOperationException(
                    "Could not add emergency contact.");
+    }
+
+    public async Task<List<EmergencyContactDto>> GetMineAsync()
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(
+                tokenStore,
+                HttpMethod.Get,
+                "/api/emergencycontacts");
+
+        var contacts = await response.Content
+            .ReadFromJsonAsync<List<EmergencyContactDto>>();
+
+        return contacts
+               ?? throw new InvalidOperationException(
+                   "Could not load your emergency contacts.");
     }
 }

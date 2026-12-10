@@ -49,4 +49,23 @@ public class GrpcEmergencyContactGateway(
                     .ToList()))
             .ToList();
     }
+
+    public async Task<List<EmergencyContact>> GetByUser(long userId)
+    {
+        var response = await client.GetMyEmergencyContactsAsync(
+            new Proto.GetMyEmergencyContactsRequest
+            {
+                RequestingUserId = userId
+            });
+
+        return response.Contacts
+            .Select(contact => new EmergencyContact(
+                contact.UserId,
+                contact.Name,
+                contact.Phone,
+                string.IsNullOrEmpty(contact.Relation)
+                    ? null
+                    : contact.Relation))
+            .ToList();
+    }
 }

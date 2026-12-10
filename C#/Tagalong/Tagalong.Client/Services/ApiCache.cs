@@ -69,6 +69,15 @@ public class ApiCache
 
     public void InvalidateTrips() => entries.TryRemove(TripsKey, out _);
 
+    /// <summary>Drops one scope in every trip, e.g. your own emergency contacts show up on all of them.</summary>
+    public void InvalidateEveryTrip(LiveScope scope)
+    {
+        foreach (var key in entries.Keys.Where(key => key.EndsWith($":{scope}", StringComparison.Ordinal)))
+        {
+            entries.TryRemove(key, out _);
+        }
+    }
+
     public void Clear() => entries.Clear();
 
     private void RemoveWithPrefix(string prefix)

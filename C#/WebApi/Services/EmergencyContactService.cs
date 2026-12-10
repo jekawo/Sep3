@@ -47,4 +47,16 @@ public class EmergencyContactService(
                             .ToList()))
                 .ToList());
     }
+
+    public async Task<List<EmergencyContactDto>> GetMine(long userId)
+    {
+        var contacts = await gateway.GetByUser(userId);
+
+        return contacts
+            .Select(contact => new EmergencyContactDto(
+                contact.Name,
+                contact.Phone,
+                contact.Relation))
+            .ToList();
+    }
 }

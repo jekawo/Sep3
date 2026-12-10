@@ -14,6 +14,33 @@
         Who should be called if something happens to you on a trip. Visible to everyone on trips with you.
     </p>
 
+    @if (contacts is null && loadError is null)
+    {
+        <p class="text-muted loading-delayed">Loading your contacts…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else if (contacts!.Count == 0)
+    {
+        <p class="card card--flat text-muted">You haven't added any emergency contacts yet.</p>
+    }
+    else
+    {
+        <div class="card card--flat my-contacts">
+            @foreach (var contact in contacts)
+            {
+                <div class="my-contact">
+                    <ContactRow Name="@contact.Name"
+                                Phone="@contact.Phone"
+                                Relation="@contact.Relation"
+                                NumberOnRight="true" />
+                </div>
+            }
+        </div>
+    }
+
     <h2>Add a contact</h2>
 
     <EditForm Model="@form"
@@ -74,9 +101,24 @@
 @code {
     private EmergencyContactForm form = new();
 
+    private List<EmergencyContactDto>? contacts;
+    private string? loadError;
+
     private bool saving = false;
     private string? error;
     private string? saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            contacts = await EmergencyContactService.GetMineAsync();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load your emergency contacts. Try again later.";
+        }
+    }
 
     private async Task AddEmergencyContactAsync()
     {
@@ -86,13 +128,14 @@
 
         try
         {
-            await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
+            var added = await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
             {
                 Name = form.Name,
                 Phone = form.Phone,
                 Relation = form.Relation
             });
 
+            contacts?.Add(added);
             saved = $"{form.Name} was added as your emergency contact. You can add another.";
             form = new EmergencyContactForm();
         }

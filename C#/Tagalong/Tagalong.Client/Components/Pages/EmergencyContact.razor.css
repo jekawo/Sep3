@@ -1,5 +1,14 @@
 /* My emergency contacts (Figma M-19 / D-19) */
 
+.my-contacts {
+    display: flex;
+    flex-direction: column;
+}
+
+.my-contact + .my-contact {
+    border-top: var(--border-thin) solid var(--color-wire-light);
+}
+
 /* Full width on phones (btn--block), only as wide as its text on desktop */
 @media (min-width: 768px) {
     .add-contact {

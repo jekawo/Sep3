@@ -51,6 +51,38 @@ public class EmergencyContactServiceTests
 
             return Task.FromResult(Participants);
         }
+
+        public long RequestedUserId { get; private set; }
+
+        public List<EmergencyContact> UserContacts { get; set; } = new();
+
+        public Task<List<EmergencyContact>> GetByUser(long userId)
+        {
+            RequestedUserId = userId;
+            return Task.FromResult(UserContacts);
+        }
+    }
+
+    [Fact]
+    public async Task GetMine_ForwardsUserIdAndMapsContacts()
+    {
+        var gateway = new FakeGateway
+        {
+            UserContacts =
+            [
+                new EmergencyContact(7, "Anne Haritova", "+4512345678", "Mother"),
+                new EmergencyContact(7, "Mikkel Jensen", "+4540506070", null)
+            ]
+        };
+        var service = new EmergencyContactService(gateway);
+
+        var result = await service.GetMine(7);
+
+        Assert.Equal(7, gateway.RequestedUserId);
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Anne Haritova", result[0].Name);
+        Assert.Equal("Mother", result[0].Relation);
+        Assert.Null(result[1].Relation);
     }
 
     [Fact]
