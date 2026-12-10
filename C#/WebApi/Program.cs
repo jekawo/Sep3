@@ -51,6 +51,7 @@ public class Program
         builder.Services.AddGrpcClient<Proto.InviteService.InviteServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.BudgetService.BudgetServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.ExpenseService.ExpenseServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.TravelBookingService.TravelBookingServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.StayBookingService.StayBookingServiceClient>(o => o.Address = dataServer);
 
@@ -65,6 +66,7 @@ public class Program
         builder.Services.AddScoped<IInviteGateway, GrpcInviteGateway>();
         builder.Services.AddScoped<IBudgetGateway, GrpcBudgetGateway>();
         builder.Services.AddScoped<IExpenseGateway, GrpcExpenseGateway>();
+        builder.Services.AddScoped<ITravelBookingGateway, GrpcTravelBookingGateway>();
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
         builder.Services.AddScoped<IStayBookingGateway, GrpcStayBookingGateway>();
 
@@ -76,6 +78,7 @@ public class Program
         builder.Services.AddScoped<IBudgetService, BudgetService>();
         builder.Services.AddScoped<IExpenseService, ExpenseService>();
         builder.Services.AddScoped<IStayBookingService, StayBookingService>();
+        builder.Services.AddScoped<ITravelBookingService, TravelBookingService>();
         
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
