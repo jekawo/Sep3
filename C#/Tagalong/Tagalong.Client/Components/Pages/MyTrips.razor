@@ -1,7 +1,9 @@
 @page "/trips"
+@using System.Security.Claims
 @using Tagalong.Client.Services
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.Response
+@inject CustomAuthStateProvider AuthStateProvider
 
 @inject ITripService TripService
 @inject IInviteService InviteService
@@ -66,10 +68,13 @@
                         <TripCard @key="trip.Id"
                                   Trip="trip"
                                   ShowSelect="true" ShowEdit="true" ShowInvite="true"
+                                  ShowParticipantsModal="true"
+                                  CurrentUserId="@currentUserId"
                                   IsSelected="@(State.IsManual && trip.Id == State.ManualTripId)"
                                   IsNextUp="@(!State.IsManual && trip.Id == State.DefaultTripId)"
                                   OnSelect="() => State.Select(trip.Id)"
                                   OnUnselect="State.Unselect" />
+                        
                     }
                 </div>
             }
@@ -82,11 +87,15 @@
     private List<PendingInviteResponse> invites = new();
     private bool loading = true;
     private string? error;
+    private int currentUserId;
 
     protected override async Task OnInitializedAsync()
     {
         State.OnChange += HandleStateChanged;
         await LoadAsync();
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        int.TryParse(userId, out currentUserId);
     }
 
     private async Task LoadAsync()
