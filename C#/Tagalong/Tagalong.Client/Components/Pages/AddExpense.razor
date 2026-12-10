@@ -14,14 +14,14 @@
 @* Figma: "Add expense" *@
 <div class="page page--form stack">
 
+    <PageHeader Title="Add expense" BackHref="@($"trips/{TripId}/budget")" BackLabel="Budget" />
+
     @if (trips.Count > 0)
     {
         <TripSwitcher Trips="State.OrderForDisplay(trips)"
                       SelectedTripId="TripId"
                       OnTripSelected="SwitchTrip"/>
     }
-
-    <h1>Add expense</h1>
 
     @if (loading)
     {

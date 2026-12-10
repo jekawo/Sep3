@@ -4,7 +4,7 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
-public class GrpcEmergencyContactGateway(
+public class GrpcEmergencyContactGateway( 
     Proto.EmergencyContactService.EmergencyContactServiceClient client) : IEmergencyContactGateway
 {
     public async Task<EmergencyContact> Add(long userId, string name, string phone, string? relation)
@@ -47,6 +47,25 @@ public class GrpcEmergencyContactGateway(
                             ? null
                             : contact.Relation))
                     .ToList()))
+            .ToList();
+    }
+
+    public async Task<List<EmergencyContact>> GetByUser(long userId)
+    {
+        var response = await client.GetMyEmergencyContactsAsync(
+            new Proto.GetMyEmergencyContactsRequest
+            {
+                RequestingUserId = userId
+            });
+
+        return response.Contacts
+            .Select(contact => new EmergencyContact(
+                contact.UserId,
+                contact.Name,
+                contact.Phone,
+                string.IsNullOrEmpty(contact.Relation)
+                    ? null
+                    : contact.Relation))
             .ToList();
     }
 }

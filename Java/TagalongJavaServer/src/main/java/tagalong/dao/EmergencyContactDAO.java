@@ -16,4 +16,6 @@ public interface EmergencyContactDAO {
         long tripId,
         long requestingUserId
     ) throws SQLException;
+
+    List<EmergencyContact> findByUser(long userId) throws SQLException;
 }

@@ -38,6 +38,14 @@
     text-decoration: none;
 }
 
+.contact-row--number .contact-row__number {
+    display: inline;
+}
+
+.contact-row--number .contact-row__sub-phone {
+    display: none;
+}
+
 .contact-row__number:hover {
     color: var(--color-primary);
     text-decoration: underline;

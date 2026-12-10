@@ -34,6 +34,14 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
     
+    public void Clear()
+    {
+        if (ManualTripId is null && DefaultTripId is null) return;
+        ManualTripId = null;
+        DefaultTripId = null;
+        OnChange?.Invoke();
+    }
+
     /// <summary>Drops the selection when it is a trip the user was removed from.</summary>
     public void Forget(long tripId)
     {

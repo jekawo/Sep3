@@ -40,6 +40,32 @@ public class EmergencyContactsControllerTests
                 new TripEmergencyContactsResponse(
                     tripId, new()));
         }
+
+        public long MineUserId { get; private set; }
+
+        public Task<List<EmergencyContactDto>> GetMine(long userId)
+        {
+            MineUserId = userId;
+
+            return Task.FromResult(new List<EmergencyContactDto>
+            {
+                new("Anne Haritova", "+4512345678", "Mother")
+            });
+        }
+    }
+
+    [Fact]
+    public async Task GetMine_ReturnsContactsOfAuthenticatedUser()
+    {
+        var service = new FakeService();
+        var controller = CreateController(service);
+
+        var result = await controller.GetMyEmergencyContacts();
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var contacts = Assert.IsType<List<EmergencyContactDto>>(ok.Value);
+        Assert.Single(contacts);
+        Assert.Equal(2L, service.MineUserId);
     }
 
     private static EmergencyContactsController CreateController(

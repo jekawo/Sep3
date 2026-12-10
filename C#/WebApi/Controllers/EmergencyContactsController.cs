@@ -27,6 +27,14 @@ public class EmergencyContactsController(
         return StatusCode(StatusCodes.Status201Created, contact);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> GetMyEmergencyContacts()
+    {
+        var contacts = await emergencyContactService.GetMine(User.GetUserId());
+
+        return Ok(contacts);
+    }
+
     [HttpGet("trips/{tripId:long}")]
     public async Task<IActionResult> GetTripEmergencyContacts(
         long tripId)

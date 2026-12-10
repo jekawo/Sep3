@@ -7,27 +7,12 @@
 
 @inject ITripService TripService
 @inject IInviteService InviteService
-@inject CurrentUser Me
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 
 <div class="invite-page stack">
 
-    <header class="invite-header">
-
-        <a href="@($"/trips/{TripId}/activities")"
-           class="back-link"
-           aria-label="Back to activities">
-            ←
-        </a>
-
-        <h1>Invite people</h1>
-
-        <div class="header-avatar">
-            <Avatar Name="@Me.Name" />
-        </div>
-
-    </header>
+    <PageHeader Title="Invite people" BackHref="@($"trips/{TripId}/activities")" BackLabel="Activities" />
 
     @if (loading)
     {

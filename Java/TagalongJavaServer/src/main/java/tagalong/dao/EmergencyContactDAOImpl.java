@@ -116,4 +116,40 @@ public class EmergencyContactDAOImpl implements EmergencyContactDAO
             }
         }
     }
+
+    @Override
+    public List<EmergencyContact> findByUser(long userId) throws SQLException
+    {
+        String sql = """
+                SELECT name, phone, relation
+                FROM emergency_contacts
+                WHERE user_id = ?
+                ORDER BY created_at, phone
+                """;
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setLong(1, userId);
+
+            try (ResultSet rs = statement.executeQuery())
+            {
+                List<EmergencyContact> contacts = new ArrayList<>();
+
+                while (rs.next())
+                {
+                    String relation = rs.getString("relation");
+
+                    contacts.add(EmergencyContact.newBuilder()
+                        .setUserId(userId)
+                        .setName(rs.getString("name"))
+                        .setPhone(rs.getString("phone"))
+                        .setRelation(relation == null ? "" : relation)
+                        .build());
+                }
+
+                return contacts;
+            }
+        }
+    }
 }

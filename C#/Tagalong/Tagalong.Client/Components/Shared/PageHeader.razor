@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Components.Authorization
+
+@* The top of a page
+   Phones: one row with ←, the title and the avatar (the layout's own avatar row hides itself).
+   Desktop: "← Back to …" above the title; the sidebar shows who is logged in instead of the avatar.
+   The back link goes to the page in "?from=" when there is one, otherwise to BackHref. *@
+<header class="page-top">
+    @if (BackHref is not null)
+    {
+        <a class="page-top__back" href="@back.Href" aria-label="Back to @back.Label">
+            <span aria-hidden="true">←</span>
+            <span class="page-top__back-label" aria-hidden="true">Back to @back.Label</span>
+        </a>
+    }
+
+    <h1 class="page-top__title">@Title</h1>
+
+    <AuthorizeView>
+        <Authorized>
+            <span class="page-top__avatar">
+                <AccountLink Username="@context.User.Identity?.Name" Compact="true" />
+            </span>
+        </Authorized>
+    </AuthorizeView>
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    /// <summary>Where the back link goes when the page was not opened with "?from=". Leave out for no back link.</summary>
+    [Parameter] public string? BackHref { get; set; }
+
+    /// <summary>The page BackHref goes to, shown as "Back to …" on desktop.</summary>
+    [Parameter] public string BackLabel { get; set; } = "My trips";
+
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private (string Href, string Label) back;
+
+    protected override void OnParametersSet() =>
+        back = BackLinks.Resolve(From, BackHref ?? "trips", BackLabel);
+}
