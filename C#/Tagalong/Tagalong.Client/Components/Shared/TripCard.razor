@@ -49,16 +49,38 @@
 
     @* ---------- Participants + Invite ---------- *@
     <div class="row row--between">
-        <div class="avatar-stack">
-            @foreach (var p in Participants.Take(MaxAvatars))
-            {
-                <Avatar Name="@p.Name" Small="true" />
-            }
-            @if (Participants.Count > MaxAvatars)
-            {
-                <span class="trip-card__more">+@(Participants.Count - MaxAvatars)</span>
-            }
-        </div>
+        @if (ShowParticipantsModal)
+        {
+            <button type="button" class="avatar-stack"
+                    @onclick="OpenParticipants"
+                    aria-label="View trip participants">
+
+                @foreach (var p in Participants.Take(MaxAvatars))
+                {
+                    <Avatar Name="@p.Name" Small="true" />
+                }
+
+                @if (Participants.Count > MaxAvatars)
+                {
+                    <span class="trip-card__more">
+                        +@(Participants.Count - MaxAvatars)
+                    </span>
+                }
+            </button>
+        }
+        else
+        {
+            <div class="avatar-stack">
+                @foreach (var p in Participants.Take(MaxAvatars))
+                {
+                    <Avatar Name="@p.Name" Small="true"/>
+                }
+                @if (Participants.Count > MaxAvatars)
+                {
+                    <span class="trip-card__more">+@(Participants.Count - MaxAvatars)</span>
+                }
+            </div>
+        }
 
         @if (ShowInvite)
         {
@@ -66,6 +88,15 @@
         }
     </div>
 </article>
+
+        @if (ShowParticipantsModal)
+    {
+        <TripParticipantsModal
+            Participants="@Participants"
+            Show="@showParticipants"
+            OnClose="@CloseParticipants" 
+            CurrentUserId="@CurrentUserId" />
+    }
 
 @code {
     
@@ -84,7 +115,8 @@
     [Parameter] public EventCallback OnUnselect { get; set; }
     
     [Parameter] public bool IsNextUp { get; set; }
-
+    [Parameter] public bool ShowParticipantsModal { get; set; }
+    [Parameter] public int CurrentUserId { get; set; }
 
     // ----- Helpers -----
     private const int MaxAvatars = 5;
@@ -92,4 +124,17 @@
     private List<UserSummaryDto> Participants => Trip.Participants ?? new();
     
     private string Meta => TripFormatting.Meta(Trip);
+    
+    private bool showParticipants;
+
+    private void OpenParticipants()
+    {
+        showParticipants = true;
+    }
+
+    private void CloseParticipants()
+    {
+        showParticipants = false;
+    }
 }
+
