@@ -52,7 +52,8 @@
             Someone invited you to plan a trip together on TagAlong.
         </p>
 
-        @if (IsLoggedIn)
+        @* Nothing to choose until we know whether the visitor is logged in *@
+        @if (isLoggedIn == true)
         {
             <p>
                 Accept the invitation to join the trip
@@ -75,7 +76,7 @@
 
             </a>
         }
-        else
+        else if (isLoggedIn == false)
         {
             <p>
                 Create an account or log in to accept
@@ -115,10 +116,24 @@
     private bool loading;
     private string? error;
 
-    private bool IsLoggedIn =>
-        TokenStore.Tokens is not null &&
-        TokenStore.Tokens.Expiry > DateTime.UtcNow &&
-        !string.IsNullOrWhiteSpace(TokenStore.Tokens.Token);
+    // null until checked
+    private bool? isLoggedIn;
+
+    protected override async Task OnInitializedAsync() => isLoggedIn = await HasSessionAsync();
+
+    // The access token only lasts 15 minutes. Asking the store for a valid one renews it with the
+    // refresh token, so someone who is still logged in is not asked to log in again.
+    private async Task<bool> HasSessionAsync()
+    {
+        try
+        {
+            return await TokenStore.GetValidAccessTokenAsync() is not null;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     private string LoginUrl =>
         $"/login?invite={Uri.EscapeDataString(Code)}";
@@ -137,7 +152,7 @@
             return;
         }
 
-        if (!IsLoggedIn)
+        if (!await HasSessionAsync())
         {
             Nav.NavigateTo(LoginUrl);
             return;
@@ -164,6 +179,7 @@
         }
         catch (HttpRequestException e)
             when (e.StatusCode == System.Net.HttpStatusCode.NotFound ||
+                  e.StatusCode == System.Net.HttpStatusCode.Conflict || // expired
                   e.StatusCode == System.Net.HttpStatusCode.Gone ||
                   e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
         {

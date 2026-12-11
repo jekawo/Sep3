@@ -295,10 +295,12 @@
                 ? "Invitation sent."
                 : "No new invitation was created.";
         }
-        catch (HttpRequestException e)
-            when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
+        // Not found, already on the trip, already invited, or the trip is over:
+        // the WebApi says which.
+        catch (Tagalong.Client.Helpers.ApiException e)
+            when (e.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Conflict)
         {
-            error = "An invitation may already exist.";
+            error = e.Detail ?? "That person can't be invited.";
         }
         catch (HttpRequestException e)
             when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
