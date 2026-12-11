@@ -39,7 +39,7 @@ contacts page are not included yet.
 - F5: Create a trip with a name and optional destination, dates and group budget. Edit a trip's details.
 - F6: Activities shows a trip's activities, most votes first, then by date and time. Activities whose times overlap on the same day are marked "Time overlap". You can vote and remove your vote.
 - F7: Add an activity with a name and optional description, date, times, location, price and category.
-- F8: Decline a pending invite from My trips. View, accept or decline a single invite. Invite people by username, email or link. Open an invite link: join directly when logged in, or log in or register first and then come back to the link.
+- F8: Decline a pending invite from My trips. View, accept or decline a single invite. Invite people by username, email or link. Only people on the platform can be invited by name, each only once, and the page says why an invite was refused. Open an invite link: join directly when logged in, or log in or register first and then come back to the link.
 - F9: Budget shows your personal budget for a trip, what you have spent (your share of the trip's expenses), what you plan to spend (activities you voted for) and what is left. You can add, change and remove your budget. A budget of 0 is a budget. Amounts use Danish formatting (`3.000 kr`).
 - F11: Budget also lists your personal payments (expenses you paid only for yourself) and, for each other person on the trip, what you owe each other and the expenses behind it. You can add an expense, and edit the ones you added or paid.
 - F12: The Account page shows your name, username and email. You can change them after confirming your password, and log out.
@@ -173,12 +173,18 @@ Precondition for all: Alice and Bob are members of trip "Rome", which Alice has 
 | BB-F64 | Alice in Rome | On the Rome card, click **Invite**. Enter `bob` and send. | "Invitation sent." Bob gets a pending invite. | | |
 | BB-F64a | Same | Send `bob@` | "Please enter a valid email or username." | | |
 | BB-F64b | Same | Click send with an empty field | Nothing is sent | | |
+| BB-F64c | Carol not invited | Send `carol@example.com` | "Invitation sent." (email works like username) | | |
+| BB-F64d | Same | Send `nobody123` | "Person not found: nobody123" | | |
+| BB-F64e | Bob has an open invite | Send `bob`, then `bob@example.com` | "bob has already been invited", then "bob@example.com has already been invited" | | |
+| BB-F64f | Bob is on Rome | Send `bob`; then send your own username | "bob is already on the trip"; "alice is already on the trip" | | |
+| BB-F64g | A trip that has ended | Send `bob` | "The trip has ended, so nobody can be invited to it" | | |
 | BB-F65 | Same | Create an invite link, then copy it | A link `…/invite/{token}` with its expiry. Copying puts it on the clipboard. | | |
 | BB-F66 | Not logged in | Open `/invite/{token}` and join | The login page opens. After logging in, the invite link opens again, and joining opens My trips with the trip. | | |
 | BB-F66a | Not registered | Open `/invite/{token}`, go to register, register | The login page opens with the invite kept, then as BB-F66 | | |
 | BB-F66b | Logged in, not a member | Open `/invite/{token}` and join | My trips opens with the trip | | |
 | BB-F66c | Logged in | Open `/invite/unknown` and join | "This invitation link is invalid or has expired." | | |
-| BB-F66d | Logged in, the link expired (set `expires_at` in the database) | Open it and join | Expected: "This invitation link is invalid or has expired." **Today: "Unable to join the trip. Please try again."** The API answers 409 for an expired link, and the page does not handle 409. | | |
+| BB-F66d | Logged in, the link expired (set `expires_at` in the database) | Open it and join | "This invitation link is invalid or has expired." | | |
+| BB-F66e | Logged in, the page left open for more than 15 minutes | Follow an invite link inside the app | **Join trip** is shown (the login is renewed). You are not asked to log in again. | | |
 
 ### 1.6 Budget
 
@@ -324,7 +330,9 @@ activities for 480 kr. Expenses (added by whoever paid):
 | WB-F43 | `SendAuthorizedAsync` | body null / body set | No content / JSON content of the body's real type | | |
 | WB-F43a | `SendAuthorizedAsync` | `GetValidAccessTokenAsync` returns null | `HttpRequestException` with `StatusCode` 401, and **no** request is sent | | |
 | WB-F43b | `SendAuthorizedAsync` | valid token | `Authorization: Bearer <token>` taken from `TokenStore.GetValidAccessTokenAsync` | | |
-| WB-F44 | `SendAuthorizedAsync` | handler returns 404 | `HttpRequestException` with `StatusCode` 404 | | |
+| WB-F44 | `SendAuthorizedAsync` | handler returns 404 | `ApiException` (an `HttpRequestException`) with `StatusCode` 404 | | |
+| WB-F44a | `SendAuthorizedAsync` | 409 with `{"detail": "bob has already been invited"}` | `ApiException.Detail` and `Message` are that text | | |
+| WB-F44b | `SendAuthorizedAsync` | 500 with an empty or non-JSON body | `ApiException` with `Detail` null | | |
 | WB-F45 | `HttpAuthService.LoginAsync` | 200 with a body / 200 with `null` / 401 | `LoginResponse` / `Exception` "Could not log in" / `HttpRequestException` 401. Body sent as `usernameOrEmail` and `password` to `/api/users/login`. | | |
 | WB-F46 | `HttpAuthService.RegisterAsync` | 201 / 409 | returns / `HttpRequestException` 409 | | |
 | WB-F47 | `HttpTripService.GetMyTripsAsync`, `HttpActivityService.GetActivitiesAsync`, `HttpInviteService.GetPendingInvitesAsync` | body `null` | empty list | | |
@@ -558,13 +566,14 @@ again.", and only when there is no error: both password fields cleared and navig
 |---|---|---|---|---|---|
 | WB-F150 | `InvitePeople` load | trip in the list / not / throws | form shown / "Trip not found." / "Unable to load trip. Please try again." | | |
 | WB-F151 | `InvitePeople.SendInviteAsync` | blank recipient; already sending | no call | | |
-| WB-F152 | `InvitePeople.SendInviteAsync` | 2 invites back / 0 back / 409 / 422 / other | "Invitation sent." and field cleared / "No new invitation was created." / "An invitation may already exist." / "Please enter a valid email or username." / "Unable to send invitation. Please try again." | | |
+| WB-F152 | `InvitePeople.SendInviteAsync` | 2 invites back / 0 back / `ApiException` 404 or 409 with a detail / without one / 422 / other | "Invitation sent." and field cleared / "No new invitation was created." / the detail text / "That person can't be invited." / "Please enter a valid email or username." / "Unable to send invitation. Please try again." | | |
 | WB-F153 | `InvitePeople.GenerateLinkAsync` | success / error | absolute `…/invite/{token}` with the token URL-escaped, and the expiry / "Unable to generate invitation link." | | |
 | WB-F154 | `InvitePeople.CopyLinkAsync` | no link / `JSException` | nothing / "Unable to copy link. Please copy it manually." | | |
 | WB-F155 | `AcceptInvite` load | invite in the pending list / not / throws | shown / "This invitation is no longer available." / "Unable to load invitation. Please try again." | | |
 | WB-F156 | `AcceptInvite` accept and decline | success / error; a second click while busy | navigated to `/trips` / the matching "Unable to … invitation" message; ignored | | |
-| WB-F157 | `InviteLanding.JoinTripAsync` | blank code / not logged in | "Invalid invitation link." / navigated to `/login?invite={code}` | | |
-| WB-F158 | `InviteLanding.JoinTripAsync` | success / 401 / 404, 410, 422 / 409 / other | `/trips` / login page / "This invitation link is invalid or has expired." / **"Unable to join the trip. Please try again."** (see BB-F66d) / the same | | |
+| WB-F157 | `InviteLanding.JoinTripAsync` | blank code / no valid session | "Invalid invitation link." / navigated to `/login?invite={code}` | | |
+| WB-F157a | `InviteLanding` on load | `GetValidAccessTokenAsync` returns a token (also after renewing it) / null / throws | **Join trip** / **Create account** and **Log in** / the same as null | | |
+| WB-F158 | `InviteLanding.JoinTripAsync` | success / 401 / 404, 409 (expired), 410, 422 / other | `/trips` / login page / "This invitation link is invalid or has expired." / "Unable to join the trip. Please try again." | | |
 | WB-F159 | `Account` load | no tokens / success / throws | "Log in to see your account." / form filled, empty name falls back to the username / load error | | |
 | WB-F160 | `Account` save | nothing changed / email changed only in case / success / 403 / 409 / 422 / other | "There are no changes to save." / same / "Your details are saved." / "That password is wrong." / in use / "Please check your details." / "We couldn't save your changes. Try again." | | |
 | WB-F161 | `Account.LogOutAsync` | refresh token set / not set | API logout called, tokens cleared, `/login` / no API call, tokens cleared, `/login` | | |
@@ -579,7 +588,6 @@ These came up while writing the cases. The black-box cases marked **Today** fail
 - **Overlap check at midnight (WB-F18).** An activity starting after 23:00 without an end time never overlaps anything, because adding one hour wraps past midnight.
 - **Budget form message (BB-F77, WB-F60).** Over 100.000.000 gives "The budget cannot be negative.". The message should cover both limits.
 - **Date range across a new year (WB-F23).** "28 Dec – 3 Jan 2027" doesn't show that the trip starts in 2026.
-- **An expired invite link gives the wrong message (BB-F66d, WB-F158).** The API answers 409 for an expired link, but `InviteLanding` only handles 404, 410 and 422, so the user sees "Unable to join the trip" instead of "invalid or has expired".
 - **Edit trip has no endpoint (BB-F35).** `HttpTripService.UpdateTripAsync` calls `PUT /api/trips/{id}`, which the WebApi doesn't have.
 - **A failed vote hides the list (BB-F57).** The error card replaces the activities until **Try again** reloads them.
 - **The expense lists are worked out in the browser (WB-F138 – WB-F147).** Spent comes from the server, but personal payments and balances are calculated by `ExpenseBalances` from the expense list. They can only disagree if that rule changes on one side.
