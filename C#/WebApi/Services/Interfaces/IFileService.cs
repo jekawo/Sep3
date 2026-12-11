@@ -12,4 +12,15 @@ public interface IFileService
         long bookingId,
         AttachmentBookingType bookingType,
         IFormFile file);
+    
+    Task<IReadOnlyList<BookingAttachment>> GetForBooking(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType);
+
+    Task<(Stream Content, BookingAttachment Attachment)> Open(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType,
+        long attachmentId);
 }

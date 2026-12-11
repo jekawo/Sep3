@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using WebApi.Extensions;
 using WebApi.Models;
@@ -7,7 +8,8 @@ using WebApi.Services.Interfaces;
 namespace WebApi.Controllers;
 
 /// <summary>
-/// Provides authorized HTTP endpoints for booking attachments.
+/// Provides authorized HTTP endpoints for uploading,
+/// listing and opening booking attachments.
 /// </summary>
 [Authorize]
 [ApiController]
@@ -24,37 +26,89 @@ public class FileController(IFileService fileService)
     {
         try
         {
-            AttachmentBookingType type =
-                bookingType.ToLowerInvariant() switch
-                {
-                    "stay" => AttachmentBookingType.Stay,
-                    "travel" => AttachmentBookingType.Travel,
-
-                    _ => throw new ArgumentException(
-                        "Invalid booking type.")
-                };
-
             var attachment = await fileService.Upload(
                 User.GetUserId(),
                 bookingId,
-                type,
+                ParseBookingType(bookingType),
                 file);
 
-            return Ok(new
-            {
-                attachment.Id,
-                attachment.BookingId,
-                attachment.FileName,
-                attachment.ContentType,
-                attachment.SizeBytes,
-                attachment.UploadedBy,
-                attachment.UploaderName,
-                attachment.UploadedAt
-            });
+            return Ok(attachment.ToDto());
         }
         catch (ArgumentException ex)
         {
             return BadRequest(ex.Message);
         }
+    }
+
+    [HttpGet("{bookingType}/{bookingId:long}")]
+    public async Task<IActionResult> GetForBooking(
+        string bookingType,
+        long bookingId)
+    {
+        try
+        {
+            var attachments = await fileService.GetForBooking(
+                User.GetUserId(),
+                bookingId,
+                ParseBookingType(bookingType));
+
+            return Ok(attachments
+                .Select(attachment => attachment.ToDto())
+                .ToList());
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpGet("{bookingType}/{bookingId:long}/{attachmentId:long}/open")]
+    public async Task<IActionResult> Open(
+        string bookingType,
+        long bookingId,
+        long attachmentId)
+    {
+        try
+        {
+            var result = await fileService.Open(
+                User.GetUserId(),
+                bookingId,
+                ParseBookingType(bookingType),
+                attachmentId);
+
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            Response.Headers["Cache-Control"] = "no-store";
+
+            return File(
+                result.Content,
+                result.Attachment.ContentType,
+                result.Attachment.FileName);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (FileNotFoundException)
+        {
+            return NotFound("The stored file could not be found.");
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return NotFound("The stored file could not be found.");
+        }
+    }
+
+    // Converts the route parameter into a supported booking type.
+    private static AttachmentBookingType ParseBookingType(
+        string bookingType)
+    {
+        return bookingType.ToLowerInvariant() switch
+        {
+            "stay" => AttachmentBookingType.Stay,
+            "travel" => AttachmentBookingType.Travel,
+
+            _ => throw new ArgumentException(
+                "Invalid booking type.")
+        };
     }
 }

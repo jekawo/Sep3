@@ -1,5 +1,6 @@
 using WebApi.Models;
 using Proto = Tagalong.Grpc;
+using Tagalong.Contracts.DTOs;
 
 namespace WebApi.Extensions;
 
@@ -56,6 +57,29 @@ public static class BookingAttachmentExtensions
             UploadedBy = attachment.UploadedBy,
             UploaderName = attachment.UploaderName,
             UploadedAt = attachment.UploadedAt.ToDateTime()
+        };
+    }
+    
+    // Maps internal attachment metadata to the public DTO.
+    public static BookingAttachmentDto ToDto(
+        this BookingAttachment attachment)
+    {
+        string bookingType = attachment.BookingType
+            .ToString()
+            .ToLowerInvariant();
+
+        return new BookingAttachmentDto
+        {
+            Id = attachment.Id,
+            BookingId = attachment.BookingId,
+            BookingType = bookingType,
+            FileName = attachment.FileName,
+            ContentType = attachment.ContentType,
+            SizeBytes = attachment.SizeBytes,
+            UploadedBy = attachment.UploadedBy,
+            UploaderName = attachment.UploaderName,
+            UploadedAt = attachment.UploadedAt,
+            Url = $"/api/file/{bookingType}/{attachment.BookingId}/{attachment.Id}/open"
         };
     }
 }

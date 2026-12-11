@@ -229,4 +229,71 @@ private void DeleteStoredFile(string storedFileName)
     }
 }
 
+
+// Retrieves attachment metadata for an authorized user.
+public async Task<IReadOnlyList<BookingAttachment>> GetForBooking(
+    long userId,
+    long bookingId,
+    AttachmentBookingType bookingType)
+{
+    return await fileGateway.GetForBooking(
+        userId, bookingId, bookingType);
+}
+
+// Opens a stored file after verifying attachment access.
+public async Task<(Stream Content, BookingAttachment Attachment)> Open(
+    long userId,
+    long bookingId,
+    AttachmentBookingType bookingType,
+    long attachmentId)
+{
+    var attachment = await fileGateway.GetById(
+        userId,
+        bookingId,
+        bookingType,
+        attachmentId);
+
+    string storedFileName = attachment.StoredFileName;
+
+    string extension = attachment.ContentType switch
+    {
+        "application/pdf" => ".pdf",
+        "image/png" => ".png",
+        _ => throw new InvalidOperationException(
+            "Invalid stored content type.")
+    };
+
+    // Prevent invalid storage references and path traversal.
+    if (!storedFileName.EndsWith(extension, StringComparison.Ordinal)
+        || !Guid.TryParseExact(
+            Path.GetFileNameWithoutExtension(storedFileName),
+            "D",
+            out _)
+        || storedFileName != Path.GetFileName(storedFileName))
+    {
+        throw new InvalidOperationException(
+            "Invalid stored file name.");
+    }
+
+    string storagePath = configuration["FileStorage:Path"]
+                         ?? throw new InvalidOperationException(
+                             "File storage path is not configured.");
+
+    string uploadFolder = Path.GetFullPath(
+        storagePath,
+        environment.ContentRootPath);
+
+    string filePath = Path.Combine(
+        uploadFolder,
+        storedFileName);
+
+    var stream = new FileStream(
+        filePath,
+        FileMode.Open,
+        FileAccess.Read,
+        FileShare.Read);
+
+    return (stream, attachment);
+}
+
 }
