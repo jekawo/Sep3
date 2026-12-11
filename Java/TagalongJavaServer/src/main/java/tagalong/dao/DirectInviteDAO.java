@@ -11,9 +11,14 @@ import java.util.Optional;
 public interface DirectInviteDAO
 {
     // The recipients are lower case emails or usernames, without duplicates.
-    // Inviting someone to the same trip again renews their invite.
+    // An answered or expired invite to the same recipient is reopened. The caller makes sure
+    // nobody with an open invite is invited again (see hasOpenInvite).
     List<DirectInvite> create(long tripId, long invitedBy, List<String> recipients,
                               Instant expiresAt) throws SQLException;
+
+    // True if the user has an unanswered invite to the trip that has not expired,
+    // whether it was sent to their username or their email.
+    boolean hasOpenInvite(long tripId, long userId) throws SQLException;
 
     // Open invites addressed to the user. The trip only has its id filled in.
     List<PendingInvite> findPendingForUser(long userId) throws SQLException;

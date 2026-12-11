@@ -14,6 +14,11 @@ service InviteService{
   rpc CreateInviteLink(CreateInviteLinkRequest) returns (InviteLink);
   rpc AcceptInviteLink(AcceptInviteLinkRequest) returns (Trip);
 
+  // Invites people who are already on the platform, by username or email. The invite is open
+  // until the trip's last day is over; valid_days is only used for trips without an end date.
+  // Nothing is sent if any recipient breaks a rule.
+  // Errors: NOT_FOUND when a recipient is nobody ("Person not found: ..."), ALREADY_EXISTS when
+  // someone is already on the trip or has an open invite, FAILED_PRECONDITION when the trip has ended.
   rpc CreateDirectInvites(CreateDirectInvitesRequest) returns (CreateDirectInvitesResponse);
   rpc ListPendingInvites(ListPendingInvitesRequest) returns (ListPendingInvitesResponse);
   rpc AcceptDirectInvite(AnswerDirectInviteRequest) returns (Trip);
