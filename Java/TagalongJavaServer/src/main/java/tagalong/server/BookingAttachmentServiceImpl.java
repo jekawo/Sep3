@@ -304,18 +304,22 @@ public class BookingAttachmentServiceImpl
           "Invalid file size.");
     }
 
+    String fileName = request.getFileName()
+        .toLowerCase(Locale.ROOT);
+
+    // Validate that the file extension matches its declared MIME type.
     String extension = switch (request.getContentType())
     {
       case "application/pdf" -> ".pdf";
       case "image/png" -> ".png";
+      case "image/jpeg" ->
+          fileName.endsWith(".jpeg") ? ".jpeg" : ".jpg";
 
       default -> throw new IllegalArgumentException(
-          "Only PDF and PNG files are allowed.");
+          "Only PDF, PNG and JPEG files are allowed.");
     };
 
-    if (!request.getFileName()
-        .toLowerCase(Locale.ROOT)
-        .endsWith(extension))
+    if (!fileName.endsWith(extension))
     {
       throw new IllegalArgumentException(
           "Invalid file extension.");

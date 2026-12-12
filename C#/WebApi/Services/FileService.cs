@@ -17,17 +17,22 @@ public class FileService(
     private static readonly string[] AllowedExtensions =
     {
         ".pdf",
-        ".png"
+        ".png",
+        ".jpg",
+        ".jpeg"
     };
     
-    //MIME types vi acceptere
+    // Supported file extensions and their corresponding MIME types.
     private static readonly Dictionary<string, string>
         AllowedContentTypes = new()
         {
             { ".pdf", "application/pdf" },
-            { ".png", "image/png" }
+            { ".png", "image/png" },
+            { ".jpg", "image/jpeg" },
+            { ".jpeg", "image/jpeg" }
         };
     
+    // Expected binary signatures for supported file formats.
     private static readonly Dictionary<string, byte[]>
         FileSignatures = new()
         {
@@ -42,9 +47,16 @@ public class FileService(
                     0x89, 0x50, 0x4E, 0x47,
                     0x0D, 0x0A, 0x1A, 0x0A
                 }
+            },
+            {
+                ".jpg",
+                new byte[] { 0xFF, 0xD8, 0xFF }
+            },
+            {
+                ".jpeg",
+                new byte[] { 0xFF, 0xD8, 0xFF }
             }
         };
-    
     
     public async Task<BookingAttachment> Upload(
         long userId,
@@ -111,7 +123,7 @@ public class FileService(
         if (!AllowedExtensions.Contains(extension)) // Hvis filendelsen ikke findes i arrayet, skal filen afvises.
         {
             throw new ArgumentException(
-                "Only PDF and PNG files are allowed.");
+                "Only PDF, PNG and JPEG files are allowed.");
         }
 
         if (file.ContentType != AllowedContentTypes[extension]
@@ -268,13 +280,15 @@ public async Task<(Stream Content, BookingAttachment Attachment)> Open(
 
     string storedFileName = attachment.StoredFileName;
 
-    string extension = attachment.ContentType switch
+    string extension = Path.GetExtension(storedFileName);
+
+    if (!AllowedContentTypes.TryGetValue(
+            extension, out var expectedContentType)
+        || expectedContentType != attachment.ContentType)
     {
-        "application/pdf" => ".pdf",
-        "image/png" => ".png",
-        _ => throw new InvalidOperationException(
-            "Invalid stored content type.")
-    };
+        throw new InvalidOperationException(
+            "Invalid stored content type.");
+    }
 
     // Prevent invalid storage references and path traversal.
     if (!storedFileName.EndsWith(extension, StringComparison.Ordinal)

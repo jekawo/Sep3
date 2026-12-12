@@ -155,27 +155,34 @@ CREATE TABLE IF NOT EXISTS stay_booking_guests (
     PRIMARY KEY (booking_id, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS booking_attachments (
-                                                   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                                                   stay_booking_id BIGINT REFERENCES stay_bookings (id) ON DELETE CASCADE,
+CCREATE TABLE IF NOT EXISTS booking_attachments (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    stay_booking_id BIGINT REFERENCES stay_bookings (id) ON DELETE CASCADE,
     travel_booking_id BIGINT REFERENCES travel_bookings (id) ON DELETE CASCADE,
     file_name TEXT NOT NULL,
     stored_file_name TEXT NOT NULL UNIQUE,
+
     content_type TEXT NOT NULL CHECK (
-                                         content_type IN ('application/pdf', 'image/png')
+        content_type IN (
+            'application/pdf',
+            'image/png',
+            'image/jpeg'
+        )
     ),
+
     size_bytes BIGINT NOT NULL CHECK (
-                                         size_bytes > 0 AND size_bytes <= 5242880
-                                     ),
+        size_bytes > 0 AND size_bytes <= 5242880
+    ),
+
     uploaded_by BIGINT NOT NULL REFERENCES users (id),
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
 
     CONSTRAINT exactly_one_booking CHECK (
-(stay_booking_id IS NOT NULL AND travel_booking_id IS NULL)
-    OR
-(stay_booking_id IS NULL AND travel_booking_id IS NOT NULL)
+        (stay_booking_id IS NOT NULL AND travel_booking_id IS NULL)
+        OR
+        (stay_booking_id IS NULL AND travel_booking_id IS NOT NULL)
     )
-    );
+);
 
 
 ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);

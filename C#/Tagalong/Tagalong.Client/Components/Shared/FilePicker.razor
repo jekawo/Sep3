@@ -59,49 +59,92 @@
     [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();
 
     /// <summary>The small grey line in the dashed box.</summary>
-    [Parameter] public string Hint { get; set; } = "PDF or image, e.g. your booking confirmation";
+    [Parameter]
+    public string Hint { get; set; } =
+        "PDF, PNG or JPEG · Max 5 MB per file · Up to 10 files";
 
-    private const string Accept = "application/pdf,image/*";
+    private const string Accept = ".pdf,.png,.jpg,.jpeg";    
     private const long MaxFileSize = 10 * 1024 * 1024;   // 10 MB
+    private const int MaxFileCount = 10;
 
     private string? fileError;
 
     private bool HasFiles => ExistingFiles.Count > 0 || PendingFiles.Count > 0;
 
-    private async Task PickFilesAsync(InputFileChangeEventArgs e)
+    // Validates selected files before adding them to the upload queue.
+private async Task PickFilesAsync(InputFileChangeEventArgs e)
+{
+    fileError = null;
+
+    int remainingSlots = MaxFileCount
+                         - ExistingFiles.Count
+                         - PendingFiles.Count;
+
+    if (e.FileCount > remainingSlots)
     {
-        fileError = null;
-        foreach (var file in e.GetMultipleFiles(maximumFileCount: 10))
+        fileError = "A booking can have a maximum of 10 files.";
+        return;
+    }
+
+    foreach (var file in e.GetMultipleFiles(MaxFileCount))
+    {
+        string extension = Path.GetExtension(file.Name)
+            .ToLowerInvariant();
+
+        string? expectedContentType = extension switch
         {
-            var isAllowed = file.ContentType == "application/pdf" || file.ContentType.StartsWith("image/");
-            if (!isAllowed)
-            {
-                fileError = $"{file.Name} isn't a PDF or an image.";
-                continue;
-            }
-            if (file.Size > MaxFileSize)
-            {
-                fileError = $"{file.Name} is too big. Files can be up to 10 MB.";
-                continue;
-            }
+            ".pdf" => "application/pdf",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            _ => null
+        };
 
-            try
-            {
-                await using var stream = file.OpenReadStream(MaxFileSize);
-                using var memory = new MemoryStream();
-                await stream.CopyToAsync(memory);
+        if (expectedContentType is null)
+        {
+            fileError = $"{file.Name} is not a PDF, PNG or JPEG file.";
+            continue;
+        }
 
-                PendingFiles.Add(new PendingFile
-                {
-                    Name = file.Name,
-                    ContentType = file.ContentType,
-                    Content = memory.ToArray()
-                });
-            }
-            catch (Exception)
+        if (file.ContentType != expectedContentType
+            && file.ContentType != "application/octet-stream"
+            && !string.IsNullOrEmpty(file.ContentType))
+        {
+            fileError = $"{file.Name} has an invalid content type.";
+            continue;
+        }
+
+        if (file.Size == 0)
+        {
+            fileError = $"{file.Name} is empty.";
+            continue;
+        }
+
+        if (file.Size > MaxFileSize)
+        {
+            fileError = $"{file.Name} exceeds the 5 MB limit.";
+            continue;
+        }
+
+        try
+        {
+            await using var stream =
+                file.OpenReadStream(MaxFileSize);
+
+            using var memory = new MemoryStream();
+
+            await stream.CopyToAsync(memory);
+
+            PendingFiles.Add(new PendingFile
             {
-                fileError = $"We couldn't read {file.Name}. Try again.";
-            }
+                Name = file.Name,
+                ContentType = expectedContentType,
+                Content = memory.ToArray()
+            });
+        }
+        catch (Exception)
+        {
+            fileError = $"We couldn't read {file.Name}. Try again.";
         }
     }
+}
 }
