@@ -5,6 +5,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Add travel – TagAlong</PageTitle>
 
@@ -54,6 +55,8 @@
     private string? loadError;
     private bool saving;
     private string? saveError;
+    // Keeps track of the booking if an attachment upload fails.
+    private int? createdBookingId;
 
     private string ListHref => $"trips/{TripId}/bookings/travel";
 
@@ -65,6 +68,7 @@
         saveError = null;
         form = new TravelFormModel();
         pendingFiles = new List<PendingFile>();
+        createdBookingId = null;
 
         try
         {
@@ -106,21 +110,51 @@
 
     private async Task SaveAsync()
     {
+        if (saving)
+            return;
+
         saving = true;
         saveError = null;
 
         try
         {
-            var created = await TravelService.CreateTravelBookingAsync(TripId, form.ToRequest());
+            // Create the booking only once.
+            if (createdBookingId is null)
+            {
+                var created = await TravelService
+                    .CreateTravelBookingAsync(
+                        TripId, form.ToRequest());
 
-            // TODO (files): upload pendingFiles here – files can only be attached once the booking exists,
-            //               so use created.Id. Until then, picked files are not saved.
+                createdBookingId = created.Id;
+            }
+            else
+            {
+                await TravelService.UpdateTravelBookingAsync(
+                    TripId,
+                    createdBookingId.Value,
+                    form.ToUpdateRequest());
+            }
+
+            // Upload pending files to the existing booking.
+            foreach (var file in pendingFiles.ToList())
+            {
+                await FileService.UploadAsync(
+                    "travel",
+                    createdBookingId.Value,
+                    file.Name,
+                    file.ContentType,
+                    file.Content);
+
+                pendingFiles.Remove(file);
+            }
 
             Nav.NavigateTo(ListHref);
         }
         catch (Exception)
         {
-            saveError = "We couldn't add the travel. Try again.";
+            saveError = createdBookingId is null
+                ? "We couldn't add the travel. Try again."
+                : "Your travel was created, but saving changes or files failed. Try again.";
         }
         finally
         {
