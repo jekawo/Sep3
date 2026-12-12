@@ -106,12 +106,15 @@
     private bool loadingFiles;
     private string? filesError;
     private long? selectedFilesBookingId;
+    private int filesRequestVersion;
 
     private List<BookingAttachmentDto> bookingFiles = new();
 
 // Loads attachment metadata when the files modal is opened.
     private async Task ShowFilesAsync(long bookingId)
     {
+        int requestVersion = ++filesRequestVersion;
+
         selectedFilesBookingId = bookingId;
         showFilesModal = true;
         loadingFiles = true;
@@ -120,26 +123,44 @@
 
         try
         {
-            bookingFiles = await FileService.GetForBookingAsync(
+            var files = await FileService.GetForBookingAsync(
                 "stay", bookingId);
+
+            // Ignore outdated responses.
+            if (requestVersion == filesRequestVersion)
+                bookingFiles = files;
         }
         catch (Exception)
         {
-            filesError = "We couldn't load the attachments. Try again.";
+            if (requestVersion == filesRequestVersion)
+            {
+                filesError =
+                    "We couldn't load the attachments. Try again.";
+            }
         }
         finally
         {
-            loadingFiles = false;
+            if (requestVersion == filesRequestVersion)
+                loadingFiles = false;
         }
     }
 
     private void CloseFiles()
     {
-        showFilesModal = false;
-    }
+        // Invalidate any outstanding file request.
+        filesRequestVersion++;
 
+        showFilesModal = false;
+        loadingFiles = false;
+        selectedFilesBookingId = null;
+        filesError = null;
+        bookingFiles = new();
+    }
+    
     private async Task LoadAsync()
     {
+        CloseFiles();
+        
         loading = true;
         notFound = false;
         error = null;
