@@ -1,0 +1,121 @@
+
+@using Tagalong.Client.Services.Interfaces
+@inject IFileClientService FileService
+@inject IJSRuntime JS
+
+@* Displays booking attachments for authorized participants. *@
+<Modal Show="@Show" OnClose="@OnClose" Width="420px">
+
+    <div class="files-header">
+        <h3>Files</h3>
+
+        <button type="button"
+                class="files-close"
+                aria-label="Close"
+                @onclick="() => OnClose.InvokeAsync()">
+            ×
+        </button>
+    </div>
+
+    @if (Loading)
+    {
+        <p class="text-muted">Loading files...</p>
+    }
+    else if (Error is not null)
+    {
+        <p class="validation-message">@Error</p>
+    }
+    else if (Files.Count == 0)
+    {
+        <p class="text-muted">No files attached.</p>
+    }
+    else
+    {
+        <p class="text-small text-muted">
+            @TravelFormatting.FilesLabel(Files.Count)
+        </p>
+
+        <div class="files-list">
+            @foreach (var file in Files)
+            {
+                <div class="attachment-row" @key="file.Id">
+                    <PaperclipIcon Size="18"/>
+
+                    <div class="attachment-details">
+                        <span class="attachment-name">
+                            @file.FileName
+                        </span>
+
+                        <span class="text-caption text-muted">
+                            @TravelFormatting.FileDetails(
+                                file.FileName, file.SizeBytes)
+                        </span>
+
+                        <span class="text-caption text-muted">
+                            Added by @file.UploaderName
+                        </span>
+                    </div>
+
+                    <button type="button"
+                            class="attachment-open"
+                            disabled="@openingFile"
+                            @onclick="() => OpenFileAsync(file)">
+                        Open
+                    </button>
+                </div>
+            }
+        </div>
+    }
+
+    @if (openError is not null)
+    {
+        <p class="validation-message">@openError</p>
+    }
+</Modal>
+
+@code {
+    [Parameter] public bool Show { get; set; }
+
+    [Parameter] public bool Loading { get; set; }
+
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter]
+    public List<BookingAttachmentDto> Files { get; set; } = new();
+
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool openingFile;
+    private string? openError;
+
+    private async Task OpenFileAsync(BookingAttachmentDto file)
+    {
+        if (openingFile)
+            return;
+
+        openingFile = true;
+        openError = null;
+
+        try
+        {
+            byte[] content = await FileService.OpenAsync(
+                file.BookingType,
+                file.BookingId,
+                file.Id);
+
+            await JS.InvokeVoidAsync(
+                "attachmentFiles.open",
+                file.FileName,
+                file.ContentType,
+                content);
+        }
+        catch (Exception)
+        {
+            openError = "We couldn't open the attachment. Try again.";
+        }
+        finally
+        {
+            openingFile = false;
+        }
+    }
+}

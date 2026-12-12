@@ -7,6 +7,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Travel – TagAlong</PageTitle>
 
@@ -72,13 +73,21 @@
                                     Travel="travel"
                                     CurrentUserId="Me.Id"
                                     ShowEdit="@(travel.CreatedBy.Id == Me.Id)"
-                                    OnEdit="() => Edit(travel)" />
+                                    OnEdit="() => Edit(travel)" 
+                                    OnShowFiles="() => ShowFilesAsync(travel.Id)"/>
                     }
                 </section>
             }
         }
     }
 </div>
+
+<BookingFilesModal @key="selectedFilesBookingId"
+                   Show="showFilesModal"
+                   Loading="loadingFiles"
+                   Error="@filesError"
+                   Files="bookingFiles"
+                   OnClose="CloseFiles"/>
 
 @code {
     // null when the page is opened as "/bookings" – then we redirect to the selected trip
@@ -93,6 +102,42 @@
     private string? error;
 
     private string AddHref => $"trips/{TripId}/bookings/travel/new";
+    
+    private bool showFilesModal;
+    private bool loadingFiles;
+    private string? filesError;
+    private long? selectedFilesBookingId;
+
+    private List<BookingAttachmentDto> bookingFiles = new();
+
+// Loads attachment metadata when the files modal is opened.
+    private async Task ShowFilesAsync(long bookingId)
+    {
+        selectedFilesBookingId = bookingId;
+        showFilesModal = true;
+        loadingFiles = true;
+        filesError = null;
+        bookingFiles = new();
+
+        try
+        {
+            bookingFiles = await FileService.GetForBookingAsync(
+                "travel", bookingId);
+        }
+        catch (Exception)
+        {
+            filesError = "We couldn't load the attachments. Try again.";
+        }
+        finally
+        {
+            loadingFiles = false;
+        }
+    }
+
+    private void CloseFiles()
+    {
+        showFilesModal = false;
+    }
 
     // Runs on first load AND when the route changes to another trip (TripSwitcher)
     protected override async Task OnParametersSetAsync() => await LoadAsync();

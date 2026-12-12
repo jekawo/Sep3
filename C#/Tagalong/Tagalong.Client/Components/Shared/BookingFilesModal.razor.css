@@ -1,0 +1,57 @@
+.files-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-12);
+}
+
+.files-close {
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.files-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.attachment-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-12);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-m);
+}
+
+.attachment-details {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.attachment-name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.attachment-open {
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.attachment-open:disabled {
+    opacity: 0.6;
+    cursor: default;
+}

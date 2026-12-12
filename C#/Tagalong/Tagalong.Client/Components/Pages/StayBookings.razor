@@ -7,6 +7,7 @@
 @inject IStayBookingService StayBookingService
 @inject NavigationManager Nav
 @inject CurrentUser Me
+@inject IFileClientService FileService
 
 <PageTitle>Stays – TagAlong</PageTitle>
 
@@ -74,12 +75,20 @@
                           Stay="stay"
                           CurrentUserId="Me.Id"
                           ShowEdit="@(stay.CreatedBy.Id == Me.Id)"
-                          OnEdit="() => Edit(stay)"/>
+                          OnEdit="() => Edit(stay)"
+                          OnShowFiles="() => ShowFilesAsync(stay.Id)"/>
             }
         }
     }
 
 </div>
+
+<BookingFilesModal @key="selectedFilesBookingId"
+                   Show="showFilesModal"
+                   Loading="loadingFiles"
+                   Error="@filesError"
+                   Files="bookingFiles"
+                   OnClose="CloseFiles"/>
 
 @code {
     [Parameter]
@@ -92,6 +101,42 @@
     private string? error;
     private string AddHref => $"trips/{TripId}/bookings/stays/new";
     protected override async Task OnParametersSetAsync() => await LoadAsync();
+    
+    private bool showFilesModal;
+    private bool loadingFiles;
+    private string? filesError;
+    private long? selectedFilesBookingId;
+
+    private List<BookingAttachmentDto> bookingFiles = new();
+
+// Loads attachment metadata when the files modal is opened.
+    private async Task ShowFilesAsync(long bookingId)
+    {
+        selectedFilesBookingId = bookingId;
+        showFilesModal = true;
+        loadingFiles = true;
+        filesError = null;
+        bookingFiles = new();
+
+        try
+        {
+            bookingFiles = await FileService.GetForBookingAsync(
+                "stay", bookingId);
+        }
+        catch (Exception)
+        {
+            filesError = "We couldn't load the attachments. Try again.";
+        }
+        finally
+        {
+            loadingFiles = false;
+        }
+    }
+
+    private void CloseFiles()
+    {
+        showFilesModal = false;
+    }
 
     private async Task LoadAsync()
     {

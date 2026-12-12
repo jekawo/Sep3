@@ -63,39 +63,18 @@
         }
 
         <div class="travel-card__meta">
-            @if (Travel.Files.Count == 1)
+            @if (CanAccessFiles)
             {
-                <a class="travel-card__files" href="@Travel.Files[0].Url" target="_blank"
-                   rel="noopener noreferrer" download="@Travel.Files[0].FileName">
-                    <PaperclipIcon /> @TravelFormatting.FilesLabel(1)
-                </a>
-            }
-            else if (Travel.Files.Count > 1)
-            {
-                <button type="button" class="travel-card__files"
-                        aria-expanded="@(showFiles ? "true" : "false")"
-                        @onclick="() => showFiles = !showFiles">
-                    <PaperclipIcon /> @TravelFormatting.FilesLabel(Travel.Files.Count)
+                <button type="button"
+                        class="travel-card__files"
+                        @onclick="OnShowFiles">
+                    <PaperclipIcon/> Files
                 </button>
             }
 
             <span class="text-small text-muted">@MetaText</span>
         </div>
     </div>
-
-    @if (showFiles && Travel.Files.Count > 1)
-    {
-        <ul class="travel-card__file-list">
-            @foreach (var file in Travel.Files)
-            {
-                <li>
-                    <a href="@file.Url" target="_blank" rel="noopener noreferrer" download="@file.FileName">
-                        @file.FileName
-                    </a>
-                </li>
-            }
-        </ul>
-    }
 </article>
 
 @code {
@@ -113,7 +92,13 @@
 
     private const int MaxAvatars = 4;
 
-    private bool showFiles;
+    /// <summary>Called when the booking's attachments are requested.</summary>
+    [Parameter]
+    public EventCallback OnShowFiles { get; set; }
+
+    private bool CanAccessFiles =>
+        Travel.CreatedBy.Id == CurrentUserId
+        || Travel.Travellers.Any(t => t.Id == CurrentUserId);
 
     /// You first, then everyone else in the order the API sent them.
     private List<UserSummaryDto> OrderedTravellers =>
