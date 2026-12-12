@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS stay_booking_guests (
     PRIMARY KEY (booking_id, user_id)
 );
 
-CCREATE TABLE IF NOT EXISTS booking_attachments (
+CREATE TABLE IF NOT EXISTS booking_attachments (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     stay_booking_id BIGINT REFERENCES stay_bookings (id) ON DELETE CASCADE,
     travel_booking_id BIGINT REFERENCES travel_bookings (id) ON DELETE CASCADE,
