@@ -174,35 +174,27 @@ private async Task PickFilesAsync(InputFileChangeEventArgs e)
 private bool openingFile;
 
 // Retrieves an authorized attachment and passes it to the browser.
-private async Task OpenFileAsync(BookingAttachmentDto file)
-{
-    if (Busy || openingFile)
-        return;
-
-    openingFile = true;
-    fileError = null;
-
-    try
+    private async Task OpenFileAsync(BookingAttachmentDto file)
     {
-        byte[] content = await FileService.OpenAsync(
-            file.BookingType,
-            file.BookingId,
-            file.Id);
+        if (Busy || openingFile)
+            return;
 
-        await JS.InvokeVoidAsync(
-            "attachmentFiles.open",
-            file.FileName,
-            file.ContentType,
-            content);
+        openingFile = true;
+        fileError = null;
+
+        try
+        {
+            await AttachmentDownloadHelper.DownloadAsync(
+                FileService, JS, file);
+        }
+        catch (Exception)
+        {
+            fileError = "We couldn't open the attachment. Try again.";
+        }
+        finally
+        {
+            openingFile = false;
+        }
     }
-    catch (Exception)
-    {
-        fileError = "We couldn't open the attachment. Try again.";
-    }
-    finally
-    {
-        openingFile = false;
-    }
-}
 
 }

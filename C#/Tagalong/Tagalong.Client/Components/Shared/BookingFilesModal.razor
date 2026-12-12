@@ -98,16 +98,8 @@
 
         try
         {
-            byte[] content = await FileService.OpenAsync(
-                file.BookingType,
-                file.BookingId,
-                file.Id);
-
-            await JS.InvokeVoidAsync(
-                "attachmentFiles.open",
-                file.FileName,
-                file.ContentType,
-                content);
+            await AttachmentDownloadHelper.DownloadAsync(
+                FileService, JS, file);
         }
         catch (Exception)
         {
