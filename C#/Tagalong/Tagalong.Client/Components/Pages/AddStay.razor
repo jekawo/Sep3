@@ -45,7 +45,9 @@
                   Busy="saving"
                   Error="@saveError"
                   OnValidSubmit="SaveAsync"
-                  PendingFiles="pendingFiles"/>
+                  PendingFiles="pendingFiles"
+                  ExistingFiles="existingFiles"
+                  OnRemoveExistingFile="RemoveExistingFile"/>
     }
 
 </div>
@@ -70,6 +72,9 @@
     private string? saveError;
 
     private string ListHref => $"trips/{TripId}/bookings/stays";
+    
+    private List<BookingAttachmentDto> existingFiles = new();
+    private readonly List<BookingAttachmentDto> removedFiles = new();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -78,6 +83,8 @@
         saveError = null;
         pendingFiles = new List<PendingFile>();
         createdBookingId = null;
+        existingFiles.Clear();
+        removedFiles.Clear();
 
         request = new();
         members = new();
@@ -107,8 +114,21 @@
 
     private void SwitchTrip(TripDto trip)
     {
+        if (saving)
+            return;
+        
         State.Select(trip.Id);
         Nav.NavigateTo($"trips/{trip.Id}/bookings/stays");
+    }
+    
+    // Marks an uploaded attachment for removal.
+    private void RemoveExistingFile(BookingAttachmentDto file)
+    {
+        if (saving)
+            return;
+
+        existingFiles.Remove(file);
+        removedFiles.Add(file);
     }
 
     private async Task SaveAsync()
@@ -149,10 +169,19 @@
                     updateRequest);
             }
 
-            // Upload pending files to the existing booking.
+            // Delete attachments marked for removal.
+            foreach (var file in removedFiles.ToList())
+            {
+                await FileService.DeleteAsync(
+                    "stay", createdBookingId.Value, file.Id);
+
+                removedFiles.Remove(file);
+            }
+
+// Upload pending attachments.
             foreach (var file in pendingFiles.ToList())
             {
-                await FileService.UploadAsync(
+                var uploaded = await FileService.UploadAsync(
                     "stay",
                     createdBookingId.Value,
                     file.Name,
@@ -160,6 +189,7 @@
                     file.Content);
 
                 pendingFiles.Remove(file);
+                existingFiles.Add(uploaded);
             }
 
             Nav.NavigateTo(ListHref);
