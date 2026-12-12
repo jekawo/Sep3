@@ -120,7 +120,6 @@
 
         <FilePicker ExistingFiles="ExistingFiles"
                     OnRemoveExistingFile="OnRemoveExistingFile"
-                    OnOpenFile="OnOpenFile"
                     PendingFiles="PendingFiles"
                     Busy="Busy"/>
     </div>
@@ -154,9 +153,6 @@
     /// <summary>Called when "Remove" is clicked on a saved file. The page removes it when saving.</summary>
     [Parameter]
     public EventCallback<BookingAttachmentDto> OnRemoveExistingFile { get; set; }
-
-    [Parameter]
-    public EventCallback<BookingAttachmentDto> OnOpenFile { get; set; }
     
     /// <summary>Files picked here; the page uploads them after saving. The page owns the list.</summary>
     [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();

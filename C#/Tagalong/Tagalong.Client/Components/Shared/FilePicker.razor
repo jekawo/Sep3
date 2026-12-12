@@ -1,4 +1,8 @@
 @using Tagalong.Contracts.DTOs
+@using Tagalong.Client.Services.Interfaces
+@inject IFileClientService FileService
+@inject IJSRuntime JS
+
 @* Figma: Files (M-28, M-29). Saved files with "Remove", picked files waiting to be uploaded,
    and the dashed "Add a file" box. It doesn't upload anything – the page does that when the form is saved. *@
 <div class="file-picker">
@@ -9,8 +13,8 @@
             <div class="file-row__text">
                 <button type="button"
                         class="file-row__name"
-                        disabled="@Busy"
-                        @onclick="() => OnOpenFile.InvokeAsync(file)">
+                        disabled="@(Busy || openingFile)"
+                        @onclick="() => OpenFileAsync(file)">
                     @file.FileName
                 </button>
                 <span class="text-caption text-muted">@TravelFormatting.FileDetails(file.FileName, file.SizeBytes)</span>
@@ -76,9 +80,6 @@
     [Parameter]
     public string Hint { get; set; } =
         "PDF, PNG or JPEG · Max 5 MB per file · Up to 10 files";
-    
-    [Parameter]
-    public EventCallback<BookingAttachmentDto> OnOpenFile { get; set; }
 
     [Parameter]
     public bool Busy { get; set; }
@@ -167,7 +168,41 @@ private async Task PickFilesAsync(InputFileChangeEventArgs e)
         catch (Exception)
         {
             fileError = $"We couldn't read {file.Name}. Try again.";
-        }
+        } 
+    } 
+}
+private bool openingFile;
+
+// Retrieves an authorized attachment and passes it to the browser.
+private async Task OpenFileAsync(BookingAttachmentDto file)
+{
+    if (Busy || openingFile)
+        return;
+
+    openingFile = true;
+    fileError = null;
+
+    try
+    {
+        byte[] content = await FileService.OpenAsync(
+            file.BookingType,
+            file.BookingId,
+            file.Id);
+
+        await JS.InvokeVoidAsync(
+            "attachmentFiles.open",
+            file.FileName,
+            file.ContentType,
+            content);
+    }
+    catch (Exception)
+    {
+        fileError = "We couldn't open the attachment. Try again.";
+    }
+    finally
+    {
+        openingFile = false;
     }
 }
+
 }
