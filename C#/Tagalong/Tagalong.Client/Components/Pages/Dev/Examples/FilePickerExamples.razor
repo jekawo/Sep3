@@ -1,3 +1,5 @@
+@using Tagalong.Contracts.DTOs
+
 <section class="stack">
     <h2>FilePicker</h2>
     <p class="text-small text-muted">
@@ -25,9 +27,9 @@
     private readonly List<PendingFile> emptyPending = new();
     private readonly List<PendingFile> editPending = new();
 
-    private readonly List<TravelFileDto> existing = new()
+    private readonly List<BookingAttachmentDto> existing = new()
     {
-        new TravelFileDto { Id = 1, FileName = "dsb-ticket.pdf", ContentType = "application/pdf",
+        new BookingAttachmentDto { Id = 1, FileName = "dsb-ticket.pdf", ContentType = "application/pdf",
                             SizeBytes = 240 * 1024, Url = "#" }
     };
 }

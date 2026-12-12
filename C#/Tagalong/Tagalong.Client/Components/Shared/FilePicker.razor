@@ -7,11 +7,18 @@
         <div class="file-row" @key="file.Id">
             <PaperclipIcon Size="18"/>
             <div class="file-row__text">
-                <a class="file-row__name" href="@file.Url" target="_blank" rel="noopener noreferrer"
-                   download="@file.FileName">@file.FileName</a>
+                <button type="button"
+                        class="file-row__name"
+                        disabled="@Busy"
+                        @onclick="() => OnOpenFile.InvokeAsync(file)">
+                    @file.FileName
+                </button>
                 <span class="text-caption text-muted">@TravelFormatting.FileDetails(file.FileName, file.SizeBytes)</span>
             </div>
-            <button type="button" class="file-row__remove" @onclick="() => OnRemoveExistingFile.InvokeAsync(file)">
+            <button type="button"
+                    class="file-row__remove"
+                    disabled="@Busy"
+                    @onclick="() => OnRemoveExistingFile.InvokeAsync(file)">
                 Remove
             </button>
         </div>
@@ -27,7 +34,10 @@
                     @TravelFormatting.FileDetails(file.Name, file.Content.LongLength) · not saved yet
                 </span>
             </div>
-            <button type="button" class="file-row__remove" @onclick="() => PendingFiles.Remove(file)">
+            <button type="button"
+                    class="file-row__remove"
+                    disabled="@Busy"
+                    @onclick="() => PendingFiles.Remove(file)">
                 Remove
             </button>
         </div>
@@ -35,7 +45,11 @@
 
     @* The whole dashed box is a <label>, so clicking anywhere opens the file picker *@
     <label class="file-drop">
-        <InputFile class="file-drop__input" OnChange="PickFilesAsync" multiple accept="@Accept"/>
+        <InputFile class="file-drop__input"
+                   OnChange="PickFilesAsync"
+                   disabled="@Busy"
+                   multiple
+                   accept="@Accept"/>
         <span class="file-drop__title">
             <PaperclipIcon/> @(HasFiles ? "Add another file" : "Add a file")
         </span>
@@ -50,10 +64,10 @@
 
 @code {
     /// <summary>Files already saved (e.g. on Edit travel). Empty on Add.</summary>
-    [Parameter] public List<TravelFileDto> ExistingFiles { get; set; } = new();
+    [Parameter] public List<BookingAttachmentDto> ExistingFiles { get; set; } = new();
 
     /// <summary>Called when "Remove" is clicked on a saved file. The page decides when it is really removed.</summary>
-    [Parameter] public EventCallback<TravelFileDto> OnRemoveExistingFile { get; set; }
+    [Parameter] public EventCallback<BookingAttachmentDto> OnRemoveExistingFile { get; set; }
 
     /// <summary>Picked files are added to this list. The page owns it and uploads them when saving.</summary>
     [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();
@@ -62,6 +76,12 @@
     [Parameter]
     public string Hint { get; set; } =
         "PDF, PNG or JPEG · Max 5 MB per file · Up to 10 files";
+    
+    [Parameter]
+    public EventCallback<BookingAttachmentDto> OnOpenFile { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
 
     private const string Accept = ".pdf,.png,.jpg,.jpeg";    
     private const long MaxFileSize = 5 * 1024 * 1024;   // 5 MB
@@ -74,6 +94,9 @@
     // Validates selected files before adding them to the upload queue.
 private async Task PickFilesAsync(InputFileChangeEventArgs e)
 {
+    if (Busy)
+        return;
+    
     fileError = null;
 
     int remainingSlots = MaxFileCount

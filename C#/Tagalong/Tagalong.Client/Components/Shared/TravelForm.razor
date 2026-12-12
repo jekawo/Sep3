@@ -120,7 +120,9 @@
 
         <FilePicker ExistingFiles="ExistingFiles"
                     OnRemoveExistingFile="OnRemoveExistingFile"
-                    PendingFiles="PendingFiles"/>
+                    OnOpenFile="OnOpenFile"
+                    PendingFiles="PendingFiles"
+                    Busy="Busy"/>
     </div>
 
     <p class="text-caption text-muted">* Required</p>
@@ -146,11 +148,16 @@
     [Parameter, EditorRequired] public int CurrentUserId { get; set; }
 
     /// <summary>Files already saved on the booking (only on Edit travel).</summary>
-    [Parameter] public List<TravelFileDto> ExistingFiles { get; set; } = new();
+    [Parameter]
+    public List<BookingAttachmentDto> ExistingFiles { get; set; } = new();
 
     /// <summary>Called when "Remove" is clicked on a saved file. The page removes it when saving.</summary>
-    [Parameter] public EventCallback<TravelFileDto> OnRemoveExistingFile { get; set; }
+    [Parameter]
+    public EventCallback<BookingAttachmentDto> OnRemoveExistingFile { get; set; }
 
+    [Parameter]
+    public EventCallback<BookingAttachmentDto> OnOpenFile { get; set; }
+    
     /// <summary>Files picked here; the page uploads them after saving. The page owns the list.</summary>
     [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();
 
