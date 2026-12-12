@@ -447,4 +447,54 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
                 rs.getTimestamp("uploaded_at").toInstant()))
         .build();
   }
+
+  @Override
+  public Optional<String> delete(
+      long attachmentId,
+      long bookingId,
+      AttachmentBookingType bookingType,
+      long userId) throws SQLException
+  {
+    BookingTables tables = getTables(bookingType);
+
+    String sql = """
+      DELETE FROM booking_attachments a
+      WHERE a.id = ?
+      AND a.%s = ?
+      AND EXISTS (
+          SELECT 1
+          FROM %s b
+          JOIN trip_members m ON m.trip_id = b.trip_id
+          WHERE b.id = a.%s
+          AND b.created_by = ?
+          AND m.user_id = ?
+      )
+      RETURNING stored_file_name
+      """.formatted(
+        tables.foreignKey(),
+        tables.bookingTable(),
+        tables.foreignKey());
+
+    try (Connection connection =
+        DatabaseConnection.getConnection();
+        PreparedStatement statement =
+            connection.prepareStatement(sql))
+    {
+      statement.setLong(1, attachmentId);
+      statement.setLong(2, bookingId);
+      statement.setLong(3, userId);
+      statement.setLong(4, userId);
+
+      try (ResultSet rs = statement.executeQuery())
+      {
+        if (rs.next())
+        {
+          return Optional.of(
+              rs.getString("stored_file_name"));
+        }
+
+        return Optional.empty();
+      }
+    }
+  }
 }

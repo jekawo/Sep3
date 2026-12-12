@@ -211,6 +211,61 @@ public class BookingAttachmentServiceImpl
     }
   }
 
+  @Override
+  public void deleteAttachment(
+      DeleteAttachmentRequest request,
+      StreamObserver<DeleteAttachmentResponse> responseObserver)
+  {
+    try
+    {
+      validateRequest(
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      if (request.getAttachmentId() <= 0)
+      {
+        throw new IllegalArgumentException(
+            "Invalid attachment ID.");
+      }
+
+      var storedFileName = attachmentDAO.delete(
+          request.getAttachmentId(),
+          request.getBookingId(),
+          request.getBookingType(),
+          request.getRequestingUserId());
+
+      if (storedFileName.isEmpty())
+      {
+        responseObserver.onError(
+            Status.NOT_FOUND
+                .withDescription(
+                    "Attachment not found or inaccessible.")
+                .asRuntimeException());
+
+        return;
+      }
+
+      responseObserver.onNext(
+          DeleteAttachmentResponse.newBuilder()
+              .setStoredFileName(storedFileName.get())
+              .build());
+
+      responseObserver.onCompleted();
+    }
+    catch (IllegalArgumentException e)
+    {
+      responseObserver.onError(
+          Status.INVALID_ARGUMENT
+              .withDescription(e.getMessage())
+              .asRuntimeException());
+    }
+    catch (SQLException e)
+    {
+      responseObserver.onError(internalError(e));
+    }
+  }
+
   private void validateRequest(
       long bookingId,
       AttachmentBookingType bookingType,

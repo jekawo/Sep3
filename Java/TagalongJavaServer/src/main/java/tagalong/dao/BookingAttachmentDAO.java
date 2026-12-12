@@ -32,4 +32,14 @@ public interface BookingAttachmentDAO
       AttachmentBookingType bookingType,
       long userId
   ) throws SQLException;
+
+  // Deletes an attachment owned by an authorized booking creator.
+  Optional<String> delete(
+      long attachmentId,
+      long bookingId,
+      AttachmentBookingType bookingType,
+      long userId
+  ) throws SQLException;
+
+
 }
