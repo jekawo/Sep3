@@ -6,6 +6,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Add stay – TagAlong</PageTitle>
 
@@ -43,7 +44,8 @@
                   BusyText="Creating…"
                   Busy="saving"
                   Error="@saveError"
-                  OnValidSubmit="SaveAsync"/>
+                  OnValidSubmit="SaveAsync"
+                  PendingFiles="pendingFiles"/>
     }
 
 </div>
@@ -56,6 +58,10 @@
 
     private List<TripDto> trips = new();
     private List<UserSummaryDto> members = new();
+    private List<PendingFile> pendingFiles = new();
+
+// Keeps track of the booking if an attachment upload fails.
+    private int? createdBookingId;
 
     private bool loading = true;
     private bool saving = false;
@@ -70,6 +76,8 @@
         loading = true;
         loadError = null;
         saveError = null;
+        pendingFiles = new List<PendingFile>();
+        createdBookingId = null;
 
         request = new();
         members = new();
@@ -105,21 +113,62 @@
 
     private async Task SaveAsync()
     {
+        if (saving)
+            return;
+
         saving = true;
         saveError = null;
 
         try
         {
-            await StayBookingService.CreateStayBookingAsync(
-                TripId,
-                request
-            );
+            // Create the booking only once.
+            if (createdBookingId is null)
+            {
+                var created = await StayBookingService
+                    .CreateStayBookingAsync(TripId, request);
+
+                createdBookingId = created.Id;
+            }
+            else
+            {
+                var updateRequest = new UpdateStayBookingRequest
+                {
+                    Name = request.Name,
+                    Address = request.Address,
+                    CheckIn = request.CheckIn,
+                    CheckOut = request.CheckOut,
+                    Reference = request.Reference,
+                    Price = request.Price,
+                    Comment = request.Comment,
+                    GuestIds = request.GuestIds.ToList()
+                };
+
+                await StayBookingService.UpdateStayBookingAsync(
+                    TripId,
+                    createdBookingId.Value,
+                    updateRequest);
+            }
+
+            // Upload pending files to the existing booking.
+            foreach (var file in pendingFiles.ToList())
+            {
+                await FileService.UploadAsync(
+                    "stay",
+                    createdBookingId.Value,
+                    file.Name,
+                    file.ContentType,
+                    file.Content);
+
+                pendingFiles.Remove(file);
+            }
 
             Nav.NavigateTo(ListHref);
         }
         catch (Exception)
         {
-            saveError = "We couldn't create your stay. Try again.";
+            saveError = createdBookingId is null
+                ? "We couldn't create your stay. Try again."
+                : "Your stay was created, but saving changes or files failed. Try again.";
         }
         finally
         {
