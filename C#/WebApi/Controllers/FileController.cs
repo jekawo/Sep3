@@ -97,6 +97,28 @@ public class FileController(IFileService fileService)
             return NotFound("The stored file could not be found.");
         }
     }
+    
+    [HttpDelete("{bookingType}/{bookingId:long}/{attachmentId:long}")]
+    public async Task<IActionResult> Delete(
+        string bookingType,
+        long bookingId,
+        long attachmentId)
+    {
+        try
+        {
+            await fileService.Delete(
+                User.GetUserId(),
+                bookingId,
+                ParseBookingType(bookingType),
+                attachmentId);
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 
     // Converts the route parameter into a supported booking type.
     private static AttachmentBookingType ParseBookingType(

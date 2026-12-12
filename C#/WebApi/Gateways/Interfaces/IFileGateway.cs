@@ -29,4 +29,10 @@ public interface IFileGateway
         long bookingId,
         AttachmentBookingType bookingType,
         long attachmentId);
+    
+    Task<string> Delete(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType,
+        long attachmentId);
 }

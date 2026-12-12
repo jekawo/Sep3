@@ -207,6 +207,19 @@ private void DeleteStoredFile(string storedFileName)
 {
     try
     {
+        // Ensure the storage reference cannot point outside the storage folder.
+        if (storedFileName != Path.GetFileName(storedFileName)
+            || !Guid.TryParseExact(
+                Path.GetFileNameWithoutExtension(storedFileName),
+                "D",
+                out _)
+            || !AllowedExtensions.Contains(
+                Path.GetExtension(storedFileName)))
+        {
+            throw new InvalidOperationException(
+                "Invalid stored file name.");
+        }
+        
         string storagePath = configuration["FileStorage:Path"]
                              ?? throw new InvalidOperationException(
                                  "File storage path is not configured.");
@@ -296,4 +309,19 @@ public async Task<(Stream Content, BookingAttachment Attachment)> Open(
     return (stream, attachment);
 }
 
+// Removes attachment metadata before deleting the physical file.
+public async Task Delete(
+    long userId,
+    long bookingId,
+    AttachmentBookingType bookingType,
+    long attachmentId)
+{
+    string storedFileName = await fileGateway.Delete(
+        userId,
+        bookingId,
+        bookingType,
+        attachmentId);
+
+    DeleteStoredFile(storedFileName);
+} 
 }

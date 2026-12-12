@@ -23,4 +23,9 @@ public interface IFileClientService
         string bookingType,
         long bookingId,
         long attachmentId);
+    
+    Task DeleteAsync(
+        string bookingType,
+        long bookingId,
+        long attachmentId);
 }

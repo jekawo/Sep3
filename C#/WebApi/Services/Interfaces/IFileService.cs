@@ -23,4 +23,10 @@ public interface IFileService
         long bookingId,
         AttachmentBookingType bookingType,
         long attachmentId);
+    
+    Task Delete(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType,
+        long attachmentId);
 }

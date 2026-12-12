@@ -84,4 +84,26 @@ public class GrpcFileGateway(
 
         return response.ToModel();
     }
+    
+    
+    // Deletes attachment metadata and returns the internal storage reference.
+    public async Task<string> Delete(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType,
+        long attachmentId)
+    {
+        var response = await client.DeleteAttachmentAsync(
+            new Proto.DeleteAttachmentRequest
+            {
+                RequestingUserId = userId,
+                BookingId = bookingId,
+                BookingType = bookingType.ToProto(),
+                AttachmentId = attachmentId
+            });
+
+        return response.StoredFileName;
+    }
+    
+    
 }

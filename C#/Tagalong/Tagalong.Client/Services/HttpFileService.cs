@@ -99,4 +99,16 @@ public class HttpFileService(
 
         return await response.Content.ReadAsByteArrayAsync();
     }
+    
+    // Sends an authenticated request to remove an attachment.
+    public async Task DeleteAsync(
+        string bookingType,
+        long bookingId,
+        long attachmentId)
+    {
+        using var response = await client.SendAuthorizedAsync(
+            tokenStore,
+            HttpMethod.Delete,
+            $"{FileUrl(bookingType, bookingId)}/{attachmentId}");
+    }
 }   
