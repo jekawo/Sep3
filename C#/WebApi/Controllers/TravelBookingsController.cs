@@ -3,61 +3,89 @@ using Microsoft.AspNetCore.Mvc;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
 using WebApi.Services.Interfaces;
+using Tagalong.Contracts;
 
 namespace WebApi.Controllers;
 
 [Route("api/trips/{tripId:long}/travel")]
 [Authorize]
 [ApiController]
-public class TravelBookingsController(ITravelBookingService travelBookingService) : ControllerBase
+public class TravelBookingsController(
+    ITravelBookingService travelBookingService,
+    INotificationService notifications) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> AddTravelBooking(long tripId, [FromBody] CreateTravelBookingRequest request)
+    public async Task<IActionResult> AddTravelBooking(long tripId,
+        [FromBody] CreateTravelBookingRequest request)
     {
         if (!request.Validate(ModelState))
         {
             return UnprocessableEntity(ModelState);
         }
 
-        var result = await travelBookingService.Add(User.GetUserId(), tripId, request);
+        var userId = User.GetUserId();
+        var result = await travelBookingService.Add(userId, tripId, request);
 
-        return result.Succeeded
-            ? Created($"/api/trips/{tripId}/travel/{result.Value!.Id}", result.Value)
-            : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifications.Notify(
+            result.Value!.Travellers
+                .Select(traveller => (long)traveller.Id)
+                .Where(id => id != userId),
+            NotificationType.TravelBookingAdded,
+            "New travel booking on the trip",
+            result.Value.From,
+            tripId);
+
+        return Created(
+            $"/api/trips/{tripId}/travel/{result.Value.Id}",
+            result.Value);
     }
 
     [HttpGet]
     public async Task<IActionResult> GetTravelBookingsForTrip(long tripId)
     {
-        return Ok(await travelBookingService.GetForTrip(User.GetUserId(), tripId));
+        return Ok(
+            await travelBookingService.GetForTrip(User.GetUserId(), tripId));
     }
 
     [HttpGet("{bookingId:long}")]
-    public async Task<IActionResult> GetTravelBooking(long tripId, long bookingId)
+    public async Task<IActionResult> GetTravelBooking(long tripId,
+        long bookingId)
     {
-        var result = await travelBookingService.GetById(User.GetUserId(), tripId, bookingId);
+        var result =
+            await travelBookingService.GetById(User.GetUserId(), tripId,
+                bookingId);
 
         return result.Succeeded ? Ok(result.Value) : this.Failure(result);
     }
 
     [HttpPut("{bookingId:long}")]
     public async Task<IActionResult> UpdateTravelBooking(
-        long tripId, long bookingId, [FromBody] UpdateTravelBookingRequest request)
+        long tripId, long bookingId,
+        [FromBody] UpdateTravelBookingRequest request)
     {
         if (!request.Validate(ModelState))
         {
             return UnprocessableEntity(ModelState);
         }
 
-        var result = await travelBookingService.Update(User.GetUserId(), tripId, bookingId, request);
+        var result = await travelBookingService.Update(User.GetUserId(), tripId,
+            bookingId, request);
 
         return result.Succeeded ? Ok(result.Value) : this.Failure(result);
     }
 
     [HttpDelete("{bookingId:long}")]
-    public async Task<IActionResult> DeleteTravelBooking(long tripId, long bookingId)
+    public async Task<IActionResult> DeleteTravelBooking(long tripId,
+        long bookingId)
     {
-        var result = await travelBookingService.Delete(User.GetUserId(), tripId, bookingId);
+        var result =
+            await travelBookingService.Delete(User.GetUserId(), tripId,
+                bookingId);
 
         return result.Succeeded ? NoContent() : this.Failure(result);
     }

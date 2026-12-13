@@ -13,22 +13,37 @@ namespace WebApi.Controllers;
 [Route("api")]
 [Authorize]
 [ApiController]
-public class ActivitiesController(IActivityService activityService, ITripNotifier notifier) : ControllerBase
+public class ActivitiesController(
+    IActivityService activityService,
+    ITripNotifier notifier,
+    INotificationService notifications, ITripService trips) : ControllerBase
 {
     [HttpPost("trips/{tripId:long}/activities")]
-    public async Task<IActionResult> AddActivity(long tripId, [FromBody] CreateActivityRequest request)
+    public async Task<IActionResult> AddActivity(long tripId,
+        [FromBody] CreateActivityRequest request)
     {
         if (!request.Validate(ModelState))
         {
             return UnprocessableEntity(ModelState);
         }
 
-        var activity = await activityService.Add(User.GetUserId(), tripId, request);
+        
+        var userId = User.GetUserId();
+        var members = await trips.GetMembers(userId, tripId);
+        var activity = await activityService.Add(userId, tripId, request);
 
         await notifier.Changed(tripId, LiveScope.Activities);
+        await notifications.Notify(
+            members.Select(member => member.Id).Where(id => id != userId),
+            NotificationType.ActivityAdded,
+            "New activity on the trip",
+            activity.Title,
+            tripId);
+
 
         // 201 Created, with a Location header pointing at GetActivityById for the new activity.
-        return CreatedAtAction(nameof(GetActivityById), new { id = activity.Id }, activity);
+        return CreatedAtAction(nameof(GetActivityById),
+            new { id = activity.Id }, activity);
     }
 
     [HttpGet("trips/{tripId:long}/activities")]
@@ -44,14 +59,16 @@ public class ActivitiesController(IActivityService activityService, ITripNotifie
     }
 
     [HttpPut("activities/{id:long}")]
-    public async Task<IActionResult> UpdateActivity(long id, [FromBody] UpdateActivityRequest request)
+    public async Task<IActionResult> UpdateActivity(long id,
+        [FromBody] UpdateActivityRequest request)
     {
         if (!request.Validate(ModelState))
         {
             return UnprocessableEntity(ModelState);
         }
 
-        var result = await activityService.Update(User.GetUserId(), id, request);
+        var result =
+            await activityService.Update(User.GetUserId(), id, request);
 
         if (!result.Succeeded)
         {

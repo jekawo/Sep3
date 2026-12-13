@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
 using WebApi.Services.Interfaces;
+using Tagalong.Contracts;
 
 namespace WebApi.Controllers;
 
@@ -10,18 +11,34 @@ namespace WebApi.Controllers;
 [Authorize]
 [ApiController]
 public class StayBookingsController(
-    IStayBookingService stayBookingService) : ControllerBase
+    IStayBookingService stayBookingService,
+    INotificationService notifications) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> AddStay(
         long tripId, [FromBody] CreateStayBookingRequest request)
     {
+        var userId = User.GetUserId();
         var result = await stayBookingService.Add(
-            User.GetUserId(), tripId, request);
+            userId, tripId, request);
 
-        return result.Succeeded
-            ? Created($"/api/trips/{tripId}/stays/{result.Value!.Id}", result.Value)
-            : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifications.Notify(
+            result.Value!.Guests
+                .Select(guest => guest.Id)
+                .Where(id => id != userId),
+            NotificationType.StayBookingAdded,
+            "New stay booking on the trip",
+            result.Value.Name,
+            tripId);
+
+        return Created(
+            $"/api/trips/{tripId}/stays/{result.Value.Id}",
+            result.Value);
     }
 
     [HttpGet]

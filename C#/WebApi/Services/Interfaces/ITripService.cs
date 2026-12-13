@@ -1,5 +1,6 @@
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
+using WebApi.Models.Trips;
 
 namespace WebApi.Services.Interfaces;
 
@@ -13,4 +14,6 @@ public interface ITripService
 
     /// <summary>Sets the calling user's own budget for the trip.</summary>
     Task SetBudget(long userId, long tripId, SetBudgetRequest request);
+    
+    Task<IReadOnlyList<Participant>> GetMembers(long userId, long tripId);
 }
