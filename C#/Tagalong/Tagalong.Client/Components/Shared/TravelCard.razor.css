@@ -91,9 +91,3 @@
     white-space: nowrap;
     cursor: pointer;
 }
-
-.travel-card__file-list {
-    margin: 0;
-    padding-left: var(--space-16);
-    font-size: var(--text-small);
-}

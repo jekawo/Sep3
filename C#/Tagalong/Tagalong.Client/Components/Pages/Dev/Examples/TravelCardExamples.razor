@@ -31,7 +31,7 @@
     // The same cards as the M-25 mockup, plus a few edge cases
     private readonly List<Item> items = new()
     {
-        new("Booking with times, place, comment, file and reference",
+        new("Booking with times, place, comment and reference",
             new TravelBookingDto
             {
                 Id = 1, Kind = TravelKind.Booking, Transport = TransportType.Train,
@@ -40,7 +40,6 @@
                 Place = "Platform 5 · Car 12, seats 41–44", Reference = "DSB-4471",
                 Comment = "Bring your passport, we cross the border.",
                 CreatedBy = me, Travellers = new() { me, emre, jesper },
-                Files = new() { File(1, "dsb-ticket.pdf", 240_000) }
             }),
 
         new("Agreement without To → \"Meet at …\", added by someone else",
@@ -50,7 +49,6 @@
                 From = "Copenhagen H", Date = new(2026, 12, 4), DepartureTime = new(7, 10),
                 Place = "Main hall, under the big clock", Comment = "Grab coffee for the train first.",
                 CreatedBy = emre, Travellers = new() { me, emre, jesper },
-                Files = new() { File(2, "map.png", 80_000) }
             }),
 
         new("Agreement with To and one time → \"Meet 09:30\", added by you",
@@ -63,7 +61,7 @@
                 CreatedBy = me, Travellers = new() { me, emre, jesper }
             }),
 
-        new("Several files (click to list them), 5 travellers (+1)",
+        new("Several files (click to list them),Booking with 5 travellers (+1",
             new TravelBookingDto
             {
                 Id = 4, Kind = TravelKind.Booking, Transport = TransportType.Flight,
@@ -71,7 +69,6 @@
                 DepartureTime = new(18, 5), ArrivalTime = new(19, 10),
                 Place = "Terminal 1 · Gate opens 17:20", Reference = "SK1678",
                 CreatedBy = emre, Travellers = new() { emre, hatice, jesper, rumeysa, me },
-                Files = new() { File(3, "boarding-pass-katalina.pdf", 120_000), File(4, "boarding-pass-emre.pdf", 118_000) }
             }),
 
         new("Bare minimum: no time, place, comment, files – and no pencil",
@@ -83,8 +80,4 @@
             },
             Edit: false)
     };
-
-    // No real file behind these links in the gallery
-    private static TravelFileDto File(int id, string name, long size) =>
-        new() { Id = id, FileName = name, SizeBytes = size, Url = "#" };
 }

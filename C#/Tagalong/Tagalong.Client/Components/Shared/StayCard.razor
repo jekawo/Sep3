@@ -63,7 +63,7 @@
             </div>
         }
         
-        @if (CanAccessFiles)
+        @if (CanAccessFiles && OnShowFiles.HasDelegate)
         {
             <button type="button"
                     class="stay-card__files"

@@ -63,7 +63,7 @@
         }
 
         <div class="travel-card__meta">
-            @if (CanAccessFiles)
+            @if (CanAccessFiles && OnShowFiles.HasDelegate)
             {
                 <button type="button"
                         class="travel-card__files"
