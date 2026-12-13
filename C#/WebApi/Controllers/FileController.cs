@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Authorization;
 using WebApi.Extensions;
 using WebApi.Models;
 using WebApi.Services.Interfaces;
+using Tagalong.Contracts;
+using WebApi.Services;
+using WebApi.Gateways.Interfaces;
 
 namespace WebApi.Controllers;
 
@@ -14,7 +17,12 @@ namespace WebApi.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class FileController(IFileService fileService)
+public class FileController(
+    IFileService fileService,
+    ITripNotifier notifier,
+    IStayBookingGateway stays,
+    ITravelBookingGateway travels,
+    ILogger<FileController> logger)
     : ControllerBase
 {
     [HttpPost("{bookingType}/{bookingId:long}/upload")]
@@ -26,11 +34,17 @@ public class FileController(IFileService fileService)
     {
         try
         {
+            long userId = User.GetUserId();
+            var type = ParseBookingType(bookingType);
+
             var attachment = await fileService.Upload(
-                User.GetUserId(),
+                userId,
                 bookingId,
-                ParseBookingType(bookingType),
+                type,
                 file);
+
+            await NotifyAttachmentsChangedAsync(
+                userId, bookingId, type);
 
             return Ok(attachment.ToDto());
         }
@@ -106,11 +120,17 @@ public class FileController(IFileService fileService)
     {
         try
         {
+            long userId = User.GetUserId();
+            var type = ParseBookingType(bookingType);
+
             await fileService.Delete(
-                User.GetUserId(),
+                userId,
                 bookingId,
-                ParseBookingType(bookingType),
+                type,
                 attachmentId);
+
+            await NotifyAttachmentsChangedAsync(
+                userId, bookingId, type);
 
             return NoContent();
         }
@@ -132,5 +152,34 @@ public class FileController(IFileService fileService)
             _ => throw new ArgumentException(
                 "Invalid booking type.")
         };
+    }
+    // Notifies connected trip members after an attachment changes.
+    private async Task NotifyAttachmentsChangedAsync(
+        long userId,
+        long bookingId,
+        AttachmentBookingType bookingType)
+    {
+        try
+        {
+            long tripId = bookingType switch
+            {
+                AttachmentBookingType.Stay =>
+                    (await stays.GetById(userId, bookingId)).TripId,
+
+                AttachmentBookingType.Travel =>
+                    (await travels.GetById(userId, bookingId)).TripId,
+
+                _ => throw new ArgumentException("Invalid booking type.")
+            };
+
+            await notifier.Changed(
+                tripId, LiveScope.Attachments);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex,
+                "Could not notify clients about attachment changes for booking {BookingId}.",
+                bookingId);
+        }
     }
 }
