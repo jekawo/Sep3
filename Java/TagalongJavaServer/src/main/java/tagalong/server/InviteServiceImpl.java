@@ -7,6 +7,8 @@ import io.grpc.stub.StreamObserver;
 import tagalong.dao.DirectInviteDAO;
 import tagalong.dao.InviteLinkDAO;
 import tagalong.dao.TripDAO;
+import tagalong.dao.UserDAO;
+import tagalong.grpc.UserCredentials;
 import tagalong.grpc.AcceptInviteLinkRequest;
 import tagalong.grpc.AnswerDirectInviteRequest;
 import tagalong.grpc.CreateDirectInvitesRequest;
@@ -22,10 +24,15 @@ import tagalong.grpc.Trip;
 
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 {
@@ -37,13 +44,15 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
     private final InviteLinkDAO inviteLinkDAO;
     private final DirectInviteDAO directInviteDAO;
     private final TripDAO tripDAO;
+    private final UserDAO userDAO;
 
     public InviteServiceImpl(InviteLinkDAO inviteLinkDAO, DirectInviteDAO directInviteDAO,
-                             TripDAO tripDAO)
+                             TripDAO tripDAO, UserDAO userDAO)
     {
         this.inviteLinkDAO = inviteLinkDAO;
         this.directInviteDAO = directInviteDAO;
         this.tripDAO = tripDAO;
+        this.userDAO = userDAO;
     }
 
     // ---- Invite links
@@ -148,13 +157,17 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
         try
         {
-            Instant expiresAt = expiresAt(request.getValidDays());
+            // Also rejects a valid_days out of range, which is only used for trips without an end date.
+            Instant defaultExpiry = expiresAt(request.getValidDays());
             checkMember(request.getTripId(), request.getRequestingUserId());
+
+            Instant expiresAt = directInviteExpiry(request.getTripId(), defaultExpiry);
+            List<String> invitable = checkInvitable(request.getTripId(), recipients);
 
             List<DirectInvite> invites = directInviteDAO.create(
                     request.getTripId(),
                     request.getRequestingUserId(),
-                    recipients,
+                    invitable,
                     expiresAt);
 
             respond(responseObserver,
@@ -268,6 +281,73 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
             throw invalid("valid_days must be between 1 and " + MAX_VALID_DAYS);
         }
         return Instant.now().plus(validDays, ChronoUnit.DAYS);
+    }
+
+    // A direct invite is open until the trip is over: the end of its last day (UTC).
+    // A trip without an end date is never over, so those invites use the normal number of days.
+    private Instant directInviteExpiry(long tripId, Instant withoutEndDate) throws SQLException
+    {
+        String endDate = tripDAO.findById(tripId).orElseThrow().getEndDate();
+        if (endDate.isEmpty())
+        {
+            return withoutEndDate;
+        }
+
+        Instant tripOver = LocalDate.parse(endDate).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        if (!tripOver.isAfter(Instant.now()))
+        {
+            throw Status.FAILED_PRECONDITION
+                    .withDescription("The trip has ended, so nobody can be invited to it")
+                    .asRuntimeException();
+        }
+        return tripOver;
+    }
+
+    // Direct invites go to people who are on the platform, are not on the trip and have no open
+    // invite to it. Returns one recipient per person, so inviting someone by both username and
+    // email gives them one invite. Nothing is sent if any recipient breaks a rule.
+    private List<String> checkInvitable(long tripId, List<String> recipients) throws SQLException
+    {
+        Map<Long, String> people = new LinkedHashMap<>();
+        List<String> unknown = new ArrayList<>();
+        for (String recipient : recipients)
+        {
+            Optional<UserCredentials> user = userDAO.findCredentialsByLogin(recipient);
+            if (user.isPresent())
+            {
+                people.putIfAbsent(user.get().getUser().getId(), recipient);
+            }
+            else
+            {
+                unknown.add(recipient);
+            }
+        }
+
+        if (!unknown.isEmpty())
+        {
+            throw Status.NOT_FOUND
+                    .withDescription("Person not found: " + String.join(", ", unknown))
+                    .asRuntimeException();
+        }
+
+        for (Map.Entry<Long, String> person : people.entrySet())
+        {
+            if (tripDAO.isMember(tripId, person.getKey()))
+            {
+                throw alreadyExists(person.getValue() + " is already on the trip");
+            }
+            if (directInviteDAO.hasOpenInvite(tripId, person.getKey()))
+            {
+                throw alreadyExists(person.getValue() + " has already been invited");
+            }
+        }
+
+        return List.copyOf(people.values());
+    }
+
+    private StatusRuntimeException alreadyExists(String message)
+    {
+        return Status.ALREADY_EXISTS.withDescription(message).asRuntimeException();
     }
 
     private void checkNotExpired(long expiresAtSeconds)
