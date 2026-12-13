@@ -1,5 +1,9 @@
 @page "/trips/{TripId:int}/bookings/stays"
 
+@using Tagalong.Contracts
+@implements IDisposable
+@inject LiveUpdateService LiveUpdates
+
 @using Tagalong.Client.Services.Interfaces
 
 @inject ITripService TripService
@@ -197,5 +201,53 @@
         Nav.NavigateTo(
             $"trips/{stay.TripId}/bookings/stays/{stay.Id}/edit"
         );
+    }
+    
+    protected override void OnInitialized()
+    {
+        LiveUpdates.Updated += OnLiveUpdated;
+        LiveUpdates.RemovedFromTrip += OnRemovedFromTrip;
+    }
+    
+    // Refreshes the open files modal when attachments change.
+    private void OnLiveUpdated(long tripId, LiveScope? scope)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (tripId != 0 && tripId != TripId)
+                return;
+
+            if (!showFilesModal ||
+                selectedFilesBookingId is not long bookingId)
+                return;
+
+            if (scope == LiveScope.Attachments ||
+                scope == LiveScope.Trip ||
+                scope is null)
+            {
+                await ShowFilesAsync(bookingId);
+
+                StateHasChanged();
+            }
+        });
+    }
+    
+    private void OnRemovedFromTrip(long tripId)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (tripId == TripId)
+            {
+                CloseFiles();
+                StateHasChanged();
+            }
+        });
+    }
+    public void Dispose()
+    {
+        LiveUpdates.Updated -= OnLiveUpdated;
+        LiveUpdates.RemovedFromTrip -= OnRemovedFromTrip;
+
+        CloseFiles();
     }
 }
