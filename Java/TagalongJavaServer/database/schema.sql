@@ -26,9 +26,9 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 -- lookups by user_id, so no extra index is needed.
 CREATE TABLE IF NOT EXISTS emergency_contacts (
     user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    name       TEXT NOT NULL,
-    phone      TEXT NOT NULL,
-    relation   TEXT,
+    name       VARCHAR(100) NOT NULL,
+    phone      VARCHAR(30) NOT NULL,
+    relation   VARCHAR(50),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (user_id, phone)
 );
