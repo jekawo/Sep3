@@ -63,12 +63,24 @@ public class StayBookingsController(
     public async Task<IActionResult> UpdateStay(
         long tripId, long stayId, [FromBody] UpdateStayBookingRequest request)
     {
+        var userId = User.GetUserId();
         var result = await stayBookingService.Update(
-            User.GetUserId(), tripId, stayId, request);
+            userId, tripId, stayId, request);
 
-        return result.Succeeded
-            ? Ok(result.Value)
-            : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+        await notifications.Notify(
+            result.Value!.Guests
+                .Select(guest => guest.Id)
+                .Where(id => id != userId),
+            NotificationType.StayBookingUpdated,
+            "Stay booking updated on the trip",
+            result.Value.Name,
+            tripId);
+
+        return Ok(result.Value);
     }
 
     [HttpDelete("{stayId:long}")]

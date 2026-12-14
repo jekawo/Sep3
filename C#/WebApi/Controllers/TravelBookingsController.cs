@@ -73,10 +73,25 @@ public class TravelBookingsController(
             return UnprocessableEntity(ModelState);
         }
 
-        var result = await travelBookingService.Update(User.GetUserId(), tripId,
+        var userId = User.GetUserId();
+        var result = await travelBookingService.Update(userId, tripId,
             bookingId, request);
 
-        return result.Succeeded ? Ok(result.Value) : this.Failure(result);
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifications.Notify(
+            result.Value!.Travellers
+                .Select(traveller => (long)traveller.Id)
+                .Where(id => id != userId),
+            NotificationType.TravelBookingUpdated,
+            "Travel booking updated on the trip",
+            result.Value.From,
+            tripId);
+
+        return Ok(result.Value);
     }
 
     [HttpDelete("{bookingId:long}")]
