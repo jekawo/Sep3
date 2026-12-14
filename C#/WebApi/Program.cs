@@ -41,7 +41,8 @@ public class Program
         });
 
         // The Java data server. Each gRPC service gets its own generated client.
-        var dataServer = new Uri("http://localhost:5001");
+        // Overridable (DataServer__Address) so the container setup can point at the data server's service name.
+        var dataServer = new Uri(builder.Configuration["DataServer:Address"] ?? "http://localhost:5001");
 
         builder.Services.AddGrpcClient<Proto.UserService.UserServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.RefreshTokenService.RefreshTokenServiceClient>(o => o.Address = dataServer);
