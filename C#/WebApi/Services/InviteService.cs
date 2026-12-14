@@ -8,7 +8,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class InviteService(IInviteGateway invites) : IInviteService
+public class InviteService(IInviteGateway invites, INotificationService notifications) : IInviteService
 {
     private const int DefaultValidDays = 7;
 
@@ -22,8 +22,14 @@ public class InviteService(IInviteGateway invites) : IInviteService
         return link.ToResponse();
     }
 
-    public async Task<TripResponse> AcceptLink(long userId, string token) =>
-        (await invites.AcceptLink(userId, token)).ToResponse();
+    public async Task<TripResponse> AcceptLink(long userId, string token)
+    {
+        var trip = await invites.AcceptLink(userId, token);
+
+        await NotifyMemberJoined(userId, trip.Id);
+
+        return trip.ToResponse();
+    }
 
     public async Task<IReadOnlyList<DirectInviteResponse>> CreateDirect(long userId,
         CreateDirectInviteRequest request)
@@ -43,8 +49,18 @@ public class InviteService(IInviteGateway invites) : IInviteService
         return pending.Select(invite => invite.ToResponse()).ToList();
     }
 
-    public async Task<TripResponse> AcceptDirect(long userId, long inviteId) =>
-        (await invites.AcceptDirect(userId, inviteId)).ToResponse();
+    public async Task<TripResponse> AcceptDirect(long userId, long inviteId)
+    {
+        var trip = await invites.AcceptDirect(userId, inviteId);
+
+        await NotifyMemberJoined(userId, trip.Id);
+
+        return trip.ToResponse();
+    }
 
     public Task DeclineDirect(long userId, long inviteId) => invites.DeclineDirect(userId, inviteId);
+
+    private Task NotifyMemberJoined(long userId, long tripId) =>
+        notifications.NotifyTripMembers(
+            userId, tripId, "MemberJoined", "New member", "Someone joined the trip");
 }

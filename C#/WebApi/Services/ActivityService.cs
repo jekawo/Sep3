@@ -8,7 +8,10 @@ using WebApi.Services.Interfaces;
 namespace WebApi.Services;
 
 // Trip membership is checked by the data server, which is why the user id is passed along.
-public class ActivityService(IActivityGateway activities, IVoteGateway votes) : IActivityService
+public class ActivityService(
+    IActivityGateway activities,
+    IVoteGateway votes,
+    INotificationService notifications) : IActivityService
 {
     public async Task<ActivityResponse> Add(long userId, long tripId, CreateActivityRequest request)
     {
@@ -22,6 +25,10 @@ public class ActivityService(IActivityGateway activities, IVoteGateway votes) : 
             request.Location,
             request.PricePerPerson,
             request.Category));
+
+        // The activity is saved, so the others in the trip are told. This never throws.
+        await notifications.NotifyTripMembers(
+            userId, tripId, "ActivityAdded", "New activity", $"{request.Title} was suggested");
 
         return activity.ToResponse(userId);
     }

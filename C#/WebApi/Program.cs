@@ -7,6 +7,7 @@ using WebApi.Infrastructure;
 using WebApi.Services;
 using WebApi.Services.Interfaces;
 using Proto = Tagalong.Grpc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace WebApi;
 
@@ -71,6 +72,11 @@ public class Program
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
         builder.Services.AddScoped<IEmergencyContactService, EmergencyContactService>();
         
+        builder.Services.AddGrpcClient<Proto.NotificationService.NotificationServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddScoped<INotificationGateway, GrpcNotificationGateway>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
+
+        builder.Services.AddSingleton<IUserIdProvider, UserIdProvider>();
 
         var jwtKey = builder.Configuration[Constants.JwtKey]
                      ?? throw new InvalidOperationException($"Missing configuration value {Constants.JwtKey}.");

@@ -1,0 +1,148 @@
+﻿@page "/notifications"
+@using Tagalong.Client.Services.Interfaces
+@using Tagalong.Contracts.DTOs
+@inject INotificationService NotificationService
+@inject NotificationState NotificationState
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Notifications – TagAlong</PageTitle>
+
+<div class="page stack">
+
+    <h1>Notifications</h1>
+
+    @if (loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">@error</div>
+    }
+    else if (notifications.Count == 0)
+    {
+        <p class="text-muted">Nothing new yet. Changes in your trips will show up here.</p>
+    }
+    else
+    {
+        <p class="text-muted">@UnreadCount unread</p>
+
+        @if (UnreadCount > 0)
+        {
+            <button type="button" class="btn btn--ghost"
+                    disabled="@busy"
+                    @onclick="MarkAllReadAsync">
+                Mark all as read
+            </button>
+        }
+
+        <ul class="stack">
+            @foreach (var notification in notifications)
+            {
+                <li class="@(notification.ReadAt is null ? "card card--flat notification--unread" : "card card--flat")">
+                    <a href="@TripHref(notification)"
+                       @onclick="() => OpenAsync(notification)"
+                       @onclick:preventDefault>
+                        <strong>@notification.Title</strong>
+                    </a>
+
+                    @if (!string.IsNullOrEmpty(notification.Message))
+                    {
+                        <p>@notification.Message</p>
+                    }
+
+                    <p class="text-caption text-muted">
+                        @notification.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm")
+                    </p>
+                </li>
+            }
+        </ul>
+    }
+
+</div>
+
+@code {
+    private List<NotificationDto> notifications = new();
+
+    private bool loading = true;
+    private bool busy = false;
+    private string? error;
+
+    private int UnreadCount => notifications.Count(n => n.ReadAt is null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        NotificationState.OnReceived += HandleReceived;
+
+        try
+        {
+            notifications = await NotificationService.GetNotificationsAsync();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't load your notifications. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // A new notification arrived live, so it is put at the top of the list.
+    private void HandleReceived(NotificationDto notification) =>
+        InvokeAsync(() =>
+        {
+            notifications.Insert(0, notification);
+            StateHasChanged();
+        });
+
+    private static string TripHref(NotificationDto notification) =>
+        notification.TripId is long tripId ? $"/trips/{tripId}/activities" : "/trips";
+
+    // Marks the notification as read and goes to the trip it is about.
+    private async Task OpenAsync(NotificationDto notification)
+    {
+        if (notification.ReadAt is null)
+        {
+            try
+            {
+                await NotificationService.MarkReadAsync(notification.Id);
+                await NotificationState.RefreshAsync();
+            }
+            catch (Exception)
+            {
+                // Opening the trip is more important than the read mark.
+            }
+        }
+
+        Nav.NavigateTo(TripHref(notification));
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        busy = true;
+
+        try
+        {
+            await NotificationService.MarkAllReadAsync();
+
+            var now = DateTime.UtcNow;
+            notifications = notifications
+                .Select(n => n.ReadAt is null ? n with { ReadAt = now } : n)
+                .ToList();
+
+            await NotificationState.RefreshAsync();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't mark your notifications as read. Try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose() => NotificationState.OnReceived -= HandleReceived;
+}
