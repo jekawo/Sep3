@@ -172,6 +172,12 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
+
+-- Who caused the notification (the person who sent an invite), and the thing it is about
+-- (for an invite, the id in trip_direct_invites). Together with trip_id they let the client show
+-- names, dates and the Accept/Decline buttons without extra requests.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_id BIGINT REFERENCES users (id) ON DELETE SET NULL;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS reference_id BIGINT;
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
 -- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
 -- only for their first column, so these cover the lookups that start from the other side.
