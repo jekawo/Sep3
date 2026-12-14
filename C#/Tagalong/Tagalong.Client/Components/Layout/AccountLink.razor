@@ -1,0 +1,61 @@
+@using Tagalong.Client.Services.Interfaces
+@inject IAccountService AccountService
+
+@* Shows who is logged in and links to the Account page.
+   Full card in the desktop sidebar, just the avatar in the mobile top bar. *@
+@if (Compact)
+{
+    <a class="account-avatar-link" href="account" aria-label="Your account (@DisplayName)">
+        <Avatar Name="@DisplayName" />
+    </a>
+}
+else
+{
+    <a class="account-card@(Active ? " active" : "")"
+       href="account"
+       aria-current="@(Active ? "page" : null)">
+        <Avatar Name="@DisplayName" />
+        <span class="account-card__text">
+            <span class="account-card__name">@DisplayName</span>
+            <span class="account-card__hint">View account</span>
+        </span>
+    </a>
+}
+
+@code {
+    /// <summary>The username from the login token, shown until the full name has loaded.</summary>
+    [Parameter] public string? Username { get; set; }
+
+    /// <summary>Set it to show this name without calling the API (used by the component gallery).</summary>
+    [Parameter] public string? Name { get; set; }
+
+    /// <summary>true = only the avatar (mobile top bar), false = the full card (sidebar).</summary>
+    [Parameter] public bool Compact { get; set; }
+
+    /// <summary>Highlights the card while you are on the Account page.</summary>
+    [Parameter] public bool Active { get; set; }
+
+    private string? fullName;
+
+    private string DisplayName =>
+        !string.IsNullOrWhiteSpace(Name) ? Name
+        : !string.IsNullOrWhiteSpace(fullName) ? fullName
+        : Username ?? "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(Name))
+            return;
+
+        // The token only carries the username, so ask the API for the real name.
+        try
+        {
+            var me = await AccountService.GetMeAsync();
+            fullName = me.Name;
+        }
+        catch (Exception)
+        {
+            // Keep showing the username – the card should never break the layout.
+        }
+    }
+}

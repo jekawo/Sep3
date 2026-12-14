@@ -41,9 +41,6 @@
     /// <summary>Prices of the activities the user voted for.</summary>
     [Parameter] public decimal Planned { get; set; }
 
-    // Danish thousands separator: 1.720
-    private static readonly CultureInfo Danish = CultureInfo.GetCultureInfo("da-DK");
-
     private decimal Left => Budget - Spent - Planned;
     private bool IsOver => Left < 0;
 
@@ -63,7 +60,7 @@
         $"Spent {N(Spent)} kr and planned {N(Planned)} kr of {N(Budget)} kr" + (IsOver ? ", over budget" : "");
 
     // "1.720", "-160"
-    private static string N(decimal amount) => amount.ToString("N0", Danish);
+    private static string N(decimal amount) => Kroner.Whole(amount);
 
     // CSS widths need a dot as decimal separator
     private static string Css(decimal percent) => percent.ToString("0.##", CultureInfo.InvariantCulture);

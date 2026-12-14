@@ -1,6 +1,6 @@
 @* One emergency contact: name, "relation · phone" under it, and a Call button.
    Phones (< 768px): Call button on the right. Bigger screens: no Call button, the number is shown there instead. *@
-<div class="contact-row @(ShowCall ? "contact-row--call" : "")">
+<div class="contact-row @(ShowCall ? "contact-row--call" : "") @(NumberOnRight ? "contact-row--number" : "")">
     <div class="contact-row__text">
         <p class="contact-row__name">@Name</p>
         <p class="text-small text-muted">
@@ -13,7 +13,11 @@
         </p>
     </div>
 
-    @if (ShowCall)
+    @if (NumberOnRight)
+    {
+        <a class="contact-row__number" href="@TelHref">@Phone</a>
+    }
+    else if (ShowCall)
     {
         <a class="btn btn--secondary btn--small contact-row__call" href="@TelHref" aria-label="Call @Name">Call</a>
         <a class="contact-row__number" href="@TelHref">@Phone</a>
@@ -32,6 +36,9 @@
 
     /// <summary>false = no Call button / number on the right (the phone is still shown under the name).</summary>
     [Parameter] public bool ShowCall { get; set; } = true;
+
+    /// <summary>true = the number on the right on every screen size, no Call button.</summary>
+    [Parameter] public bool NumberOnRight { get; set; }
 
     // "tel:+4512345678" – spaces removed so every phone can dial it
     private string TelHref => "tel:" + string.Concat(Phone.Where(c => !char.IsWhiteSpace(c)));

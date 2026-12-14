@@ -65,3 +65,10 @@
     font-weight: 600;
     color: var(--color-text-muted);
 }
+
+button.avatar-stack {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}

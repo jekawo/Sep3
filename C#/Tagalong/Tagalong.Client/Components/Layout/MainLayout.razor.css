@@ -4,6 +4,20 @@ main {
     min-width: 0;   /* lets wide content (grids) shrink instead of pushing the page wider */
 }
 
+/* Phones: the logged-in user's avatar in the top right corner */
+.mobile-account-bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-12) var(--page-margin) 0;
+}
+
+/* Desktop: the sidebar card shows who is logged in instead */
+@media (min-width: 768px) {
+    .mobile-account-bar {
+        display: none;
+    }
+}
+
 /* Error banner – hidden until Blazor shows it (these styles only exist here, not in app.css) */
 #blazor-error-ui {
     color-scheme: light only;

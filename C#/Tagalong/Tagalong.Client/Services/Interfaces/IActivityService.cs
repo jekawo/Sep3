@@ -1,4 +1,5 @@
 using Tagalong.Contracts.DTOs;
+
 namespace Tagalong.Client.Services.Interfaces;
 
 public interface IActivityService
@@ -7,6 +8,9 @@ public interface IActivityService
         int tripId, CreateActivityRequest request);
 
         Task<List<ActivityDto>> GetActivitiesAsync(int tripId);
+        Task<ActivityDto> GetActivityByIdAsync(int activityId);
+        Task<ActivityDto> UpdateActivityAsync(
+                int activityId, UpdateActivityRequest request);
         Task<ActivityDto> VoteAsync(int activityId);       // returns the updated activity
         Task<ActivityDto> RemoveVoteAsync(int activityId); // returns the updated activity
 }

@@ -1,0 +1,48 @@
+﻿.participants-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.participants-header h3 {
+  margin: 0;
+}
+
+.participants-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.participants-count {
+  margin: 0;
+  font-size: 14px;
+}
+
+.participants-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.participant-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+}
+
+.participant-name {
+  flex: 1;
+  font-weight: 500;
+}
+
+.participant-you {
+  background: #d4ed91;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}

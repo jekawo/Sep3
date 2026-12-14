@@ -18,6 +18,7 @@ public class TagalongServer
     TripDAOImpl tripDAO = new TripDAOImpl();
     ActivityDAOImpl activityDAO = new ActivityDAOImpl();
     VoteDAOImpl voteDAO = new VoteDAOImpl();
+    ExpenseDAOImpl expenseDAO = new ExpenseDAOImpl();
     TripAccess tripAccess = new TripAccess(tripDAO);
 
     Server server = ServerBuilder
@@ -28,7 +29,11 @@ public class TagalongServer
         .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO))
         .addService(new ActivityServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new VoteServiceImpl(activityDAO, voteDAO, tripAccess))
-            .addService(new EmergencyContactServiceImpl(new EmergencyContactDAOImpl()))
+        .addService(new BudgetServiceImpl(new BudgetDAOImpl(), tripAccess))
+        .addService(new ExpenseServiceImpl(expenseDAO, tripAccess))
+        .addService(new EmergencyContactServiceImpl(
+            new EmergencyContactDAOImpl(), tripAccess))
+        .addService(new NotificationServiceImpl(new NotificationDAOImpl()))
         .build();
 
     try (Connection connection = DatabaseConnection.getConnection())
@@ -42,6 +47,13 @@ public class TagalongServer
     }
 
     server.start();
+
+    // Stop taking requests first, then close the pooled database connections.
+    Runtime.getRuntime().addShutdownHook(new Thread(() ->
+    {
+      server.shutdown();
+      DatabaseConnection.close();
+    }));
 
     System.out.println("Tagalong gRPC server started on port 5001");
 

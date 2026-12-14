@@ -1,15 +1,47 @@
-﻿@page "/emergency-contacts"
+﻿@page "/account/emergency-contacts"
 @using System.ComponentModel.DataAnnotations
 @using Tagalong.Client.Services.Interfaces
 @using Tagalong.Contracts.Request
 @inject IEmergencyContactService EmergencyContactService
 
-<div class="page page--form">
-    <BackButton Href="/trips" Label="My trips"/>
-    
-    <h1>Emergency contact</h1>
+<PageTitle>My emergency contacts – TagAlong</PageTitle>
 
-    <p class="text-muted">Your group can contact this person if something happens to you.</p>
+@* Figma: M-19 / D-19 My emergency contacts *@
+<div class="page page--form">
+    <PageHeader Title="My emergency contacts" BackHref="emergency" BackLabel="Emergency" />
+
+    <p class="text-small text-muted">
+        Who should be called if something happens to you on a trip. Visible to everyone on trips with you.
+    </p>
+
+    @if (contacts is null && loadError is null)
+    {
+        <p class="text-muted loading-delayed">Loading your contacts…</p>
+    }
+    else if (loadError is not null)
+    {
+        <div class="card card--flat card--warning">@loadError</div>
+    }
+    else if (contacts!.Count == 0)
+    {
+        <p class="card card--flat text-muted">You haven't added any emergency contacts yet.</p>
+    }
+    else
+    {
+        <div class="card card--flat my-contacts">
+            @foreach (var contact in contacts)
+            {
+                <div class="my-contact">
+                    <ContactRow Name="@contact.Name"
+                                Phone="@contact.Phone"
+                                Relation="@contact.Relation"
+                                NumberOnRight="true" />
+                </div>
+            }
+        </div>
+    }
+
+    <h2>Add a contact</h2>
 
     <EditForm Model="@form"
               OnValidSubmit="AddEmergencyContactAsync"
@@ -24,7 +56,7 @@
 
             <InputText id="contactName"
                        @bind-Value="form.Name"
-                       placeholder="e.g. Mette Hansen"/>
+                       placeholder="e.g. Anne Haritova"/>
         </FormField>
 
         <FormField Label="Phone number"
@@ -35,7 +67,7 @@
             <InputText id="contactPhone"
                        type="tel"
                        @bind-Value="form.Phone"
-                       placeholder="e.g. +45 12 34 56 78"/>
+                       placeholder="+45 12 34 56 78"/>
         </FormField>
 
         <FormField Label="Relation (optional)"
@@ -44,7 +76,7 @@
 
             <InputText id="contactRelation"
                        @bind-Value="form.Relation"
-                       placeholder="e.g. Mother"/>
+                       placeholder="e.g. Mother, partner, friend"/>
         </FormField>
 
         <p class="text-caption text-muted">* Required</p>
@@ -59,9 +91,9 @@
             <div class="card card--flat">@saved</div>
         }
 
-        <button type="submit" class="btn btn--primary btn--block"
+        <button type="submit" class="btn btn--primary btn--block add-contact"
                 disabled="@saving">
-            @(saving ? "Saving..." : "Save emergency contact")
+            @(saving ? "Adding..." : "Add contact")
         </button>
     </EditForm>
 </div>
@@ -69,9 +101,24 @@
 @code {
     private EmergencyContactForm form = new();
 
+    private List<EmergencyContactDto>? contacts;
+    private string? loadError;
+
     private bool saving = false;
     private string? error;
     private string? saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            contacts = await EmergencyContactService.GetMineAsync();
+        }
+        catch (Exception)
+        {
+            loadError = "We couldn't load your emergency contacts. Try again later.";
+        }
+    }
 
     private async Task AddEmergencyContactAsync()
     {
@@ -81,13 +128,14 @@
 
         try
         {
-            await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
+            var added = await EmergencyContactService.AddEmergencyContactAsync(new AddEmergencyContactRequest
             {
                 Name = form.Name,
                 Phone = form.Phone,
                 Relation = form.Relation
             });
 
+            contacts?.Add(added);
             saved = $"{form.Name} was added as your emergency contact. You can add another.";
             form = new EmergencyContactForm();
         }

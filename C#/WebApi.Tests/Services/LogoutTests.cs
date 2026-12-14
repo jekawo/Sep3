@@ -1,0 +1,65 @@
+using Microsoft.Extensions.Configuration;
+using WebApi.Gateways.Interfaces;
+using WebApi.Helpers;
+using WebApi.Models.User;
+using WebApi.Services;
+
+namespace WebApi.Tests.Services;
+
+public class LogoutTests
+{
+    private sealed class FakeTokens : IRefreshTokenGateway
+    {
+        public Dictionary<string, StoredRefreshToken> Stored { get; } = new();
+
+        public List<long> DeletedAllFor { get; } = [];
+        public List<string> Deleted { get; } = [];
+
+        public Task<StoredRefreshToken?> GetByHash(string tokenHash) =>
+            Task.FromResult(Stored.GetValueOrDefault(tokenHash));
+
+        public Task Delete(string tokenHash)
+        {
+            Deleted.Add(tokenHash);
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAllForUser(long userId)
+        {
+            DeletedAllFor.Add(userId);
+            return Task.CompletedTask;
+        }
+
+        public Task Create(StoredRefreshToken token) => throw new NotImplementedException();
+        public Task<bool> TryMarkAsUsed(string tokenHash) => throw new NotImplementedException();
+    }
+
+    private readonly FakeTokens tokens = new();
+
+    private AuthenticationService Service() =>
+        new(new ConfigurationBuilder().Build(), users: null!, tokens);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Logout_EndsEverySessionOfTheUser_AndReturnsTheUser(bool alreadyUsed)
+    {
+        var hash = RefreshTokenGenerator.Hash("secret");
+        tokens.Stored[hash] = new StoredRefreshToken(7, hash, DateTime.UtcNow.AddDays(1), alreadyUsed);
+
+        var userId = await Service().Logout("secret");
+
+        Assert.Equal(7, userId);
+        Assert.Equal([7L], tokens.DeletedAllFor);
+    }
+
+    [Fact]
+    public async Task Logout_WithAnUnknownToken_ChangesNothingAndReturnsNull()
+    {
+        var userId = await Service().Logout("unknown");
+
+        Assert.Null(userId);
+        Assert.Empty(tokens.DeletedAllFor);
+        Assert.Empty(tokens.Deleted);
+    }
+}

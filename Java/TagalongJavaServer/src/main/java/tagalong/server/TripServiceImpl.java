@@ -1,6 +1,8 @@
 package tagalong.server;
 
+import com.google.protobuf.Empty;
 import tagalong.grpc.CreateTripRequest;
+import tagalong.grpc.SetMemberBudgetRequest;
 import tagalong.grpc.GetTripRequest;
 import tagalong.grpc.ListMembersRequest;
 import tagalong.grpc.ListMembersResponse;
@@ -145,18 +147,36 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         }
     }
 
+    @Override
+    public void setMemberBudget(SetMemberBudgetRequest request, StreamObserver<Empty> responseObserver)
+    {
+        if (request.hasBudget() && request.getBudget() < 0)
+        {
+            responseObserver.onError(invalid("Budgettet kan ikke være negativt"));
+            return;
+        }
+
+        try
+        {
+            checkMember(request.getTripId(), request.getRequestingUserId());
+            tripDAO.setMemberBudget(request.getTripId(), request.getRequestingUserId(),
+                    request.hasBudget() ? request.getBudget() : null);
+            responseObserver.onNext(Empty.getDefaultInstance());
+            responseObserver.onCompleted();
+        }
+        catch (StatusRuntimeException e)
+        {
+            responseObserver.onError(e);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
+        }
+    }
+
     private void checkMember(long tripId, long userId) throws SQLException
     {
-        if (tripDAO.findById(tripId).isEmpty())
-        {
-            throw Status.NOT_FOUND.withDescription("Rejsen findes ikke").asRuntimeException();
-        }
-        if (!tripDAO.isMember(tripId, userId))
-        {
-            throw Status.PERMISSION_DENIED
-                    .withDescription("Du er ikke medlem af denne rejse")
-                    .asRuntimeException();
-        }
+        new TripAccess(tripDAO).checkMember(tripId, userId);
     }
 
     private LocalDate parseDate(String value)

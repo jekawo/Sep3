@@ -12,14 +12,15 @@ public class TripAccess {
         this.tripDAO = tripDAO;
     }
 
+    /** Throws NOT_FOUND when the trip does not exist and PERMISSION_DENIED when the user is not a member. */
     public void checkMember(long tripId, long userId) throws SQLException{
-        if (tripDAO.findById(tripId).isEmpty()) {
-            throw Status.NOT_FOUND.withDescription("Rejsen findes ikke").asRuntimeException();
-        }
-        if (!tripDAO.isMember(tripId, userId)){
-            throw Status.PERMISSION_DENIED
+        // One query answers both questions, so a check costs a single round trip to the database.
+        switch (tripDAO.findMembership(tripId, userId)) {
+            case NO_TRIP -> throw Status.NOT_FOUND.withDescription("Rejsen findes ikke").asRuntimeException();
+            case NOT_MEMBER -> throw Status.PERMISSION_DENIED
                     .withDescription("Du er ikke medlem af denne rejse")
                     .asRuntimeException();
+            case MEMBER -> { }
         }
     }
 }

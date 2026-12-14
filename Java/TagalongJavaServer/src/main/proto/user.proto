@@ -6,30 +6,34 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
-service UserService{
+service UserService {
   rpc CreateUser(CreateUserRequest) returns (User);
   rpc GetUserById(GetUserByIdRequest) returns (User);
   rpc GetCredentialsById(GetUserByIdRequest) returns (UserCredentials);
   rpc GetCredentialsByLogin(GetCredentialsByLoginRequest) returns (UserCredentials);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResult);
 }
 
 message User {
-  int64 id = 1;
-  string email = 2;
+  int64  id       = 1;
+  string email    = 2;
   string username = 3;
+  // Not set for users without a display name.
+  optional string name = 4;
 }
 
-message UserCredentials{
-  User user = 1;
+message UserCredentials {
+  User   user          = 1;
   string password_hash = 2;
   string password_salt = 3;
 }
 
-message CreateUserRequest{
-  string email = 1;
-  string username = 2;
+message CreateUserRequest {
+  string email         = 1;
+  string username      = 2;
   string password_hash = 3;
   string password_salt = 4;
+  optional string name  = 5;
 }
 
 message GetUserByIdRequest {
@@ -39,4 +43,18 @@ message GetUserByIdRequest {
 // Matches either the username or the email, ignoring case.
 message GetCredentialsByLoginRequest {
   string username_or_email = 1;
+}
+
+message UpdateUserRequest {
+  int64           userId   = 1;
+  optional string email    = 2;
+  optional string username = 3;
+  optional string name     = 4;
+  // Send hash and salt together, or neither.
+  optional string password_hash = 5;
+  optional string password_salt = 6;
+}
+
+message UpdateUserResult {
+  bool updated = 1;
 }

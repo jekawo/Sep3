@@ -1,0 +1,85 @@
+/* Account page (Figma M-20 Account) */
+
+.account__back {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--text-h2);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+/* The phone top bar already says "Account" */
+.account__desktop-title {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .account__desktop-title {
+        display: block;
+    }
+}
+
+.account__profile {
+    display: flex;
+    align-items: center;
+    gap: var(--space-16);
+}
+
+.account__identity {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.account__name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: var(--text-h2);
+    overflow-wrap: anywhere;
+}
+
+.account__meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+}
+
+/* "Section gap" in the design: extra room above "More" */
+.account__more {
+    margin-top: var(--space-12);
+}
+
+.account__error {
+    color: var(--color-danger);
+    font-size: var(--text-small);
+}
+
+.account__success {
+    color: var(--color-success);
+    font-size: var(--text-small);
+}
+
+/* Confirm-password pop-up, styled like the change password dialog */
+.account__confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+}
+
+.account__confirm-title {
+    font-size: 22px;
+}
+
+.account__confirm-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+    padding-top: var(--space-8);
+}
+
+.account__confirm-buttons .btn {
+    width: 100%;
+    padding-left: var(--space-12);
+    padding-right: var(--space-12);
+}

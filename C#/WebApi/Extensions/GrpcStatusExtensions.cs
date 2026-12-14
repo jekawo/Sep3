@@ -18,6 +18,8 @@ public static class GrpcStatusExtensions
             StatusCode.InvalidArgument => StatusCodes.Status422UnprocessableEntity,
             // For example an expired invite: the request is fine, but no longer possible.
             StatusCode.FailedPrecondition => StatusCodes.Status409Conflict,
+            // Someone else changed the same data at the same time; the client can try again.
+            StatusCode.Aborted => StatusCodes.Status409Conflict,
             StatusCode.Unimplemented => StatusCodes.Status501NotImplemented,
             // The data server cannot be reached.
             StatusCode.Unavailable => StatusCodes.Status503ServiceUnavailable,

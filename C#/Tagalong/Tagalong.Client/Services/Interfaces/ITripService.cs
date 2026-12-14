@@ -3,7 +3,11 @@ namespace Tagalong.Client.Services.Interfaces;
 
 public interface ITripService
 {
-    Task<List<TripDto>> GetMyTripsAsync();
+    /// <summary>
+    /// The logged-in user's trips. May come from a short-lived cache; pass refresh: true
+    /// where the list must be up to date, such as the My trips page.
+    /// </summary>
+    Task<List<TripDto>> GetMyTripsAsync(bool refresh = false);
     Task<TripDto> CreateTripAsync(TripRequest request);
     Task<TripDto> UpdateTripAsync(int tripId, TripRequest request);
 }

@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
+using WebApi.Services;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
@@ -11,7 +13,7 @@ namespace WebApi.Controllers;
 [Route("api/[controller]")]
 [Authorize]
 [ApiController]
-public class InvitesController(IInviteService inviteService) : ControllerBase
+public class InvitesController(IInviteService inviteService, ITripNotifier notifier) : ControllerBase
 {
     [HttpPost("links")]
     public async Task<IActionResult> CreateInviteLink([FromBody] CreateInviteLinkRequest request)
@@ -35,7 +37,13 @@ public class InvitesController(IInviteService inviteService) : ControllerBase
             return UnprocessableEntity(ModelState);
         }
 
-        return Ok(await inviteService.AcceptLink(User.GetUserId(), request.Token));
+        var userId = User.GetUserId();
+        var trip = await inviteService.AcceptLink(userId, request.Token);
+
+        await notifier.Changed(trip.Id, LiveScope.Trip);
+        await notifier.UserChanged(userId, UserScope.Trips);
+
+        return Ok(trip);
     }
 
     [HttpPost("direct")]

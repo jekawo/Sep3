@@ -11,6 +11,7 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
     private const string UsernameTaken = "The username is already taken.";
     private const string EmailTaken = "The email is already in use.";
     private const string UnknownUser = "The user does not exist.";
+    private const string NothingToUpdate = "Send at least one of name, username, email or password.";
 
     public async Task<ServiceResult> Create(CreateUserRequest request)
     {
@@ -29,13 +30,24 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
 
         var (salt, hash) = HashPassword(request.Password);
 
-        await users.Create(new UserCreation(request.Username, request.Email, hash, salt));
+        await users.Create(new UserCreation(request.Username, request.Email, request.Name.Trim(), hash, salt));
 
         return ServiceResult.Success();
     }
 
     public async Task<ServiceResult> Update(long id, UpdateUserRequest request)
     {
+        // Empty fields mean "unchanged", like everywhere else in this method.
+        string? username = string.IsNullOrWhiteSpace(request.Username) ? null : request.Username.Trim();
+        string? email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        string? name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
+        string? password = string.IsNullOrWhiteSpace(request.Password) ? null : request.Password;
+
+        if (username is null && email is null && name is null && password is null)
+        {
+            return ServiceResult.Invalid(NothingToUpdate);
+        }
+
         var user = await users.GetById(id);
 
         if (user is null)
@@ -50,46 +62,52 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
             return ServiceResult.Forbidden();
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Username))
+        if (username is not null)
         {
-            var owner = await users.GetByLogin(request.Username);
+            var owner = await users.GetByLogin(username);
 
             if (owner is not null && owner.Id != id)
             {
                 return ServiceResult.Conflict(UsernameTaken);
             }
-
-            user.Username = request.Username;
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Email))
+        if (email is not null)
         {
-            var owner = await users.GetByLogin(request.Email);
+            var owner = await users.GetByLogin(email);
 
             if (owner is not null && owner.Id != id)
             {
                 return ServiceResult.Conflict(EmailTaken);
             }
-
-            user.Email = request.Email;
         }
 
-        if (!string.IsNullOrWhiteSpace(request.Password))
+        string? salt = null;
+        string? hash = null;
+
+        if (password is not null)
         {
             // Assigns both values from the returned tuple at once. A new password also gets a new salt.
-            (user.Salt, user.PasswordHash) = HashPassword(request.Password);
+            (salt, hash) = HashPassword(password);
         }
 
-        await users.Update(user);
+        // Only the fields that were sent reach the data server; the rest keep their values.
+        if (!await users.Update(new UserUpdate(id, username, email, name, hash, salt)))
+        {
+            // Cannot happen, since at least one field is set, but a silent no-op would hide a bug.
+            throw new InvalidOperationException("The data server did not update the user.");
+        }
 
         // After a password change every device has to log in again once its access token expires.
-        if (!string.IsNullOrWhiteSpace(request.Password))
+        if (password is not null)
         {
             await refreshTokens.DeleteAllForUser(id);
         }
 
         return ServiceResult.Success();
     }
+
+    public Task<User?> Get(long id) => users.GetById(id);
 
     public async Task<ServiceResult> Delete(long id)
     {

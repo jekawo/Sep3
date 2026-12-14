@@ -1,19 +1,26 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Extensions;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
-[Route("api/notifications")]
+[Route("api/[controller]")]
 [Authorize]
 [ApiController]
 public class NotificationsController(INotificationService notificationService) : ControllerBase
 {
+    // 0 lets the data server choose.
+    private const int MaxLimit = 200;
+
     [HttpGet]
-    public async Task<IActionResult> GetNotifications(
-        [FromQuery] bool unreadOnly = false, [FromQuery] int limit = 0)
+    public async Task<IActionResult> GetNotifications([FromQuery] bool unreadOnly = false, [FromQuery] int limit = 0)
     {
+        if (limit is < 0 or > MaxLimit)
+        {
+            return UnprocessableEntity($"Limit must be between 0 and {MaxLimit}.");
+        }
+
         return Ok(await notificationService.GetForUser(User.GetUserId(), unreadOnly, limit));
     }
 
@@ -23,10 +30,12 @@ public class NotificationsController(INotificationService notificationService) :
         return Ok(await notificationService.CountUnread(User.GetUserId()));
     }
 
+    // 404 when the notification is not the caller's, so ids of other users' notifications are not revealed.
     [HttpPost("{id:long}/read")]
     public async Task<IActionResult> MarkRead(long id)
     {
         await notificationService.MarkRead(User.GetUserId(), id);
+
         return NoContent();
     }
 
@@ -34,6 +43,7 @@ public class NotificationsController(INotificationService notificationService) :
     public async Task<IActionResult> MarkAllRead()
     {
         await notificationService.MarkAllRead(User.GetUserId());
+
         return NoContent();
     }
 }

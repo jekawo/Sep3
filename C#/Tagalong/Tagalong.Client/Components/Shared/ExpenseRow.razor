@@ -1,7 +1,7 @@
 @using System.Globalization
 @* One expense in a list: avatar of the payer, description + "Paid by … · date", amount, optional edit pencil. *@
 <div class="expense-row">
-    <Avatar Name="@PaidByName" />
+    <Avatar Name="@PaidByName" IsYou="IsYou" />
 
     <div class="expense-row__text">
         <p class="expense-row__description">
@@ -51,6 +51,12 @@
     /// <summary>false = hide "Paid by …" (e.g. personal payments, where it's always you). The date is still shown.</summary>
     [Parameter] public bool ShowPaidBy { get; set; } = true;
 
+    /// <summary>true = the logged-in user paid: the avatar says "You".</summary>
+    [Parameter] public bool IsYou { get; set; }
+
+    /// <summary>Shown instead of "Paid by …", e.g. "Only for you" for a personal payment.</summary>
+    [Parameter] public string? Note { get; set; }
+
     /// <summary>Show the pencil button at the far right.</summary>
     [Parameter] public bool ShowEdit { get; set; }
 
@@ -68,7 +74,7 @@
     {
         get
         {
-            var paidBy = ShowPaidBy ? $"Paid by {PaidByName}" : null;
+            var paidBy = Note ?? (ShowPaidBy ? $"Paid by {PaidByName}" : null);
             var date = Date?.ToString("d MMM", Culture);
             var parts = new[] { paidBy, date }.Where(p => !string.IsNullOrWhiteSpace(p));
             var result = string.Join(" · ", parts);

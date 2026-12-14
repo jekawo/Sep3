@@ -1,0 +1,7 @@
+/* Same width as the content of the desktop sidebar (280px minus 2 × 24px padding) */
+.account-link-examples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    max-width: 232px;
+}

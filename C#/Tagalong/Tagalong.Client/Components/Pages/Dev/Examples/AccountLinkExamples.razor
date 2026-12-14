@@ -1,0 +1,23 @@
+<section class="stack">
+    <h2>AccountLink</h2>
+    <p class="text-small text-muted">
+        Shows who is logged in and links to the Account page. The card sits at the bottom of the desktop sidebar,
+        the compact avatar in the top right corner on phones. Here Name is set, so no API call is made.
+    </p>
+
+    <div class="account-link-examples">
+        <p class="text-caption text-muted">Card (sidebar width)</p>
+        <AccountLink Name="Katalina Haritova" />
+
+        <p class="text-caption text-muted">Card while on the Account page (Active)</p>
+        <AccountLink Name="Katalina Haritova" Active="true" />
+
+        <p class="text-caption text-muted">Long name gets cut off</p>
+        <AccountLink Name="Maximiliana Konstantinopoulou-Vandenberghe" />
+
+        <p class="text-caption text-muted">Compact (mobile top bar)</p>
+        <div class="row">
+            <AccountLink Name="Katalina Haritova" Compact="true" />
+        </div>
+    </div>
+</section>

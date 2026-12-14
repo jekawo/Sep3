@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
+using WebApi.Services;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
@@ -16,7 +18,8 @@ namespace WebApi.Controllers;
 public class UsersController(
     IUserService userService,
     IAuthenticationService authenticationService,
-    IInviteService inviteService) : ControllerBase
+    IInviteService inviteService,
+    ITripNotifier notifier) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
@@ -29,6 +32,15 @@ public class UsersController(
         var result = await userService.Create(request);
 
         return result.Succeeded ? Created() : this.Failure(result);
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> GetMe()
+    {
+        var user = await userService.Get(User.GetUserId());
+
+        return user is null ? NotFound() : Ok(user.ToResponse());
     }
 
     [HttpPut]
@@ -86,14 +98,24 @@ public class UsersController(
     [Authorize]
     public async Task<IActionResult> AcceptInvite(long inviteId)
     {
-        return Ok(await inviteService.AcceptDirect(User.GetUserId(), inviteId));
+        var userId = User.GetUserId();
+        var trip = await inviteService.AcceptDirect(userId, inviteId);
+
+        await notifier.Changed(trip.Id, LiveScope.Trip);
+        await notifier.UserChanged(userId, UserScope.Trips);
+        await notifier.UserChanged(userId, UserScope.Invites);
+
+        return Ok(trip);
     }
 
     [HttpPost("invites/{inviteId:long}/decline")]
     [Authorize]
     public async Task<IActionResult> DeclineInvite(long inviteId)
     {
-        await inviteService.DeclineDirect(User.GetUserId(), inviteId);
+        var userId = User.GetUserId();
+        await inviteService.DeclineDirect(userId, inviteId);
+
+        await notifier.UserChanged(userId, UserScope.Invites);
 
         return NoContent();
     }
@@ -122,7 +144,13 @@ public class UsersController(
         }
 
         // Succeeds even for unknown tokens: either way the caller is logged out.
-        await authenticationService.Logout(request.RefreshToken);
+        var userId = await authenticationService.Logout(request.RefreshToken);
+
+        // Logging out ends the live connections of every device, instead of trusting them to close themselves.
+        if (userId is long id)
+        {
+            await notifier.Disconnect(id);
+        }
 
         return NoContent();
     }

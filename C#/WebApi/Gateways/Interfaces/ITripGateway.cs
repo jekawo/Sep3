@@ -8,4 +8,10 @@ public interface ITripGateway
     Task<Trip> Create(TripCreation trip);
 
     Task<IReadOnlyList<Trip>> GetForUser(long userId);
+
+    /// <summary>The trip's members. Fails with an RpcException when the user is not a member.</summary>
+    Task<IReadOnlyList<Participant>> GetMembers(long userId, long tripId);
+
+    /// <summary>Sets the user's own budget for the trip. A null budget removes it.</summary>
+    Task SetMemberBudget(long userId, long tripId, decimal? budget);
 }

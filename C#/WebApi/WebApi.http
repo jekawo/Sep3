@@ -1,6 +1,180 @@
+// Requests for Visual Studio's built-in HTTP editor.
+// Rider has its own file, WebApi-rider.http, because its scripting is different.
+//
+// Start the WebApi (and the Java server) first, then run the requests from top to bottom:
+// register and login, and the later requests reuse what the earlier ones returned.
+// A line starting with "# @name x" names a request, so later requests can read its response with
+// {{x.response.body.$.field}}.
+
 @WebApi_HostAddress = http://localhost:5216
+@username = demo
+@email = demo@example.com
+@password = Passw0rd!
 
-GET {{WebApi_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register (answers 201; run login after it. A second run answers 409, since the user exists)
+POST {{WebApi_HostAddress}}/api/users
+Content-Type: application/json
 
-###
+{
+  "username": "{{username}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Login (the Authorization headers below read the token from this response)
+# @name login
+POST {{WebApi_HostAddress}}/api/users/login
+Content-Type: application/json
+
+{
+  "usernameOrEmail": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Refresh the tokens (the old refresh token cannot be used again, so run login again afterwards)
+# @name refresh
+POST {{WebApi_HostAddress}}/api/users/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### Logout
+POST {{WebApi_HostAddress}}/api/users/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### Update the logged in user (fields left out are not changed)
+PUT {{WebApi_HostAddress}}/api/users
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "previousPassword": "{{password}}"
+}
+
+### Create a trip (only the title is required)
+# @name createTrip
+POST {{WebApi_HostAddress}}/api/trips
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Weekend in Berlin",
+  "description": "Museums and food",
+  "destination": "Berlin",
+  "startDate": "2027-03-12",
+  "endDate": "2027-03-14",
+  "budget": 2500
+}
+
+### Get the trips (add ?inactive=true for finished trips)
+GET {{WebApi_HostAddress}}/api/trips
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Set your own budget for the trip (sending no budget removes it)
+PUT {{WebApi_HostAddress}}/api/trips/{{createTrip.response.body.$.id}}/budget
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "budget": 1200
+}
+
+### Get your budget summary for the trip (counts the activities you upvoted)
+GET {{WebApi_HostAddress}}/api/trips/{{createTrip.response.body.$.id}}/budget
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Add an activity to the trip
+# @name createActivity
+POST {{WebApi_HostAddress}}/api/trips/{{createTrip.response.body.$.id}}/activities
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Pergamon Museum",
+  "description": "Book tickets ahead",
+  "date": "2027-03-13",
+  "startTime": "10:00:00",
+  "endTime": "12:30:00",
+  "location": "Museumsinsel",
+  "pricePerPerson": 14.5,
+  "category": "Culture"
+}
+
+### Get the activities of the trip
+GET {{WebApi_HostAddress}}/api/trips/{{createTrip.response.body.$.id}}/activities
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Get one activity
+GET {{WebApi_HostAddress}}/api/activities/{{createActivity.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Update the activity (answers 501 until the Java server supports it)
+PUT {{WebApi_HostAddress}}/api/activities/{{createActivity.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "pricePerPerson": 16
+}
+
+### Upvote the activity
+POST {{WebApi_HostAddress}}/api/activities/{{createActivity.response.body.$.id}}/vote
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Remove the vote
+DELETE {{WebApi_HostAddress}}/api/activities/{{createActivity.response.body.$.id}}/vote
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Create an invite link (valid 7 days unless validDays is given)
+# @name createLink
+POST {{WebApi_HostAddress}}/api/invites/links
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "tripId": {{createTrip.response.body.$.id}},
+  "validDays": 3
+}
+
+### Join a trip with a link token (log in as another user first; the creator is already a member)
+POST {{WebApi_HostAddress}}/api/invites/links/accept
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "token": "{{createLink.response.body.$.token}}"
+}
+
+### Invite people by email or username
+POST {{WebApi_HostAddress}}/api/invites/direct
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "tripId": {{createTrip.response.body.$.id}},
+  "recipients": ["friend@example.com", "friend"]
+}
+
+### The logged in user's pending direct invites
+# @name pending
+GET {{WebApi_HostAddress}}/api/users/invites/pending
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Accept the first pending invite
+POST {{WebApi_HostAddress}}/api/users/invites/{{pending.response.body.$[0].id}}/accept
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Decline the first pending invite
+POST {{WebApi_HostAddress}}/api/users/invites/{{pending.response.body.$[0].id}}/decline
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Delete the logged in user (cannot be undone)
+DELETE {{WebApi_HostAddress}}/api/users
+Authorization: Bearer {{login.response.body.$.token}}

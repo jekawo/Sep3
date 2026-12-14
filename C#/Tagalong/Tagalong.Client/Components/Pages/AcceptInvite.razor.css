@@ -127,3 +127,8 @@
         padding: var(--space-12);
     }
 }
+
+.invite-error {
+    color: var(--color-danger, #B5185F);
+    font-size: var(--text-small);
+}

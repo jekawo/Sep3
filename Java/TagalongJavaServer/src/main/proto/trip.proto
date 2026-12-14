@@ -6,6 +6,7 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 service TripService {
@@ -13,6 +14,11 @@ service TripService {
   rpc GetTrip(GetTripRequest) returns (Trip);
   rpc ListTripsForUser(ListTripsForUserRequest) returns (ListTripsResponse);
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  // Sets the requesting user's own budget for the trip, replacing the one they had.
+  // A request without a budget removes it, and a budget of 0 is valid.
+  // Errors: INVALID_ARGUMENT for a negative budget, NOT_FOUND when the trip does not exist,
+  // PERMISSION_DENIED when the user is not a member.
+  rpc SetMemberBudget(SetMemberBudgetRequest) returns (google.protobuf.Empty);
 }
 
 message Trip {
@@ -63,4 +69,14 @@ message ListMembersRequest{
 
 message ListMembersResponse{
   repeated Member members = 1;
+}
+
+// Sets the requesting user's own budget for the trip.
+message SetMemberBudgetRequest {
+  // The user setting their budget. Must be a member of the trip.
+  int64 requesting_user_id = 1;
+  // The trip the budget is for.
+  int64 trip_id = 2;
+  // The new budget, 0 or more. Not set removes the budget.
+  optional double budget = 3;
 }

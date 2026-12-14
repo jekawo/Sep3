@@ -1,0 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Tagalong.Client.Models;
+
+public class BudgetFormModel
+{
+    [Required(ErrorMessage = "Enter an amount.")]
+    [Range(0, 100_000_000, ErrorMessage = "The budget cannot be negative.")]
+    public decimal? Amount { get; set; }
+}

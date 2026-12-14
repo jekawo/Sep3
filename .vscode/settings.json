@@ -1,0 +1,4 @@
+{
+    // VS Code's background Java build writes to target/ and can break a Maven build running at the same time.
+    "java.autobuild.enabled": false
+}

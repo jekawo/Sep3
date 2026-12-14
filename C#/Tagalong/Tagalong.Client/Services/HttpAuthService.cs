@@ -23,29 +23,68 @@ public class HttpAuthService : IAuthService
         };
 
         using HttpResponseMessage response =
-            await client.PostAsJsonAsync("/api/users/login", request);
+            await client.PostAsJsonAsync(
+                "/api/users/login", request);
 
         response.EnsureSuccessStatusCode();
 
         LoginResponse? login =
             await response.Content.ReadFromJsonAsync<LoginResponse>();
 
-        return login ?? throw new Exception("Could not log in");
+        return login ?? throw new Exception(
+            "Could not log in");
     }
+
     public async Task RegisterAsync(
-        string username, string email, string password)
+        string name, string username, string email, string password)
     {
         var request = new
         {
+            Name = name,
             Username = username,
             Email = email,
             Password = password
         };
 
         using HttpResponseMessage response =
-            await client.PostAsJsonAsync("/api/users", request);
+            await client.PostAsJsonAsync(
+                "/api/users", request);
+
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<LoginResponse> RefreshAsync(
+        string refreshToken)
+    {
+        var request = new
+        {
+            RefreshToken = refreshToken
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync(
+                "/api/users/refresh", request);
+
+        response.EnsureSuccessStatusCode();
+
+        LoginResponse? login =
+            await response.Content.ReadFromJsonAsync<LoginResponse>();
+
+        return login ?? throw new Exception(
+            "Could not refresh tokens");
+    }
+
+    public async Task LogoutAsync(string refreshToken)
+    {
+        var request = new
+        {
+            RefreshToken = refreshToken
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync(
+                "/api/users/logout", request);
 
         response.EnsureSuccessStatusCode();
     }
 }
-

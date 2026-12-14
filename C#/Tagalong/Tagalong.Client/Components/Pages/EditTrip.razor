@@ -5,14 +5,12 @@
 @inject NavigationManager Navigation
 
 <div class="page page--form">
-    <BackButton Href="@($"/trips/{TripId}/activities")" Label="Activities"/>
-    
-    <h1>Edit trip</h1>
+    <PageHeader Title="Edit trip" BackHref="@($"trips/{TripId}/activities")" BackLabel="Activities" />
     <p>Changes are visible to everyone in the trip.</p>
 
     @if (loading)
     {
-        <p>Loading trip...</p>
+        <p class="loading-delayed">Loading trip...</p>
     }
     else if (!tripFound)
     {

@@ -1,11 +1,13 @@
-﻿namespace Tagalong.Contracts.DTOs;
+namespace Tagalong.Contracts.DTOs;
 
-/// <summary>A notification. ReadAt is null while it is unread. TripId is null when it is not about a trip.</summary>
+/// <param name="Type">What happened, as a code such as <c>InviteReceived</c>, for choosing an icon or a link.</param>
+/// <param name="TripId">The trip it is about, if any.</param>
+/// <param name="ReadAt">Null while the notification is unread.</param>
 public record NotificationDto(
     long Id,
     string Type,
     string Title,
-    string Message,
+    string? Message,
     long? TripId,
-    DateTime CreatedAt,
-    DateTime? ReadAt);
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ReadAt);

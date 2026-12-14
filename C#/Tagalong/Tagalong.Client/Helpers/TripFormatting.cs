@@ -1,5 +1,6 @@
 using System.Globalization;
 using Tagalong.Contracts.DTOs;
+using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Helpers;
 
@@ -9,9 +10,24 @@ public static class TripFormatting
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture; // "da-DK" for Danish month names
 
     /// "Berlin, Tyskland · 5 – 7 Dec 2026" – leaves out whatever is missing
+   
     public static string Meta(TripDto trip) =>
-        string.Join(" · ", new[] { trip.Destination, DateRange(trip.StartDate, trip.EndDate) }
+        Meta(trip.Destination, trip.StartDate, trip.EndDate);
+
+    public static string Meta(TripResponse trip) =>
+        Meta(trip.Destination, trip.StartDate, trip.EndDate);
+
+    private static string Meta(
+        string? destination,
+        DateOnly? startDate,
+        DateOnly? endDate) =>
+        string.Join(" · ", new[]
+            {
+                destination,
+                DateRange(startDate, endDate)
+            }
             .Where(s => !string.IsNullOrWhiteSpace(s)));
+
 
     /// "5 – 7 Dec 2026", "28 Jun – 4 Jul 2027", or null when there are no dates
     public static string? DateRange(DateOnly? start, DateOnly? end)

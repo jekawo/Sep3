@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Authorization
+
 @inject SelectedTripState State
-@inject TokenStore TokenStore
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -18,26 +19,37 @@
         <span class="bottom-nav__icon"><NavIcon Name="activities" /></span>
         <span>Activities</span>
     </a>
+    <a class="bottom-nav__item@(EmergencyActive ? " active" : "")"
+       href="@EmergencyHref"
+       aria-current="@(EmergencyActive ? "page" : null)">
+        <span class="bottom-nav__icon">
+            <NavIcon Name="phone" />
+        </span>
+        <span>Emergency</span>
+    </a>
 
-    @if (TokenStore.IsLoggedIn)
-    {
-        <a class="bottom-nav__item" href="login" @onclick="SignOut" @onclick:preventDefault>
-            <span class="bottom-nav__icon"><NavIcon Name="login" /></span>
-            <span>Sign out</span>
-        </a>
-    }
-    else
-    {
-        <a class="bottom-nav__item" href="login">
-            <span class="bottom-nav__icon"><NavIcon Name="login" /></span>
-            <span>Sign in</span>
-        </a>
+    <a class="bottom-nav__item@(BudgetActive ? " active" : "")"
+       href="@BudgetHref"
+       aria-current="@(BudgetActive ? "page" : null)">
+        <span class="bottom-nav__icon"><NavIcon Name="budget" /></span>
+        <span>Budget</span>
+    </a>
 
-        <a class="bottom-nav__item" href="register">
-            <span class="bottom-nav__icon"><NavIcon Name="register" /></span>
-            <span>Sign up</span>
-        </a>
-    }
+    <AuthorizeView>
+        <NotAuthorized>
+            <a class="bottom-nav__item" href="login">
+                <span class="bottom-nav__icon"><NavIcon Name="login" /></span>
+                <span>Sign in</span>
+            </a>
+
+            <a class="bottom-nav__item" href="register">
+                <span class="bottom-nav__icon">
+                    <NavIcon Name="register" />
+                </span>
+                <span>Sign up</span>
+            </a>
+        </NotAuthorized>
+    </AuthorizeView>
 </nav>
 
 @code {
@@ -47,21 +59,20 @@
 
     private bool ActivitiesActive => Section == NavSection.Activities;
 
+    private bool BudgetActive => Section == NavSection.Budget;
+
+    // Falls back to "/activities" (which picks the trip itself) until a trip is known.
     private string ActivitiesHref =>
         State.SelectedTripId is int id ? $"trips/{id}/activities" : "activities";
+
+    // Same fallback: "/budget" picks the trip itself.
+    private string BudgetHref =>
+        State.SelectedTripId is int id ? $"trips/{id}/budget" : "budget";
 
     protected override void OnInitialized()
     {
         State.OnChange += HandleChange;
-        TokenStore.OnChange += HandleChange;
         Nav.LocationChanged += HandleLocationChanged;
-    }
-
-    private void SignOut()
-    {
-        TokenStore.ClearTokens();
-        State.Clear();
-        Nav.NavigateTo("/login", replace: true);
     }
 
     private void HandleChange() => InvokeAsync(StateHasChanged);
@@ -70,7 +81,13 @@
     public void Dispose()
     {
         State.OnChange -= HandleChange;
-        TokenStore.OnChange -= HandleChange;
         Nav.LocationChanged -= HandleLocationChanged;
     }
+    private bool EmergencyActive =>
+        Section == NavSection.Emergency;
+
+    private string EmergencyHref =>
+        State.SelectedTripId is int id
+            ? $"trips/{id}/emergency"
+            : "emergency";
 }

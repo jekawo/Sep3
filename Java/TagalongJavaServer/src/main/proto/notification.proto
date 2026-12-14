@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service NotificationService {
+  // Stores one notification per recipient and returns them in the order of the recipients.
+  rpc CreateNotifications(CreateNotificationsRequest) returns (CreateNotificationsResponse);
+
+  // Newest first. A user only ever sees their own.
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+
+  rpc CountUnread(CountUnreadRequest) returns (CountUnreadResponse);
+
+  // NOT_FOUND when the notification does not exist or belongs to someone else.
+  rpc MarkRead(MarkReadRequest) returns (google.protobuf.Empty);
+
+  rpc MarkAllRead(MarkAllReadRequest) returns (MarkAllReadResponse);
+}
+
+message Notification {
+  int64 id = 1;
+  int64 user_id = 2;
+  string type = 3;
+  string title = 4;
+  string message = 5;
+  // 0 when the notification is not about a trip.
+  int64 trip_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+  // Not set while the notification is unread.
+  google.protobuf.Timestamp read_at = 8;
+}
+
+message CreateNotificationsRequest {
+  repeated int64 user_ids = 1;
+  string type = 2;
+  string title = 3;
+  string message = 4;
+  int64 trip_id = 5;
+}
+
+message CreateNotificationsResponse {
+  repeated Notification notifications = 1;
+}
+
+message ListNotificationsRequest {
+  int64 user_id = 1;
+  bool unread_only = 2;
+  // 0 means the default.
+  int32 limit = 3;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+}
+
+message CountUnreadRequest {
+  int64 user_id = 1;
+}
+
+message CountUnreadResponse {
+  int64 count = 1;
+}
+
+message MarkReadRequest {
+  int64 user_id = 1;
+  int64 notification_id = 2;
+}
+
+message MarkAllReadRequest {
+  int64 user_id = 1;
+}
+
+message MarkAllReadResponse {
+  int64 updated = 1;
+}

@@ -18,13 +18,21 @@
     <link rel="stylesheet" href="@Assets["Tagalong.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <HeadOutlet @rendermode="InteractiveAuto" />
+    <HeadOutlet @rendermode="InteractiveNoPrerender" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveAuto" />
+    @* No prerendering: the login is kept in the browser (sessionStorage), so the server can only
+       ever render "Loading", which the browser then throws away and renders again. *@
+    <Routes @rendermode="InteractiveNoPrerender" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 
 </html>
+
+@code {
+    // Auto: the server runs the app until WebAssembly has downloaded, then WebAssembly takes over.
+    private static readonly IComponentRenderMode InteractiveNoPrerender =
+        new InteractiveAutoRenderMode(prerender: false);
+}

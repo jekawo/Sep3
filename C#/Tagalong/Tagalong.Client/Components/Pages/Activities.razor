@@ -1,6 +1,8 @@
 @page "/trips/{TripId:int}/activities"
 @page "/activities"
 @using Tagalong.Client.Services.Interfaces
+@inject LiveUpdateService Live
+@implements IDisposable
 @inject IActivityService ActivityService
 @inject ITripService TripService
 @inject SelectedTripState State
@@ -28,7 +30,7 @@
 
     @if (loading)
     {
-        <p class="empty-state">Loading activities…</p>
+        <p class="empty-state loading-delayed">Loading activities…</p>
     }
     else if (noTrips)
     {
@@ -48,7 +50,7 @@
     {
         <div class="card card--flat card--warning">
             <p>@error</p>
-            <button class="btn btn--secondary btn--small" @onclick="LoadAsync">Try again</button>
+            <button class="btn btn--secondary btn--small" @onclick="() => LoadAsync()">Try again</button>
         </div>
     }
     else if (activities.Count == 0)
@@ -68,6 +70,8 @@
                               CurrentUserId="Me.Id"
                               HasOverlap="overlapping.Contains(activity.Id)"
                               IsVoting="votingId == activity.Id"
+                              ShowEdit="@(activity.SuggestedBy.Id == Me.Id)"
+                              OnEdit="() => EditActivity(activity)"
                               OnToggleVote="() => ToggleVoteAsync(activity)" />
             }
         </div>
@@ -75,6 +79,23 @@
 </div>
 
 @code {
+    protected override void OnInitialized() => Live.Updated += OnLiveUpdated;
+
+    // Someone else changed the trip: fetch again. Updates for another trip are not ours.
+    private void OnLiveUpdated(long tripId, global::Tagalong.Contracts.LiveScope? scope)
+    {
+        if (TripId is int shown && tripId != 0 && tripId != shown)
+            return;
+
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Live.Updated -= OnLiveUpdated;
+
     // null when the page is opened as "/activities" – then we redirect to the selected trip
     [Parameter] public int? TripId { get; set; }
 
@@ -91,12 +112,16 @@
     // Runs on first load AND when the route changes to another trip (TripSwitcher)
     protected override async Task OnParametersSetAsync() => await LoadAsync();
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(bool silent = false)
     {
-        loading = true;
+        // A refresh after a live update keeps showing what is there until the new data arrives.
+        if (!silent)
+        {
+            loading = true;
+            error = null;
+        }
         notFound = false;
         noTrips = false;
-        error = null;
         int? redirectToTripId = null;
         try
         {
@@ -142,7 +167,8 @@
         }
         catch (Exception)
         {
-            error = "We couldn't load the activities. Check your connection and try again.";
+            if (!silent)
+                error = "We couldn't load the activities. Check your connection and try again.";
         }
         finally
         {
@@ -160,6 +186,11 @@
         Nav.NavigateTo($"trips/{trip.Id}/activities");
     }
 
+    private void EditActivity(ActivityDto activity)
+    {
+        Nav.NavigateTo($"trips/{activity.TripId}/activities/{activity.Id}/edit");
+    }
+    
     private async Task ToggleVoteAsync(ActivityDto activity)
     {
         if (votingId is not null) return;   // one vote at a time

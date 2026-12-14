@@ -1,48 +1,62 @@
-﻿using Microsoft.AspNetCore.SignalR;
 using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
+using Tagalong.Contracts.Response;
 using WebApi.Gateways.Interfaces;
+using WebApi.Models.Notifications;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
 public class NotificationService(
-    INotificationGateway gateway,
-    IHubContext<LiveHub, IHubCallbacks> hubContext,
+    INotificationGateway notifications,
+    ITripNotifier notifier,
     ILogger<NotificationService> logger) : INotificationService
 {
-    public async Task NotifyTripMembers(
-        long actorId, long tripId, string type, string title, string message)
+    public async Task<IReadOnlyList<NotificationDto>> GetForUser(long userId, bool unreadOnly, int limit)
     {
+        var found = await notifications.GetForUser(userId, unreadOnly, limit);
+
+        return found.Select(ToDto).ToList();
+    }
+
+    public async Task<UnreadCountResponse> CountUnread(long userId) =>
+        new(await notifications.CountUnread(userId));
+
+    public Task MarkRead(long userId, long notificationId) => notifications.MarkRead(userId, notificationId);
+
+    public Task<long> MarkAllRead(long userId) => notifications.MarkAllRead(userId);
+
+    public async Task Notify(
+        IEnumerable<long> userIds, string type, string title, string? message = null, long? tripId = null)
+    {
+        var recipients = userIds.Distinct().ToList();
+
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+
         try
         {
-            var members = await gateway.GetTripMemberIds(actorId, tripId);
-            var recipients = members.Where(id => id != actorId).ToList();
+            await notifications.Create(new NotificationCreation(recipients, type, title, message, tripId));
 
-            if (recipients.Count == 0)
+            foreach (var recipient in recipients)
             {
-                return;
-            }
-
-            var created = await gateway.Create(recipients, type, title, message, tripId);
-
-            foreach (var (userId, notification) in recipients.Zip(created))
-            {
-                await hubContext.Clients.User(userId.ToString()).ReceiveNotification(notification);
+                await notifier.UserChanged(recipient, UserScope.Notifications);
             }
         }
         catch (Exception e)
         {
-            logger.LogWarning(e, "Could not create notifications for trip {TripId}", tripId);
+            logger.LogWarning(e, "Could not create {Type} notifications for {Count} users.", type, recipients.Count);
         }
     }
 
-    public Task<IReadOnlyList<NotificationDto>> GetForUser(long userId, bool unreadOnly, int limit) =>
-        gateway.GetForUser(userId, unreadOnly, limit);
-
-    public Task<long> CountUnread(long userId) => gateway.CountUnread(userId);
-
-    public Task MarkRead(long userId, long notificationId) => gateway.MarkRead(userId, notificationId);
-
-    public Task MarkAllRead(long userId) => gateway.MarkAllRead(userId);
+    private static NotificationDto ToDto(Notification notification) => new(
+        notification.Id,
+        notification.Type,
+        notification.Title,
+        notification.Message,
+        notification.TripId,
+        notification.CreatedAt,
+        notification.ReadAt);
 }

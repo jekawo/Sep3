@@ -8,23 +8,6 @@
     padding: var(--space-16);
 }
 
-/* Page header */
-
-.invite-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-12);
-}
-
-.invite-header h1 {
-    flex: 1;
-}
-
-.back-link,
-.header-avatar {
-    display: none;
-}
-
 /* Trip summary */
 
 .trip-summary {
@@ -91,16 +74,6 @@
         );
     }
 
-    .back-link {
-        display: inline-flex;
-        color: var(--color-text);
-        font-size: var(--text-h2);
-    }
-
-    .header-avatar {
-        display: block;
-    }
-
     .invite-input-row .btn {
         padding: var(--space-12) var(--space-24);
     }
@@ -109,4 +82,15 @@
         width: 60px;
         height: 80px;
     }
+}
+
+.invite-error {
+    color: var(--color-danger, #B5185F);
+    font-size: var(--text-small);
+}
+
+.invite-message {
+    color: var(--color-text);
+    font-size: var(--text-small);
+    font-weight: 600;
 }

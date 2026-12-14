@@ -1,0 +1,42 @@
+/* Amount and Date next to each other */
+.two-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+}
+
+/* The FormFields inside belong to another component, so they need ::deep */
+.two-columns ::deep .field {
+    min-width: 0;
+}
+
+/* "Split between *" on the left, "Select all" on the right */
+.split-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.select-all {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-primary);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* The box around the rows */
+.split-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-8);
+}
+
+/* "3 people · 207 kr each · 620 kr total" */
+.split-summary {
+    font-weight: 700;
+}

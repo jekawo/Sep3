@@ -11,5 +11,7 @@ public interface IAuthenticationService
     /// <summary>Exchanges a refresh token for a new login. Returns null if the token cannot be used.</summary>
     Task<LoginResponse?> Refresh(string refreshToken);
 
-    Task Logout(string refreshToken);
+    /// <summary>Ends all sessions of the user the token belongs to, on every device.</summary>
+    /// <returns>The user, or null for an unknown token.</returns>
+    Task<long?> Logout(string refreshToken);
 }

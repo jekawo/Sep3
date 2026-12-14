@@ -1,0 +1,40 @@
+﻿<Modal Show="@Show" OnClose="@OnClose" Width="360px">
+    <div class="participants-header">
+        <h3>People</h3>
+
+        <button class="participants-close"
+                aria-label="Close"
+                @onclick="() => OnClose.InvokeAsync()">
+            x
+        </button>
+    </div>
+
+    <p class="participants-count">
+        @Participants.Count people
+    </p>
+
+    <div class="participants-list">
+        @foreach (var participant in Participants)
+        {
+            <div class="participant-row">
+                <Avatar Name="@participant.Name" />
+
+                <span class="participant-name">
+                    @participant.Name
+                </span>
+
+                @if (participant.Id == CurrentUserId)
+                {
+                    <span class="participant-you">You</span>
+                }
+            </div>
+        }
+    </div>
+</Modal>
+
+@code {
+    [Parameter] public List<UserSummaryDto> Participants { get; set; } = new();
+    [Parameter] public bool Show { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public int CurrentUserId { get; set; }
+}

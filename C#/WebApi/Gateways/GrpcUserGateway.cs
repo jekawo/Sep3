@@ -20,14 +20,43 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
         {
             Username = user.Username,
             Email = user.Email,
+            Name = user.Name,
             PasswordHash = user.PasswordHash,
             PasswordSalt = user.Salt
         });
 
-    // The data server has no calls for these yet. The exception is reported as 501 Not Implemented.
-    public Task Update(User user) =>
-        throw new NotImplementedException("Updating users is not implemented yet.");
+    public async Task<bool> Update(UserUpdate update)
+    {
+        var request = new Proto.UpdateUserRequest { UserId = update.Id };
 
+        // Setting an optional proto field is what marks it as sent, so only the changed ones are set.
+        if (update.Username is not null)
+        {
+            request.Username = update.Username;
+        }
+
+        if (update.Email is not null)
+        {
+            request.Email = update.Email;
+        }
+
+        if (update.Name is not null)
+        {
+            request.Name = update.Name;
+        }
+
+        if (update.PasswordHash is not null)
+        {
+            request.PasswordHash = update.PasswordHash;
+            request.PasswordSalt = update.Salt ?? throw new ArgumentException("A password hash needs a salt.", nameof(update));
+        }
+
+        var result = await client.UpdateUserAsync(request);
+
+        return result.Updated;
+    }
+
+    // The data server has no call for this yet. The exception is reported as 501 Not Implemented.
     public Task Delete(long id) =>
         throw new NotImplementedException("Deleting users is not implemented yet.");
 
@@ -43,6 +72,8 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
                 Id = credentials.User.Id,
                 Username = credentials.User.Username,
                 Email = credentials.User.Email,
+                // An unset optional proto string reads as "", so check HasName to keep null.
+                Name = credentials.User.HasName ? credentials.User.Name : null,
                 PasswordHash = credentials.PasswordHash,
                 Salt = credentials.PasswordSalt
             };

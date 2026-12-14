@@ -7,6 +7,7 @@ public class TripActivity
     public long TripId { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
+    public string? Link { get; set; }
     public DateOnly? Date { get; set; }
     public TimeOnly? StartTime { get; set; }
     public TimeOnly? EndTime { get; set; }

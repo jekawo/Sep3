@@ -1,3 +1,5 @@
+@using Tagalong.Contracts.Response
+
 <section class="stack">
     <h2>InviteCard</h2>
     <p class="text-small text-muted">Press Decline to see a card disappear (as on My trips).</p>
@@ -15,49 +17,59 @@
     }
 </section>
 
+
 @code {
-    private List<InviteDto> invites = new();
+    private List<PendingInviteResponse> invites = new();
 
     protected override void OnInitialized() => Reset();
 
     private void Reset()
     {
+        var now = DateTime.UtcNow;
+
         invites = new()
         {
-            new InviteDto
-            {
-                Id = 1,
-                Trip = new TripDto
-                {
-                    Id = 3,
-                    Name = "Weekend i København",
-                    Destination = "København, Danmark",
-                    StartDate = new DateOnly(2027, 6, 12),
-                    EndDate = new DateOnly(2027, 6, 14),
-                    OrganizerId = 1,
-                    Participants = new() { new UserSummaryDto { Id = 1, Name = "Katalina Haritova" } }
-                },
-                InvitedBy = new UserSummaryDto { Id = 1, Name = "Katalina" },
-                InvitedEmailOrUsername = "you@example.com",
-                Status = "Pending",
-                CreatedAt = DateTime.Now
-            },
+            new PendingInviteResponse(
+                Id: 1,
+                Trip: new TripResponse(
+                    Id: 3,
+                    Title: "Weekend i København",
+                    Description: null,
+                    Destination: "København, Danmark",
+                    StartDate: new DateOnly(2027, 6, 12),
+                    EndDate: new DateOnly(2027, 6, 14),
+                    Budget: null,
+                    OrganizerId: 1,
+                    Participants: new List<UserSummaryResponse>
+                    {
+                        new UserSummaryResponse(1, "Katalina Haritova")
+                    }),
+                InvitedBy: new UserSummaryResponse(1, "Katalina"),
+                InvitedEmailOrUsername: "you@example.com",
+                Status: "Pending",
+                CreatedAt: now,
+                ExpiresAt: now.AddDays(7)),
 
-            new InviteDto
-            {
-                Id = 2,
-                Trip = new TripDto
-                {
-                    Id = 4,
-                    Name = "En meget lang turnavn der skal kunne wrappe pænt",
-                    OrganizerId = 2,
-                    Participants = new() { new UserSummaryDto { Id = 2, Name = "Emre Kekec" } }
-                },
-                InvitedBy = new UserSummaryDto { Id = 2, Name = "Emre" },
-                InvitedEmailOrUsername = "you@example.com",
-                Status = "Pending",
-                CreatedAt = DateTime.Now
-            }
+            new PendingInviteResponse(
+                Id: 2,
+                Trip: new TripResponse(
+                    Id: 4,
+                    Title: "En meget lang turnavn der skal kunne wrappe pænt",
+                    Description: null,
+                    Destination: null,
+                    StartDate: null,
+                    EndDate: null,
+                    Budget: null,
+                    OrganizerId: 2,
+                    Participants: new List<UserSummaryResponse>
+                    {
+                        new UserSummaryResponse(2, "Emre Kekec")
+                    }),
+                InvitedBy: new UserSummaryResponse(2, "Emre"),
+                InvitedEmailOrUsername: "you@example.com",
+                Status: "Pending",
+                CreatedAt: now,
+                ExpiresAt: now.AddDays(7))
         };
     }
 }

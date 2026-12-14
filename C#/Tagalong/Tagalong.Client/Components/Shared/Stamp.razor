@@ -27,10 +27,11 @@
     private static readonly StampColor[] Colors = Enum.GetValues<StampColor>();
 
     // Same trip id always gives the same colour.
-    public static StampColor ColorFor(int id)
+    public static StampColor ColorFor(long id)
     {
-        var index = ((id % Colors.Length) + Colors.Length) % Colors.Length; // safe for negative ids
-        return Colors[index];
+        var index = ((id % Colors.Length) + Colors.Length) % Colors.Length;
+
+        return Colors[(int)index];
     }
 
     // "Berlin, Tyskland" → "BERLIN". Without a destination, uses the first word
