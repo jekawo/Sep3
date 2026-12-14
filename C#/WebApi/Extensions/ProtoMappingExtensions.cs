@@ -33,6 +33,29 @@ public static class ProtoMappingExtensions
             trip.Members.Select(member => new Participant(member.UserId, member.Username)).ToList());
     }
 
+    extension(TripUpdate trip)
+    {
+        public Proto.UpdateTripRequest ToProto(long userId)
+        {
+            var request = new Proto.UpdateTripRequest
+            {
+                RequestingUserId = userId,
+                TripId = trip.TripId,
+                Title = trip.Title,
+                Destination = trip.Destination ?? string.Empty,
+                StartDate = trip.StartDate is { } start ? Format(start) : string.Empty,
+                EndDate = trip.EndDate is { } end ? Format(end) : string.Empty
+            };
+
+            if (trip.Budget is { } budget)
+            {
+                request.Budget = (double)budget;
+            }
+
+            return request;
+        }
+    }
+
     extension(TripCreation trip)
     {
         public Proto.CreateTripRequest ToProto()

@@ -1,6 +1,8 @@
 package tagalong.server;
 
 import com.google.protobuf.Empty;
+import tagalong.grpc.DeleteTripRequest;
+import tagalong.grpc.UpdateTripRequest;
 import tagalong.grpc.CreateTripRequest;
 import tagalong.grpc.SetMemberBudgetRequest;
 import tagalong.grpc.GetTripRequest;
@@ -33,34 +35,11 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
     @Override
     public void createTrip(CreateTripRequest request, StreamObserver<Trip> responseObserver)
     {
-        if (request.getTitle().isBlank())
+        String problem = validate(request.getTitle(), request.hasBudget() ? request.getBudget() : null,
+                request.getStartDate(), request.getEndDate());
+        if (problem != null)
         {
-            responseObserver.onError(invalid("Title must be filled in"));
-            return;
-        }
-
-        if (request.hasBudget() && request.getBudget() < 0)
-        {
-            responseObserver.onError(invalid("The budget cannot be negative"));
-            return;
-        }
-
-        LocalDate start;
-        LocalDate end;
-        try
-        {
-            start = parseDate(request.getStartDate());
-            end = parseDate(request.getEndDate());
-        }
-        catch (DateTimeParseException e)
-        {
-            responseObserver.onError(invalid("Dates must have the format yyyy-MM-dd"));
-            return;
-        }
-
-        if (start != null && end != null && end.isBefore(start))
-        {
-            responseObserver.onError(invalid("End date cannot be before start date"));
+            responseObserver.onError(invalid(problem));
             return;
         }
 
@@ -174,9 +153,97 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         }
     }
 
+    @Override
+    public void updateTrip(UpdateTripRequest request, StreamObserver<Trip> responseObserver)
+    {
+        String problem = validate(request.getTitle(), request.hasBudget() ? request.getBudget() : null,
+                request.getStartDate(), request.getEndDate());
+        if (problem != null)
+        {
+            responseObserver.onError(invalid(problem));
+            return;
+        }
+
+        try
+        {
+            checkMember(request.getTripId(), request.getRequestingUserId());
+            responseObserver.onNext(tripDAO.update(request.getTripId(), request.getTitle().trim(),
+                    request.getDestination().trim(), request.getStartDate(), request.getEndDate(),
+                    request.hasBudget() ? request.getBudget() : null));
+            responseObserver.onCompleted();
+        }
+        catch (StatusRuntimeException e)
+        {
+            responseObserver.onError(e);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
+        }
+    }
+
+    @Override
+    public void deleteTrip(DeleteTripRequest request, StreamObserver<Empty> responseObserver)
+    {
+        try
+        {
+            checkMember(request.getTripId(), request.getRequestingUserId());
+            Trip trip = tripDAO.findById(request.getTripId()).orElseThrow();
+            if (trip.getCreatedBy() != request.getRequestingUserId())
+            {
+                responseObserver.onError(Status.PERMISSION_DENIED
+                        .withDescription("Only the organizer can delete the trip")
+                        .asRuntimeException());
+                return;
+            }
+
+            tripDAO.delete(request.getTripId());
+            responseObserver.onNext(Empty.getDefaultInstance());
+            responseObserver.onCompleted();
+        }
+        catch (StatusRuntimeException e)
+        {
+            responseObserver.onError(e);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
+        }
+    }
+
     private void checkMember(long tripId, long userId) throws SQLException
     {
         new TripAccess(tripDAO).checkMember(tripId, userId);
+    }
+
+    /** Returns what is wrong with a trip's details, or null when they are fine. */
+    private String validate(String title, Double budget, String startDate, String endDate)
+    {
+        if (title.isBlank())
+        {
+            return "Title must be filled in";
+        }
+
+        if (budget != null && budget < 0)
+        {
+            return "The budget cannot be negative";
+        }
+
+        try
+        {
+            LocalDate start = parseDate(startDate);
+            LocalDate end = parseDate(endDate);
+            if (start != null && end != null && end.isBefore(start))
+            {
+                return "End date cannot be before start date";
+            }
+        }
+        catch (DateTimeParseException e)
+        {
+            return "Dates must have the format yyyy-MM-dd";
+        }
+
+        return null;
     }
 
     private LocalDate parseDate(String value)
