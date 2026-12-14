@@ -22,6 +22,17 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     used       BOOLEAN NOT NULL DEFAULT FALSE
 );
 
+-- A user's emergency contacts, told apart by phone number. The primary key also serves the
+-- lookups by user_id, so no extra index is needed.
+CREATE TABLE IF NOT EXISTS emergency_contacts (
+    user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    phone      TEXT NOT NULL,
+    relation   TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, phone)
+);
+
 CREATE TABLE IF NOT EXISTS trips (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title       TEXT NOT NULL,
