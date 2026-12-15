@@ -26,7 +26,7 @@ public class TagalongServer
         .addService(new UserServiceImpl(new UserDAOImpl()))
         .addService(new RefreshTokenServiceImpl(new RefreshTokenDAOImpl()))
         .addService(new TripServiceImpl(tripDAO))
-        .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO))
+        .addService(new InviteServiceImpl(new InviteLinkDAOImpl(), new DirectInviteDAOImpl(), tripDAO, new UserDAOImpl()))
         .addService(new ActivityServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new VoteServiceImpl(activityDAO, voteDAO, tripAccess))
         .addService(new BudgetServiceImpl(new BudgetDAOImpl(), tripAccess))

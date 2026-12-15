@@ -58,6 +58,7 @@ message TravelBooking {
   int64 created_by = 13;
   string created_by_name = 14;
   repeated Traveller travellers = 15;
+  bool created_by_deleted = 16;
 }
 
 message CreateTravelBookingRequest {

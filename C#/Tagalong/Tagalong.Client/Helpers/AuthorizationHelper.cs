@@ -47,18 +47,32 @@ public static class AuthorizationHelper
 
         var response = await client.SendAsync(request);
 
-        try
+        if (response.IsSuccessStatusCode)
         {
-            response.EnsureSuccessStatusCode();
-
             return response;
         }
-        catch
+
+        using (response)
         {
-            response.Dispose();
-            throw;
+            throw new ApiException(await ReadDetailAsync(response), response.StatusCode);
         }
     }
+
+    // The WebApi explains many errors in the "detail" field of a problem response.
+    private static async Task<string?> ReadDetailAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            return (await response.Content.ReadFromJsonAsync<Problem>())?.Detail;
+        }
+        catch (Exception)
+        {
+            // Not every error has a JSON body; the status code still says what happened.
+            return null;
+        }
+    }
+
+    private sealed record Problem(string? Detail);
 
     public static void AddBearerToken(
         HttpRequestMessage request,

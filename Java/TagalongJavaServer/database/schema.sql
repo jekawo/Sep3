@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
 -- Adds the column to databases created before it existed.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
 
+-- Set when the account is deleted. The row stays, anonymized, because trips other people
+-- share still point to it (who created or paid for something).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
 -- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
@@ -20,6 +24,15 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
     used       BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS emergency_contacts (
+    user_id    BIGINT NOT NULL REFERENCES users (id),
+    name       VARCHAR(100) NOT NULL,
+    phone      VARCHAR(30) NOT NULL,
+    relation   VARCHAR(50),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, phone)
 );
 
 CREATE TABLE IF NOT EXISTS trips (

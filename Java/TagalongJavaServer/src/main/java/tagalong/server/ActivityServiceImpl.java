@@ -85,7 +85,8 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
         tripAccess.checkMember(activity.getTripId(),
             request.getRequestingUserId());
 
-        if (activity.getCreatedBy() != request.getRequestingUserId())
+        if (!EditRules.canEdit(request.getRequestingUserId(), activity.getCreatedBy(),
+            activity.getCreatedByDeleted()))
         {
           responseObserver.onError(Status.PERMISSION_DENIED
               .withDescription("Only the creator of the activity can edit the activity")

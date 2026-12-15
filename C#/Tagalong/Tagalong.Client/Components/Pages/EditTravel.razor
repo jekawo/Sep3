@@ -108,9 +108,10 @@
                 return;
             }
 
-            // Only the person who added it can change it. The API refuses it too – this just says so
+            // Only the person who added it can change it, or anyone once they have deleted their account.
+            // The API refuses it too – this just says so
             // before the form is filled in (e.g. when someone opens the /edit link directly).
-            if (travel.CreatedBy.Id != Me.Id)
+            if (!EditRules.CanEdit(Me.Id, travel.CreatedBy.Id, travel.CreatedBy.IsDeleted))
             {
                 loadError = "Only the person who added this travel can change it.";
                 return;

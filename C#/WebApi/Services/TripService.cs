@@ -42,4 +42,7 @@ public class TripService(ITripGateway trips) : ITripService
             .Select(trip => trip.ToResponse())
             .ToList();
     }
+    
+    public Task<IReadOnlyList<Participant>> GetMembers(long userId, long tripId) =>
+        trips.GetMembers(userId, tripId);
 }
