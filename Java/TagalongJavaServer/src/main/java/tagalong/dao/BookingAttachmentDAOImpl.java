@@ -17,7 +17,11 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
   private static final int MAX_FILES = 10;
 
   private static final String SELECT_ATTACHMENT = """
-      SELECT a.*, COALESCE(u.name, u.username) AS uploader_name
+      SELECT a.*, COALESCE(u.name, u.username) AS uploader_name,
+          COALESCE(
+              (SELECT s.trip_id FROM stay_bookings s WHERE s.id = a.stay_booking_id),
+              (SELECT t.trip_id FROM travel_bookings t WHERE t.id = a.travel_booking_id)
+          ) AS trip_id
       FROM booking_attachments a
       JOIN users u ON u.id = a.uploaded_by
       """;
@@ -117,6 +121,30 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       try (ResultSet rs = statement.executeQuery())
       {
         return rs.next();
+      }
+    }
+  }
+
+  @Override
+  public long findTripId(
+      long bookingId,
+      AttachmentBookingType bookingType) throws SQLException
+  {
+    String sql = "SELECT trip_id FROM " + getTables(bookingType).bookingTable()
+        + " WHERE id = ?";
+
+    try (Connection connection = DatabaseConnection.getConnection();
+         PreparedStatement statement = connection.prepareStatement(sql))
+    {
+      statement.setLong(1, bookingId);
+
+      try (ResultSet rs = statement.executeQuery())
+      {
+        if (!rs.next())
+        {
+          throw new SQLException("The booking does not exist.");
+        }
+        return rs.getLong("trip_id");
       }
     }
   }
@@ -257,9 +285,10 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
             stored_file_name,
             content_type,
             size_bytes,
-            uploaded_by
+            uploaded_by,
+            wrapped_file_key
         )
-        VALUES (?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         RETURNING id
         """.formatted(tables.foreignKey());
 
@@ -272,6 +301,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       statement.setString(4, request.getContentType());
       statement.setLong(5, request.getSizeBytes());
       statement.setLong(6, request.getRequestingUserId());
+      statement.setString(7, request.getWrappedFileKey());
 
       try (ResultSet rs = statement.executeQuery())
       {
@@ -442,6 +472,8 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
         .setSizeBytes(rs.getLong("size_bytes"))
         .setUploadedBy(rs.getLong("uploaded_by"))
         .setUploaderName(rs.getString("uploader_name"))
+        .setTripId(rs.getLong("trip_id"))
+        .setWrappedFileKey(rs.getString("wrapped_file_key"))
         .setUploadedAt(
             Timestamps.toProto(
                 rs.getTimestamp("uploaded_at").toInstant()))

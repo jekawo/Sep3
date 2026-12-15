@@ -23,12 +23,15 @@ message RefreshToken {
   string token_hash = 2;
   google.protobuf.Timestamp expires_at = 3;
   bool used = 4;
+  // The user's private key, encrypted with a key made from the token itself.
+  string wrapped_private_key = 5;
 }
 
 message CreateRefreshTokenRequest {
   int64 user_id = 1;
   string token_hash = 2;
   google.protobuf.Timestamp expires_at = 3;
+  string wrapped_private_key = 4;
 }
 
 message RefreshTokenHashRequest {

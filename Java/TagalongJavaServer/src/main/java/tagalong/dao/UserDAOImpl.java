@@ -2,6 +2,7 @@ package tagalong.dao;
 
 import tagalong.grpc.User;
 import tagalong.grpc.UserCredentials;
+import tagalong.grpc.UserKeys;
 import tagalong.database.DatabaseConnection;
 
 import java.sql.Connection;
@@ -12,10 +13,11 @@ import java.util.Optional;
 
 public class UserDAOImpl implements UserDAO {
     @Override
-    public User create(String email, String username, String name, String passwordHash, String passwordSalt)
-            throws SQLException {
-        String sql = "INSERT INTO users (email, username, name, password_hash, password_salt) "
-                + "VALUES (?, ?, ?, ?, ?) RETURNING id";
+    public User create(String email, String username, String name, String passwordHash, String passwordSalt,
+            UserKeys keys) throws SQLException {
+        String sql = "INSERT INTO users (email, username, name, password_hash, password_salt, "
+                + "public_key, wrapped_private_key, key_salt, recovery_wrapped_private_key) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id";
 
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -24,6 +26,10 @@ public class UserDAOImpl implements UserDAO {
             statement.setString(3, name);
             statement.setString(4, passwordHash);
             statement.setString(5, passwordSalt);
+            statement.setString(6, orNull(keys.getPublicKey()));
+            statement.setString(7, orNull(keys.getWrappedPrivateKey()));
+            statement.setString(8, orNull(keys.getKeySalt()));
+            statement.setString(9, orNull(keys.getRecoveryWrappedPrivateKey()));
 
             try (ResultSet rs = statement.executeQuery()) {
                 rs.next();
@@ -83,13 +89,17 @@ public class UserDAOImpl implements UserDAO {
 
     @Override
     public boolean update(long userId, String email, String username, String name, String passwordHash,
-            String passwordSalt) throws SQLException {
+            String passwordSalt, String wrappedPrivateKey, String keySalt, String recoveryWrappedPrivateKey)
+            throws SQLException {
         String sql = "UPDATE users SET "
                 + "email = COALESCE(?, email), "
                 + "username = COALESCE(?, username), "
                 + "name = COALESCE(?, name), "
                 + "password_hash = COALESCE(?, password_hash), "
-                + "password_salt = COALESCE(?, password_salt) "
+                + "password_salt = COALESCE(?, password_salt), "
+                + "wrapped_private_key = COALESCE(?, wrapped_private_key), "
+                + "key_salt = COALESCE(?, key_salt), "
+                + "recovery_wrapped_private_key = COALESCE(?, recovery_wrapped_private_key) "
                 + "WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -99,9 +109,17 @@ public class UserDAOImpl implements UserDAO {
             statement.setString(3, name);
             statement.setString(4, passwordHash);
             statement.setString(5, passwordSalt);
-            statement.setLong(6, userId);
+            statement.setString(6, wrappedPrivateKey);
+            statement.setString(7, keySalt);
+            statement.setString(8, recoveryWrappedPrivateKey);
+            statement.setLong(9, userId);
             return statement.executeUpdate() == 1;
         }
+    }
+
+    // An unset proto string is "", which is stored as no value.
+    private static String orNull(String value) {
+        return value.isEmpty() ? null : value;
     }
 
     private Optional<UserCredentials> readCredentials(PreparedStatement statement) throws SQLException {

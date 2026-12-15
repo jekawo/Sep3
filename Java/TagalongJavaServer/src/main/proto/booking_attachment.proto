@@ -6,12 +6,11 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 service BookingAttachmentService {
   rpc CheckUploadAccess(CheckUploadAccessRequest)
-      returns (google.protobuf.Empty);
+      returns (CheckUploadAccessResponse);
 
   rpc CreateAttachment(CreateAttachmentRequest)
       returns (BookingAttachment);
@@ -43,6 +42,13 @@ message BookingAttachment {
   int64 uploaded_by = 8;
   string uploader_name = 9;
   google.protobuf.Timestamp uploaded_at = 10;
+  int64 trip_id = 11;
+  // The file's key, encrypted with the trip key.
+  string wrapped_file_key = 12;
+}
+
+message CheckUploadAccessResponse {
+  int64 trip_id = 1;
 }
 
 message CheckUploadAccessRequest {
@@ -59,6 +65,7 @@ message CreateAttachmentRequest {
   string stored_file_name = 5;
   string content_type = 6;
   int64 size_bytes = 7;
+  string wrapped_file_key = 8;
 }
 
 message ListAttachmentsRequest {

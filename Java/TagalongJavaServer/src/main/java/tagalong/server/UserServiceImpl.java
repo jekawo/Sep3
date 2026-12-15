@@ -5,6 +5,7 @@ import tagalong.grpc.GetCredentialsByLoginRequest;
 import tagalong.grpc.GetUserByIdRequest;
 import tagalong.grpc.User;
 import tagalong.grpc.UserCredentials;
+import tagalong.grpc.UserKeys;
 import tagalong.grpc.UserServiceGrpc;
 import tagalong.grpc.UpdateUserRequest;
 import tagalong.grpc.UpdateUserResult;
@@ -49,7 +50,12 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         try {
             User user = userDAO.create(request.getEmail().trim().toLowerCase(),
                     request.getUsername().trim(), name, request.getPasswordHash(),
-                    request.getPasswordSalt());
+                    request.getPasswordSalt(), UserKeys.newBuilder()
+                            .setPublicKey(request.getPublicKey())
+                            .setWrappedPrivateKey(request.getWrappedPrivateKey())
+                            .setKeySalt(request.getKeySalt())
+                            .setRecoveryWrappedPrivateKey(request.getRecoveryWrappedPrivateKey())
+                            .build());
             responseObserver.onNext(user);
             responseObserver.onCompleted();
         } catch (SQLException e) {
@@ -115,8 +121,13 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         String salt = request.hasPasswordSalt() ? request.getPasswordSalt() : null;
         String password = request.hasPasswordHash() ? request.getPasswordHash() : null;
 
+        String wrappedKey = request.hasWrappedPrivateKey() ? request.getWrappedPrivateKey() : null;
+        String keySalt = request.hasKeySalt() ? request.getKeySalt() : null;
+        String recoveryKey = request.hasRecoveryWrappedPrivateKey() ? request.getRecoveryWrappedPrivateKey() : null;
+
         // A sent field must have a value; leave it out to keep the current one.
-        if (isBlank(email) || isBlank(username) || isBlank(name) || isBlank(password) || isBlank(salt)) {
+        if (isBlank(email) || isBlank(username) || isBlank(name) || isBlank(password) || isBlank(salt)
+                || isBlank(wrappedKey) || isBlank(keySalt) || isBlank(recoveryKey)) {
             responseObserver.onError(Status.INVALID_ARGUMENT
                     .withDescription("Fields that are sent cannot be empty")
                     .asRuntimeException());
@@ -131,12 +142,14 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
             return;
         }
 
-        boolean nothingToUpdate = email == null && username == null && name == null && password == null;
+        boolean nothingToUpdate = email == null && username == null && name == null && password == null
+                && wrappedKey == null && keySalt == null && recoveryKey == null;
 
         try {
             // The UPDATE matches the user even when no field changes, so an empty request never reaches it.
             boolean updated = !nothingToUpdate
-                    && userDAO.update(request.getUserId(), email, username, name, password, salt);
+                    && userDAO.update(request.getUserId(), email, username, name, password, salt,
+                    wrappedKey, keySalt, recoveryKey);
 
             if (!updated) {
                 boolean userExists = userDAO.findById(request.getUserId()).isPresent();

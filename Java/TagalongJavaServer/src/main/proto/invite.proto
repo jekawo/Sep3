@@ -13,6 +13,8 @@ import "trip.proto";
 service InviteService{
   rpc CreateInviteLink(CreateInviteLinkRequest) returns (InviteLink);
   rpc AcceptInviteLink(AcceptInviteLinkRequest) returns (Trip);
+  // NOT_FOUND for an unknown token.
+  rpc GetInviteLink(GetInviteLinkRequest) returns (InviteLink);
 
   rpc CreateDirectInvites(CreateDirectInvitesRequest) returns (CreateDirectInvitesResponse);
   rpc ListPendingInvites(ListPendingInvitesRequest) returns (ListPendingInvitesResponse);
@@ -25,18 +27,28 @@ message InviteLink {
   int64 trip_id = 2;
   string token = 3;
   google.protobuf.Timestamp expires_at = 4;
+  // The trip key, encrypted with a key made from the token.
+  string wrapped_trip_key = 5;
+}
+
+message GetInviteLinkRequest {
+  string token = 1;
 }
 
 message CreateInviteLinkRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
   int64 valid_days = 3;
+  // The hash of the token. The token itself is never stored.
   string token = 4;
+  string wrapped_trip_key = 5;
 }
 
 message AcceptInviteLinkRequest{
   int64 user_id = 1;
   string token = 2;
+  // The new member's copy of the trip key, saved together with the membership.
+  string wrapped_trip_key = 3;
 }
 
 message DirectInvite {
