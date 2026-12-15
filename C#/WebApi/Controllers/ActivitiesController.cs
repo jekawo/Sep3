@@ -16,7 +16,8 @@ namespace WebApi.Controllers;
 public class ActivitiesController(
     IActivityService activityService,
     ITripNotifier notifier,
-    INotificationService notifications, ITripService trips) : ControllerBase
+    INotificationService notifications,
+    ITripService trips) : ControllerBase
 {
     [HttpPost("trips/{tripId:long}/activities")]
     public async Task<IActionResult> AddActivity(long tripId,
@@ -27,7 +28,7 @@ public class ActivitiesController(
             return UnprocessableEntity(ModelState);
         }
 
-        
+
         var userId = User.GetUserId();
         var members = await trips.GetMembers(userId, tripId);
         var activity = await activityService.Add(userId, tripId, request);
@@ -67,17 +68,27 @@ public class ActivitiesController(
             return UnprocessableEntity(ModelState);
         }
 
+        var userId = User.GetUserId();
         var result =
-            await activityService.Update(User.GetUserId(), id, request);
+            await activityService.Update(userId, id, request);
 
         if (!result.Succeeded)
         {
             return this.Failure(result);
         }
 
-        await notifier.Changed(result.Value!.TripId, LiveScope.Activities);
+        var activity = result.Value!;
+        var members = await trips.GetMembers(userId, activity.TripId);
 
-        return Ok(result.Value);
+        await notifier.Changed(activity.TripId, LiveScope.Activities);
+        await notifications.Notify(
+            members.Select(member => member.Id)
+                .Where(memberId => memberId != userId),
+            NotificationType.ActivityUpdated,
+            "Activity updated on the trip",
+            activity.Title,
+            activity.TripId);
+        return Ok(activity);
     }
 
     // No body: calling the endpoint is the upvote.
