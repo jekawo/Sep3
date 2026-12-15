@@ -113,6 +113,15 @@
                    @bind-Value="Model.Comment"
                    placeholder="Anything the others should know"/>
     </FormField>
+    
+    <div class="field">
+        <span class="field__label">Files</span>
+
+        <FilePicker ExistingFiles="ExistingFiles"
+                    OnRemoveExistingFile="OnRemoveExistingFile"
+                    PendingFiles="PendingFiles"
+                    Busy="Busy"/>
+    </div>
 
     <p class="text-caption text-muted">* Required</p>
 
@@ -160,6 +169,18 @@
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+    
+    /// <summary>Attachments already saved on the booking.</summary>
+    [Parameter]
+    public List<BookingAttachmentDto> ExistingFiles { get; set; } = new();
+
+    /// <summary>Files selected for upload when saving.</summary>
+    [Parameter]
+    public List<PendingFile> PendingFiles { get; set; } = new();
+
+    /// <summary>Marks an existing attachment for removal.</summary>
+    [Parameter]
+    public EventCallback<BookingAttachmentDto> OnRemoveExistingFile { get; set; }
 
     private bool AllChecked =>
         Members.Count > 0 &&

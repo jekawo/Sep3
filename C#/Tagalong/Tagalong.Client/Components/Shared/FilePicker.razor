@@ -1,4 +1,8 @@
 @using Tagalong.Contracts.DTOs
+@using Tagalong.Client.Services.Interfaces
+@inject IFileClientService FileService
+@inject IJSRuntime JS
+
 @* Figma: Files (M-28, M-29). Saved files with "Remove", picked files waiting to be uploaded,
    and the dashed "Add a file" box. It doesn't upload anything – the page does that when the form is saved. *@
 <div class="file-picker">
@@ -7,11 +11,18 @@
         <div class="file-row" @key="file.Id">
             <PaperclipIcon Size="18"/>
             <div class="file-row__text">
-                <a class="file-row__name" href="@file.Url" target="_blank" rel="noopener noreferrer"
-                   download="@file.FileName">@file.FileName</a>
+                <button type="button"
+                        class="file-row__name"
+                        disabled="@(Busy || openingFile)"
+                        @onclick="() => OpenFileAsync(file)">
+                    @file.FileName
+                </button>
                 <span class="text-caption text-muted">@TravelFormatting.FileDetails(file.FileName, file.SizeBytes)</span>
             </div>
-            <button type="button" class="file-row__remove" @onclick="() => OnRemoveExistingFile.InvokeAsync(file)">
+            <button type="button"
+                    class="file-row__remove"
+                    disabled="@Busy"
+                    @onclick="() => OnRemoveExistingFile.InvokeAsync(file)">
                 Remove
             </button>
         </div>
@@ -27,7 +38,10 @@
                     @TravelFormatting.FileDetails(file.Name, file.Content.LongLength) · not saved yet
                 </span>
             </div>
-            <button type="button" class="file-row__remove" @onclick="() => PendingFiles.Remove(file)">
+            <button type="button"
+                    class="file-row__remove"
+                    disabled="@Busy"
+                    @onclick="() => PendingFiles.Remove(file)">
                 Remove
             </button>
         </div>
@@ -35,7 +49,11 @@
 
     @* The whole dashed box is a <label>, so clicking anywhere opens the file picker *@
     <label class="file-drop">
-        <InputFile class="file-drop__input" OnChange="PickFilesAsync" multiple accept="@Accept"/>
+        <InputFile class="file-drop__input"
+                   OnChange="PickFilesAsync"
+                   disabled="@Busy"
+                   multiple
+                   accept="@Accept"/>
         <span class="file-drop__title">
             <PaperclipIcon/> @(HasFiles ? "Add another file" : "Add a file")
         </span>
@@ -50,58 +68,133 @@
 
 @code {
     /// <summary>Files already saved (e.g. on Edit travel). Empty on Add.</summary>
-    [Parameter] public List<TravelFileDto> ExistingFiles { get; set; } = new();
+    [Parameter] public List<BookingAttachmentDto> ExistingFiles { get; set; } = new();
 
     /// <summary>Called when "Remove" is clicked on a saved file. The page decides when it is really removed.</summary>
-    [Parameter] public EventCallback<TravelFileDto> OnRemoveExistingFile { get; set; }
+    [Parameter] public EventCallback<BookingAttachmentDto> OnRemoveExistingFile { get; set; }
 
     /// <summary>Picked files are added to this list. The page owns it and uploads them when saving.</summary>
     [Parameter, EditorRequired] public List<PendingFile> PendingFiles { get; set; } = new();
 
     /// <summary>The small grey line in the dashed box.</summary>
-    [Parameter] public string Hint { get; set; } = "PDF or image, e.g. your booking confirmation";
+    [Parameter]
+    public string Hint { get; set; } =
+        "PDF, PNG or JPEG · Max 5 MB per file · Up to 10 files";
 
-    private const string Accept = "application/pdf,image/*";
-    private const long MaxFileSize = 10 * 1024 * 1024;   // 10 MB
+    [Parameter]
+    public bool Busy { get; set; }
+
+    private const string Accept = ".pdf,.png,.jpg,.jpeg";    
+    private const long MaxFileSize = 5 * 1024 * 1024;   // 5 MB
+    private const int MaxFileCount = 10;
 
     private string? fileError;
 
     private bool HasFiles => ExistingFiles.Count > 0 || PendingFiles.Count > 0;
 
-    private async Task PickFilesAsync(InputFileChangeEventArgs e)
+    // Validates selected files before adding them to the upload queue.
+private async Task PickFilesAsync(InputFileChangeEventArgs e)
+{
+    if (Busy)
+        return;
+    
+    fileError = null;
+
+    int remainingSlots = MaxFileCount
+                         - ExistingFiles.Count
+                         - PendingFiles.Count;
+
+    if (e.FileCount > remainingSlots)
     {
-        fileError = null;
-        foreach (var file in e.GetMultipleFiles(maximumFileCount: 10))
+        fileError = "A booking can have a maximum of 10 files.";
+        return;
+    }
+
+    foreach (var file in e.GetMultipleFiles(MaxFileCount))
+    {
+        string extension = Path.GetExtension(file.Name)
+            .ToLowerInvariant();
+
+        string? expectedContentType = extension switch
         {
-            var isAllowed = file.ContentType == "application/pdf" || file.ContentType.StartsWith("image/");
-            if (!isAllowed)
-            {
-                fileError = $"{file.Name} isn't a PDF or an image.";
-                continue;
-            }
-            if (file.Size > MaxFileSize)
-            {
-                fileError = $"{file.Name} is too big. Files can be up to 10 MB.";
-                continue;
-            }
+            ".pdf" => "application/pdf",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            _ => null
+        };
 
-            try
-            {
-                await using var stream = file.OpenReadStream(MaxFileSize);
-                using var memory = new MemoryStream();
-                await stream.CopyToAsync(memory);
+        if (expectedContentType is null)
+        {
+            fileError = $"{file.Name} is not a PDF, PNG or JPEG file.";
+            continue;
+        }
 
-                PendingFiles.Add(new PendingFile
-                {
-                    Name = file.Name,
-                    ContentType = file.ContentType,
-                    Content = memory.ToArray()
-                });
-            }
-            catch (Exception)
+        if (file.ContentType != expectedContentType
+            && file.ContentType != "application/octet-stream"
+            && !string.IsNullOrEmpty(file.ContentType))
+        {
+            fileError = $"{file.Name} has an invalid content type.";
+            continue;
+        }
+
+        if (file.Size == 0)
+        {
+            fileError = $"{file.Name} is empty.";
+            continue;
+        }
+
+        if (file.Size > MaxFileSize)
+        {
+            fileError = $"{file.Name} exceeds the 5 MB limit.";
+            continue;
+        }
+
+        try
+        {
+            await using var stream =
+                file.OpenReadStream(MaxFileSize);
+
+            using var memory = new MemoryStream();
+
+            await stream.CopyToAsync(memory);
+
+            PendingFiles.Add(new PendingFile
             {
-                fileError = $"We couldn't read {file.Name}. Try again.";
-            }
+                Name = file.Name,
+                ContentType = expectedContentType,
+                Content = memory.ToArray()
+            });
+        }
+        catch (Exception)
+        {
+            fileError = $"We couldn't read {file.Name}. Try again.";
+        } 
+    } 
+}
+private bool openingFile;
+
+// Retrieves an authorized attachment and passes it to the browser.
+    private async Task OpenFileAsync(BookingAttachmentDto file)
+    {
+        if (Busy || openingFile)
+            return;
+
+        openingFile = true;
+        fileError = null;
+
+        try
+        {
+            await AttachmentDownloadHelper.DownloadAsync(
+                FileService, JS, file);
+        }
+        catch (Exception)
+        {
+            fileError = "We couldn't open the attachment. Try again.";
+        }
+        finally
+        {
+            openingFile = false;
         }
     }
+
 }

@@ -5,6 +5,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Add travel – TagAlong</PageTitle>
 
@@ -38,7 +39,9 @@
                     BusyText="Adding…"
                     Busy="saving"
                     Error="@saveError"
-                    OnValidSubmit="SaveAsync"/>
+                    OnValidSubmit="SaveAsync"
+                    ExistingFiles="existingFiles"
+                    OnRemoveExistingFile="RemoveExistingFile"/>
     }
 </div>
 
@@ -54,8 +57,12 @@
     private string? loadError;
     private bool saving;
     private string? saveError;
+    // Keeps track of the booking if an attachment upload fails.
+    private int? createdBookingId;
 
     private string ListHref => $"trips/{TripId}/bookings/travel";
+    private List<BookingAttachmentDto> existingFiles = new();
+    private readonly List<BookingAttachmentDto> removedFiles = new();
 
     // Runs on first load AND when the TripSwitcher changes the route to another trip
     protected override async Task OnParametersSetAsync()
@@ -63,8 +70,11 @@
         loading = true;
         loadError = null;
         saveError = null;
+        existingFiles.Clear();
+        removedFiles.Clear();
         form = new TravelFormModel();
         pendingFiles = new List<PendingFile>();
+        createdBookingId = null;
 
         try
         {
@@ -100,27 +110,80 @@
 
     private void SwitchTrip(TripDto trip)
     {
+        if (saving)
+            return;
+        
         State.Select(trip.Id);
         Nav.NavigateTo($"trips/{trip.Id}/bookings/travel/new");
+    }
+    
+    // Marks an uploaded attachment for removal.
+    private void RemoveExistingFile(BookingAttachmentDto file)
+    {
+        if (saving)
+            return;
+
+        existingFiles.Remove(file);
+        removedFiles.Add(file);
     }
 
     private async Task SaveAsync()
     {
+        if (saving)
+            return;
+
         saving = true;
         saveError = null;
 
         try
         {
-            var created = await TravelService.CreateTravelBookingAsync(TripId, form.ToRequest());
+            // Create the booking only once.
+            if (createdBookingId is null)
+            {
+                var created = await TravelService
+                    .CreateTravelBookingAsync(
+                        TripId, form.ToRequest());
 
-            // TODO (files): upload pendingFiles here – files can only be attached once the booking exists,
-            //               so use created.Id. Until then, picked files are not saved.
+                createdBookingId = created.Id;
+            }
+            else
+            {
+                await TravelService.UpdateTravelBookingAsync(
+                    TripId,
+                    createdBookingId.Value,
+                    form.ToUpdateRequest());
+            }
+
+            // Delete attachments marked for removal.
+            foreach (var file in removedFiles.ToList())
+            {
+                await FileService.DeleteAsync(
+                    "travel", createdBookingId.Value, file.Id);
+
+                removedFiles.Remove(file);
+            } 
+            
+            // Upload pending attachments.
+            foreach (var file in pendingFiles.ToList())
+            {
+                var uploaded = await FileService.UploadAsync(
+                    "travel",
+                    createdBookingId.Value,
+                    file.Name,
+                    file.ContentType,
+                    file.Content);
+
+                pendingFiles.Remove(file);
+                existingFiles.Add(uploaded);
+            }
 
             Nav.NavigateTo(ListHref);
         }
         catch (Exception)
         {
-            saveError = "We couldn't add the travel. Try again.";
+            saveError = createdBookingId is null
+                ? "We couldn't add the travel. Try again."
+                : "Your travel was created, but saving changes or files failed. Try again.";
         }
         finally
         {
