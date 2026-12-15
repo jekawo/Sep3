@@ -26,6 +26,30 @@ public class TripService(ITripGateway trips) : ITripService
     public Task SetBudget(long userId, long tripId, SetBudgetRequest request) =>
         trips.SetMemberBudget(userId, tripId, request.Budget);
 
+    public async Task<TripResponse> Update(long userId, long tripId, UpdateTripRequest request)
+    {
+        var trip = await trips.Update(userId, new TripUpdate(
+            tripId,
+            request.Title,
+            request.Destination,
+            request.StartDate,
+            request.EndDate,
+            request.Budget));
+
+        return trip.ToResponse();
+    }
+
+    public async Task<TripResponse> Delete(long userId, long tripId)
+    {
+        // Looked up first, since the trip and its members are gone afterwards.
+        var trip = (await trips.GetForUser(userId)).FirstOrDefault(t => t.Id == tripId);
+
+        // Refuses anyone but the organizer, so the trip was found when this returns.
+        await trips.Delete(userId, tripId);
+
+        return trip!.ToResponse();
+    }
+
     public async Task<IReadOnlyList<TripResponse>> GetTripsForUser(long userId, bool inactive)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);

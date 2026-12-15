@@ -12,13 +12,17 @@ public interface NotificationDAO {
         String type,
         String title,
         String message,
-        long tripId
+        long tripId,
+        long actorId,
+        long referenceId,
+        boolean markRead
     ) throws SQLException;
 
     /** Newest first. */
     List<Notification> findByUser(
         long userId,
         boolean unreadOnly,
+        String type,
         int limit
     ) throws SQLException;
 
@@ -29,4 +33,11 @@ public interface NotificationDAO {
 
     /** Returns how many were unread. */
     long markAllRead(long userId) throws SQLException;
+
+    /**
+     * Marks the user's unread notifications of the type that point at the reference or the trip.
+     * A reference also covers the other notifications about the same trip, since handling one invite
+     * to a trip handles them all. Returns how many were unread.
+     */
+    long markReadMatching(long userId, String type, long referenceId, long tripId) throws SQLException;
 }

@@ -10,4 +10,6 @@ public interface ITripService
     Task<List<TripDto>> GetMyTripsAsync(bool refresh = false);
     Task<TripDto> CreateTripAsync(TripRequest request);
     Task<TripDto> UpdateTripAsync(int tripId, TripRequest request);
+    /// <summary>Only the organizer may delete a trip.</summary>
+    Task DeleteTripAsync(int tripId);
 }

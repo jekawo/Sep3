@@ -269,6 +269,46 @@ public class TripDAOImpl implements TripDAO
     }
 
     @Override
+    public Trip update(long tripId, String title, String destination, String startDate,
+                       String endDate, Double budget) throws SQLException
+    {
+        String sql = "UPDATE trips SET title = ?, destination = ?, start_date = ?, end_date = ?, budget = ? "
+                + "WHERE id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setString(1, title);
+            statement.setString(2, destination.isBlank() ? null : destination);
+            statement.setDate(3, toDate(startDate));
+            statement.setDate(4, toDate(endDate));
+            if (budget == null)
+            {
+                statement.setNull(5, Types.NUMERIC);
+            }
+            else
+            {
+                statement.setBigDecimal(5, BigDecimal.valueOf(budget));
+            }
+            statement.setLong(6, tripId);
+            statement.executeUpdate();
+        }
+
+        return findById(tripId).orElseThrow();
+    }
+
+    @Override
+    public void delete(long tripId) throws SQLException
+    {
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement("DELETE FROM trips WHERE id = ?"))
+        {
+            statement.setLong(1, tripId);
+            statement.executeUpdate();
+        }
+    }
+
+    @Override
     public void setMemberBudget(long tripId, long userId, Double budget) throws SQLException
     {
         String sql = "UPDATE trip_members SET budget = ? WHERE trip_id = ? AND user_id = ?";

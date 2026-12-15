@@ -46,7 +46,14 @@ public class HttpTripService : ITripService
         return createTrip ?? throw new Exception("Could not create trip");
     }
 
-    // TODO: the WebApi has no endpoint for updating a trip yet, so this call fails.
+    public async Task DeleteTripAsync(int tripId)
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(tokenStore, HttpMethod.Delete, $"/api/trips/{tripId}");
+
+        cache.InvalidateAll(tripId);
+    }
+
     public async Task<TripDto> UpdateTripAsync(
         int tripId, TripRequest request)
     {

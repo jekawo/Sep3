@@ -124,6 +124,22 @@ public static class RequestExtensions
         }
     }
 
+    extension(UpdateTripRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Title, nameof(request.Title), "Title is required.");
+            if (request.EndDate < request.StartDate)
+            {
+                modelState.AddModelError(nameof(request.EndDate), "End date cannot be before start date.");
+            }
+
+            RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(SetBudgetRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)

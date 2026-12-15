@@ -2,6 +2,8 @@
 @using Tagalong.Contracts.DTOs
 @using Tagalong.Client.Services.Interfaces
 @inject ITripService TripService
+@inject CurrentUser Me
+@inject SelectedTripState State
 @inject NavigationManager Navigation
 
 <div class="page page--form">
@@ -63,10 +65,29 @@
 
             <button type="submit"
                     class="btn btn--primary"
-                    disabled="@saving">
+                    disabled="@(saving || deleting)">
                 @(saving ? "Saving..." : "Save changes")
             </button>
+
+            @if (isOrganizer)
+            {
+                <button type="button"
+                        class="btn btn--secondary btn--block"
+                        disabled="@(saving || deleting)"
+                        @onclick="() => showDeleteDialog = true">
+                    @(deleting ? "Deleting..." : "Delete trip")
+                </button>
+            }
         </EditForm>
+
+        <ConfirmDialog Show="@showDeleteDialog"
+                       Title="Delete this trip?"
+                       Body="@($"{tripName} is deleted for everyone, with its activities, expenses and bookings. This cannot be undone.")"
+                       ConfirmText="Delete"
+                       CancelText="Cancel"
+                       Danger="true"
+                       OnConfirm="DeleteTripAsync"
+                       OnCancel="() => showDeleteDialog = false"/>
     }
 </div>
 
@@ -78,6 +99,10 @@
     private bool loading = true;
     private bool tripFound;
     private bool saving;
+    private bool deleting;
+    private bool showDeleteDialog;
+    private bool isOrganizer;
+    private string tripName = "";
     private string? error;
 
     protected override async Task OnInitializedAsync()
@@ -103,6 +128,8 @@
                 Budget = trip.Budget
             };
 
+            tripName = trip.Name;
+            isOrganizer = trip.OrganizerId == Me.Id;
             tripFound = true;
         }
         catch (Exception e)
@@ -113,6 +140,29 @@
         finally
         {
             loading = false;
+        }
+    }
+
+    private async Task DeleteTripAsync()
+    {
+        showDeleteDialog = false;
+        deleting = true;
+        error = null;
+
+        try
+        {
+            await TripService.DeleteTripAsync(TripId);
+            State.Forget(TripId);
+            Navigation.NavigateTo("/trips");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            error = "We couldn't delete your trip. Try again.";
+        }
+        finally
+        {
+            deleting = false;
         }
     }
 

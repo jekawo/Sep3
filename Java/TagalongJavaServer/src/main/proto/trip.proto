@@ -19,6 +19,14 @@ service TripService {
   // Errors: INVALID_ARGUMENT for a negative budget, NOT_FOUND when the trip does not exist,
   // PERMISSION_DENIED when the user is not a member.
   rpc SetMemberBudget(SetMemberBudgetRequest) returns (google.protobuf.Empty);
+  // Replaces the trip's title, destination, dates and group budget. Any member may do so.
+  // The description is left as it is. A request without a budget removes it.
+  // Errors: INVALID_ARGUMENT for a blank title, bad dates or a negative budget,
+  // NOT_FOUND when the trip does not exist, PERMISSION_DENIED when the user is not a member.
+  rpc UpdateTrip(UpdateTripRequest) returns (Trip);
+  // Deletes the trip and everything that belongs to it. Only the user who created it may do so.
+  // Errors: NOT_FOUND when the trip does not exist, PERMISSION_DENIED when the user is not the creator.
+  rpc DeleteTrip(DeleteTripRequest) returns (google.protobuf.Empty);
 }
 
 message Trip {
@@ -79,4 +87,19 @@ message SetMemberBudgetRequest {
   int64 trip_id = 2;
   // The new budget, 0 or more. Not set removes the budget.
   optional double budget = 3;
+}
+
+message DeleteTripRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+}
+
+message UpdateTripRequest {
+  int64 requesting_user_id = 1;
+  int64 trip_id = 2;
+  string title = 3;
+  string destination = 4;
+  string start_date = 5;
+  string end_date = 6;
+  optional double budget = 7;
 }
