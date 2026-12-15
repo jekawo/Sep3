@@ -73,8 +73,7 @@
     --breakpoint-desktop: 768px;    /* reference only */
 }
 
-/* Deskto
-p values (to overwrite mobile) */
+/* Desktop values (to overwrite mobile) */
 @media (min-width: 768px) {
     :root {
         --page-margin: 80px;
@@ -87,10 +86,10 @@ p values (to overwrite mobile) */
         --text-display: 40px;
         --text-h1: 32px;
         --text-h2: 24px;
-        --text-h3: 18px;
-        --text-body: 16px;
-        --text-small: 14px;
-        --text-caption: 12px;
+        --text-h3: 20px;
+        --text-body: 17px;
+        --text-small: 15px;
+        --text-caption: 13px;
     }
 }
 

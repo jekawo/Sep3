@@ -48,6 +48,10 @@
     overflow-wrap: anywhere;
 }
 
+.settings-row__title--danger {
+    color: var(--color-danger);
+}
+
 .settings-row__subtitle {
     color: var(--color-text-muted);
     font-size: var(--text-small);

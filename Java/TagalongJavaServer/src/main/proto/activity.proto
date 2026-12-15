@@ -33,6 +33,7 @@ message Activity{
   string start_time = 12;
   string end_time = 13;
   string category = 14;
+  bool created_by_deleted = 15;
 }
 
 message ActivityWithVotes{

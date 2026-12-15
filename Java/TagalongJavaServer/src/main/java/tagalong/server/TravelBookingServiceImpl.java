@@ -184,7 +184,7 @@ public class TravelBookingServiceImpl
   {
     tripAccess.checkMember(booking.getTripId(), userId);
 
-    if (booking.getCreatedBy() != userId)
+    if (!EditRules.canEdit(userId, booking.getCreatedBy(), booking.getCreatedByDeleted()))
     {
       throw Status.PERMISSION_DENIED
           .withDescription("You do not have access to edit the travel")

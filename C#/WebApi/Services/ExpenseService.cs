@@ -1,3 +1,4 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
@@ -93,8 +94,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
         long userId, long expenseId, UpdateExpenseRequest request)
     {
         var existingExpense = await expenses.GetById(userId, expenseId);
-        if (existingExpense.CreatedBy != userId &&
-            existingExpense.PaidBy.Id != userId)
+        if (!CanEdit(existingExpense, userId))
         {
             return ServiceResult<ExpenseResponse>.Failure(
                 ServiceResult.Forbidden());
@@ -142,8 +142,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
     {
         var existingExpense = await expenses.GetById(userId, expenseId);
 
-        if (existingExpense.CreatedBy != userId &&
-            existingExpense.PaidBy.Id != userId)
+        if (!CanEdit(existingExpense, userId))
         {
             return ServiceResult.Forbidden();
         }
@@ -152,4 +151,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
 
         return ServiceResult.Success();
     }
+
+    private static bool CanEdit(TripExpense expense, long userId) => EditRules.CanEditExpense(
+        userId, expense.CreatedBy, expense.CreatedByDeleted, expense.PaidBy.Id, expense.PaidBy.IsDeleted);
 }

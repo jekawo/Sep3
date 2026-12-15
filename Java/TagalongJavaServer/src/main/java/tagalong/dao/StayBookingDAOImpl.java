@@ -17,7 +17,8 @@ public class StayBookingDAOImpl implements StayBookingDAO
   private static final String SELECT_BOOKING =
       "SELECT b.id, b.trip_id, b.name, b.address, b.check_in, "
           + "b.check_out, b.reference, b.price, b.comment, b.created_by, "
-          + "COALESCE(u.name, u.username) AS created_by_name "
+          + "COALESCE(u.name, u.username) AS created_by_name, "
+          + "(u.deleted_at IS NOT NULL) AS created_by_deleted "
           + "FROM stay_bookings b JOIN users u ON u.id = b.created_by ";
 
   private static final String SELECT_GUESTS =
@@ -29,7 +30,10 @@ public class StayBookingDAOImpl implements StayBookingDAO
       "(b.created_by = ? OR EXISTS (SELECT 1 FROM stay_booking_guests g "
           + "WHERE g.booking_id = b.id AND g.user_id = ?)) ";
 
-  private static final String CAN_EDIT = "b.created_by = ? ";
+  // The same rule as EditRules.canEdit.
+  private static final String CAN_EDIT =
+      "(b.created_by = ? OR EXISTS (SELECT 1 FROM users c "
+          + "WHERE c.id = b.created_by AND c.deleted_at IS NOT NULL)) ";
 
   @Override public StayBooking create(CreateStayBookingRequest request)
       throws SQLException
@@ -251,7 +255,8 @@ public class StayBookingDAOImpl implements StayBookingDAO
         .setReference(nullToEmpty(rs.getString("reference")))
         .setComment(nullToEmpty(rs.getString("comment")))
         .setCreatedBy(rs.getLong("created_by"))
-        .setCreatedByName(rs.getString("created_by_name"));
+        .setCreatedByName(rs.getString("created_by_name"))
+        .setCreatedByDeleted(rs.getBoolean("created_by_deleted"));
 
     BigDecimal price = rs.getBigDecimal("price");
 

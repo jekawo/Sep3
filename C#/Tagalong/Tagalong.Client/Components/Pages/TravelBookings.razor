@@ -71,7 +71,7 @@
                         <TravelCard @key="travel.Id"
                                     Travel="travel"
                                     CurrentUserId="Me.Id"
-                                    ShowEdit="@(travel.CreatedBy.Id == Me.Id)"
+                                    ShowEdit="@(EditRules.CanEdit(Me.Id, travel.CreatedBy.Id, travel.CreatedBy.IsDeleted))"
                                     OnEdit="() => Edit(travel)" />
                     }
                 </section>
