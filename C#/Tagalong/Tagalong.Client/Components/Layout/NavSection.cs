@@ -7,6 +7,7 @@ public enum NavSection
     Budget,
     Bookings,
     Emergency,
+    Notifications,
     Account
 }
 
@@ -17,6 +18,10 @@ public static class NavSections
         var path = relativePath.Split('?', '#')[0];
 
         var segments = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+
+        if (segments.FirstOrDefault()?.Equals("notifications", StringComparison.OrdinalIgnoreCase) == true)
+            return NavSection.Notifications;
+
         if (segments.Any(s => s.Equals("activities", StringComparison.OrdinalIgnoreCase)))
             return NavSection.Activities;
 

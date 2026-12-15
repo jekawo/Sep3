@@ -35,6 +35,9 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
             client.BaseAddress = baseAddress);
 
+        services.AddHttpClient<INotificationService, HttpNotificationService>(client =>
+            client.BaseAddress = baseAddress);
+
         services.AddHttpClient<IBudgetService, HttpBudgetService>(client =>
             client.BaseAddress = baseAddress);
 
@@ -59,6 +62,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SelectedTripState>();
         services.AddScoped<ApiCache>();
         services.AddScoped<LiveUpdateService>();
+        services.AddScoped<NotificationState>();
         services.AddScoped<CurrentUser>();
         
         services.AddScoped<TokenStore>();
