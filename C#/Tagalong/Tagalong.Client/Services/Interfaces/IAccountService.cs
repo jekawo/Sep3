@@ -10,4 +10,7 @@ public interface IAccountService
 
     /// <summary>Only the fields that are set are changed. Throws HttpRequestException on a failed response.</summary>
     Task UpdateAsync(UpdateUserRequest request);
+
+    /// <summary>Replaces the recovery code. Forbidden if the password is wrong.</summary>
+    Task<string> NewRecoveryCodeAsync(string password);
 }

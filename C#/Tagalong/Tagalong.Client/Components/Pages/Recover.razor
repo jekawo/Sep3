@@ -1,0 +1,113 @@
+@page "/recover"
+@attribute [PublicPage]
+@layout AuthLayout
+@using System.ComponentModel.DataAnnotations
+@using Tagalong.Client.Services.Interfaces
+@inject IAuthService AuthService
+@inject NavigationManager Nav
+
+<PageTitle>Reset password – TagAlong</PageTitle>
+
+<div class="page page--form">
+    <div class="card stack">
+        @if (newCode is not null)
+        {
+            <p role="status">Your password is changed. You have a new recovery code; the old one no longer works.</p>
+
+            <RecoveryCodeNotice Code="@newCode" OnDone="@(() => Nav.NavigateTo("/login"))" />
+        }
+        else
+        {
+            <h2>Forgot your password?</h2>
+
+            <p class="text-small text-muted">Use the recovery code you saved to choose a new password.</p>
+
+            <EditForm Model="model" OnValidSubmit="SubmitAsync" class="stack">
+                <DataAnnotationsValidator />
+
+                <FormField TValue="string" Label="Username or email" Id="username" ShowOptional="false"
+                           For="() => model.UsernameOrEmail">
+                    <InputText id="username" @bind-Value="model.UsernameOrEmail" autocomplete="username" />
+                </FormField>
+
+                <FormField TValue="string" Label="Recovery code" Id="recovery-code" ShowOptional="false"
+                           For="() => model.RecoveryCode">
+                    <InputText id="recovery-code" @bind-Value="model.RecoveryCode" autocomplete="off"
+                               placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" />
+                </FormField>
+
+                <FormField TValue="string" Label="New password" Id="new-password" ShowOptional="false"
+                           Hint="Use uppercase, lowercase, a number and a symbol."
+                           For="() => model.NewPassword">
+                    <InputText type="password" id="new-password" @bind-Value="model.NewPassword"
+                               autocomplete="new-password" />
+                </FormField>
+
+                @if (error is not null)
+                {
+                    <p role="alert">@error</p>
+                }
+
+                <button type="submit" class="btn btn--primary btn--block" disabled="@saving">
+                    @(saving ? "Saving…" : "Set new password")
+                </button>
+            </EditForm>
+
+            <a href="/login" class="btn btn--ghost btn--block">Back to log in</a>
+        }
+    </div>
+</div>
+
+@code {
+    private readonly Model model = new();
+
+    private bool saving;
+    private string? error;
+    private string? newCode;
+
+    private sealed class Model
+    {
+        [Required(ErrorMessage = "Enter your username or email.")]
+        public string UsernameOrEmail { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter your recovery code.")]
+        public string RecoveryCode { get; set; } = string.Empty;
+
+        // The same rule as the WebApi and the sign-up form.
+        [Required(ErrorMessage = "Enter a new password.")]
+        [MinLength(6, ErrorMessage = "Password must be at least 6 characters.")]
+        [RegularExpression(
+            @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$",
+            ErrorMessage = "Password must contain uppercase, lowercase, a number and a symbol.")]
+        public string NewPassword { get; set; } = string.Empty;
+    }
+
+    private async Task SubmitAsync()
+    {
+        saving = true;
+        error = null;
+
+        try
+        {
+            newCode = await AuthService.RecoverAsync(model.UsernameOrEmail, model.RecoveryCode, model.NewPassword);
+            model.NewPassword = string.Empty;
+            model.RecoveryCode = string.Empty;
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            error = "That username and recovery code do not match.";
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+        {
+            error = "Too many attempts. Wait a minute and try again.";
+        }
+        catch (Exception)
+        {
+            error = "We couldn't reset your password. Try again.";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

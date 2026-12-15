@@ -79,6 +79,8 @@
         <SettingsList>
             <SettingsRow Title="Password" Subtitle="Change your password" Icon="lock"
                          OnClick="() => showChangePassword = true" />
+            <SettingsRow Title="Recovery code" Subtitle="Get a new code for a forgotten password" Icon="lock"
+                         OnClick="() => showRecoveryCode = true" />
             <SettingsRow Title="My emergency contacts" Subtitle="Who to call if something happens to you" Icon="phone"
                          OnClick="@(() => Nav.NavigateTo(BackLinks.WithFrom("account/emergency-contacts", Nav)))" />
         </SettingsList>
@@ -86,6 +88,8 @@
         <button type="button" class="btn btn--ghost btn--block" @onclick="LogOutAsync">Log out</button>
     }
 </div>
+
+<RecoveryCodeDialog Show="showRecoveryCode" OnClose="() => showRecoveryCode = false" />
 
 <ChangePasswordDialog Show="showChangePassword"
                       OnCancel="() => showChangePassword = false"
@@ -126,6 +130,7 @@
     private bool saving;
     private bool showConfirm;
     private bool showChangePassword;
+    private bool showRecoveryCode;
 
     private string? loadError;
     private string? confirmError;

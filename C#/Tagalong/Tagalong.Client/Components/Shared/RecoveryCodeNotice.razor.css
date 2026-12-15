@@ -1,0 +1,13 @@
+.recovery-code {
+    text-align: center;
+}
+
+.recovery-code__value {
+    display: block;
+    padding: 0.75rem;
+    border: 1px dashed currentColor;
+    border-radius: 8px;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+}

@@ -36,6 +36,12 @@
             <h1>tagalong</h1>
         </div>
 
+        @if (recoveryCode is not null)
+        {
+            <RecoveryCodeNotice Code="@recoveryCode" OnDone="@(() => Nav.NavigateTo(LoginUrl))" />
+        }
+        else
+        {
         <h2>Create account</h2>
 
         <p class="register-description">
@@ -138,6 +144,7 @@
         <a href="@LoginUrl" class="register-link">
             Already have an account? Log in
         </a>
+        }
 
     </div>
 
@@ -148,6 +155,7 @@
 
     private bool loading = false;
     private string? error;
+    private string? recoveryCode;
 
     private async Task RegisterAsync()
     {
@@ -159,7 +167,7 @@
 
         try
         {
-            await AuthService.RegisterAsync(
+            recoveryCode = await AuthService.RegisterAsync(
                 model.Name,
                 model.Username,
                 model.Email,
@@ -188,8 +196,6 @@
         {
             model.Password = string.Empty;
             model.RepeatPassword = string.Empty;
-
-            Nav.NavigateTo(LoginUrl);
         }
     }
     

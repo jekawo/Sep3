@@ -35,7 +35,7 @@ public class HttpAuthService : IAuthService
             "Could not log in");
     }
 
-    public async Task RegisterAsync(
+    public async Task<string> RegisterAsync(
         string name, string username, string email, string password)
     {
         var request = new
@@ -51,7 +51,31 @@ public class HttpAuthService : IAuthService
                 "/api/users", request);
 
         response.EnsureSuccessStatusCode();
+
+        return await ReadRecoveryCodeAsync(response);
     }
+
+    public async Task<string> RecoverAsync(string usernameOrEmail, string recoveryCode, string newPassword)
+    {
+        var request = new
+        {
+            UsernameOrEmail = usernameOrEmail,
+            RecoveryCode = recoveryCode,
+            NewPassword = newPassword
+        };
+
+        using HttpResponseMessage response =
+            await client.PostAsJsonAsync(
+                "/api/users/recover", request);
+
+        response.EnsureSuccessStatusCode();
+
+        return await ReadRecoveryCodeAsync(response);
+    }
+
+    private static async Task<string> ReadRecoveryCodeAsync(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<Tagalong.Contracts.Response.RecoveryCodeResponse>())?.RecoveryCode
+        ?? throw new Exception("The response had no recovery code");
 
     public async Task<LoginResponse> RefreshAsync(
         string refreshToken)
