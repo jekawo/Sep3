@@ -10,7 +10,8 @@ public class UserService(
     IUserGateway users,
     IRefreshTokenGateway refreshTokens,
     IAccountKeyService accountKeys,
-    RevokedSessions revokedSessions) : IUserService
+    RevokedSessions revokedSessions,
+    IFileService files) : IUserService
 {
     private const string UsernameTaken = "The username is already taken.";
     private const string EmailTaken = "The email is already in use.";
@@ -184,16 +185,19 @@ public class UserService(
         }
 
         // The data server also removes the refresh tokens, in the same transaction.
-        var tripIds = await users.Delete(id);
+        var deletion = await users.Delete(id);
 
-        if (tripIds is null)
+        if (deletion is null)
         {
             return ServiceResult<List<long>>.Failure(ServiceResult.NotFound(UnknownUser));
         }
 
         revokedSessions.Revoke(id);
 
-        return tripIds;
+        // Trips only this user was in are gone, and so are their attachments, but not their files.
+        files.DeleteStoredFiles(deletion.StoredFileNames);
+
+        return deletion.TripIds;
     }
 
     public async Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password)

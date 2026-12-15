@@ -190,7 +190,7 @@ It only stores wrapped values and does no cryptography.
 
 ## Deleted bookings and trips
 
-Deleting a booking reads its stored file names first and then removes the files. Deleting a trip does not exist on this branch; it needs the same step when the two are merged.
+Deleting a booking reads its stored file names first and then removes the files. Deleting a trip, or an account that was the only member of a trip, removes the attachment rows by cascade. The data server reads the stored file names first, in the same transaction, and returns them, and the WebApi then removes the files.
 
 ## Who sees an attachment
 

@@ -107,7 +107,7 @@ public class KeyFlowTests
         keys.Members.Add((Trip, 1));
         var tripKey = await As(await LogIn(1)).GetKey(1, Trip);
         var users = new FakeUsers(keys);
-        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions());
+        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions(), new RecordingFiles());
 
         var newCode = await service.Recover(new RecoverAccountRequest
         {
@@ -129,7 +129,7 @@ public class KeyFlowTests
         keys.Users[1] = accounts.Create(Password).Keys;
         var before = keys.Users[1];
         var users = new FakeUsers(keys);
-        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions());
+        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions(), new RecordingFiles());
 
         var result = await service.Recover(new RecoverAccountRequest
         {
@@ -181,7 +181,7 @@ public class KeyFlowTests
         public Task<User?> GetById(long id) => Task.FromResult<User?>(alice);
         public Task<User?> GetByLogin(string usernameOrEmail) => Task.FromResult<User?>(alice);
         public Task Create(UserCreation user) => throw new NotImplementedException();
-        public Task<List<long>?> Delete(long id) => throw new NotImplementedException();
+        public Task<UserDeletion?> Delete(long id) => throw new NotImplementedException();
 
         public Task<bool> Update(UserUpdate update)
         {

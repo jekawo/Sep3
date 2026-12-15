@@ -28,7 +28,7 @@ public class LiveHubTests
 
         public Task<Trip> Create(TripCreation trip) => throw new NotImplementedException();
         public Task<Trip> Update(long userId, TripUpdate trip) => throw new NotImplementedException();
-        public Task Delete(long userId, long tripId) => throw new NotImplementedException();
+        public Task<IReadOnlyList<string>> Delete(long userId, long tripId) => throw new NotImplementedException();
         public Task<IReadOnlyList<Trip>> GetForUser(long userId) => throw new NotImplementedException();
         public Task SetMemberBudget(long userId, long tripId, decimal? budget) => throw new NotImplementedException();
     }

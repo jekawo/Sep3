@@ -11,6 +11,7 @@ namespace WebApi.Services;
 public class TripService(
     ITripGateway trips,
     ITripKeyService tripKeys,
+    IFileService files,
     ILogger<TripService> logger) : ITripService
 {
     public async Task<TripResponse> Create(long userId, CreateTripRequest request)
@@ -60,7 +61,10 @@ public class TripService(
         var trip = (await trips.GetForUser(userId)).FirstOrDefault(t => t.Id == tripId);
 
         // Refuses anyone but the organizer, so the trip was found when this returns.
-        await trips.Delete(userId, tripId);
+        var storedFileNames = await trips.Delete(userId, tripId);
+
+        // The attachments went with the trip, but their files did not.
+        files.DeleteStoredFiles(storedFileNames);
 
         return trip!.ToResponse();
     }

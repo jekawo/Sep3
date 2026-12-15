@@ -26,7 +26,7 @@ service TripService {
   rpc UpdateTrip(UpdateTripRequest) returns (Trip);
   // Deletes the trip and everything that belongs to it. Only the user who created it may do so.
   // Errors: NOT_FOUND when the trip does not exist, PERMISSION_DENIED when the user is not the creator.
-  rpc DeleteTrip(DeleteTripRequest) returns (google.protobuf.Empty);
+  rpc DeleteTrip(DeleteTripRequest) returns (DeleteTripResult);
 }
 
 message Trip {
@@ -92,6 +92,11 @@ message SetMemberBudgetRequest {
 message DeleteTripRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
+}
+
+// The trip's attachments are deleted with it, but their files are not, so the caller removes them.
+message DeleteTripResult {
+  repeated string stored_file_names = 1;
 }
 
 message UpdateTripRequest {

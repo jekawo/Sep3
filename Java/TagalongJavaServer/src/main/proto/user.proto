@@ -74,6 +74,8 @@ message DeleteUserRequest {
 }
 
 // The trips the user is still in, so their other members can be told.
+// The files of the trips that were deleted with the user are for the caller to remove.
 message DeleteUserResult {
   repeated int64 trip_ids = 1;
+  repeated string stored_file_names = 2;
 }

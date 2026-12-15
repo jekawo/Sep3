@@ -71,13 +71,13 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
         return result.Updated;
     }
 
-    public async Task<List<long>?> Delete(long id)
+    public async Task<UserDeletion?> Delete(long id)
     {
         try
         {
             var result = await client.DeleteUserAsync(new Proto.DeleteUserRequest { UserId = id });
 
-            return result.TripIds.ToList();
+            return new UserDeletion(result.TripIds.ToList(), result.StoredFileNames.ToList());
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {

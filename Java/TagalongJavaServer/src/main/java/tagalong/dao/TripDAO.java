@@ -35,6 +35,9 @@ public interface TripDAO
     Trip update(long tripId, String title, String destination, String startDate,
                 String endDate, Double budget) throws SQLException;
 
-    /** Deletes the trip. Everything that belongs to it goes with it (ON DELETE CASCADE). */
-    void delete(long tripId) throws SQLException;
+    /**
+     * Deletes the trip. Everything that belongs to it goes with it (ON DELETE CASCADE).
+     * Returns the names of the attachment files it had, which are not in the database.
+     */
+    List<String> delete(long tripId) throws SQLException;
 }

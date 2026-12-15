@@ -185,8 +185,11 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
     public void deleteUser(DeleteUserRequest request, StreamObserver<DeleteUserResult> responseObserver) {
         try {
             userDAO.delete(request.getUserId()).ifPresentOrElse(
-                    tripIds -> {
-                        responseObserver.onNext(DeleteUserResult.newBuilder().addAllTripIds(tripIds).build());
+                    deletion -> {
+                        responseObserver.onNext(DeleteUserResult.newBuilder()
+                                .addAllTripIds(deletion.tripIds())
+                                .addAllStoredFileNames(deletion.storedFileNames())
+                                .build());
                         responseObserver.onCompleted();
                     },
                     () -> responseObserver.onError(Status.NOT_FOUND

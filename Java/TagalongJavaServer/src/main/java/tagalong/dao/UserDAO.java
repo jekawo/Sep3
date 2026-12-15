@@ -25,6 +25,7 @@ public interface UserDAO {
         String wrappedPrivateKey, String keySalt, String recoveryWrappedPrivateKey) throws SQLException;
 
     // Removes the user's personal data and anonymizes the account, all in one transaction.
-    // Returns the trips the user is still a member of, or empty if there is no such user.
-    Optional<List<Long>> delete(long userId) throws SQLException;
+    // Returns the trips the user is still a member of and the files of the trips that were deleted,
+    // or empty if there is no such user.
+    Optional<UserDeletion> delete(long userId) throws SQLException;
 }

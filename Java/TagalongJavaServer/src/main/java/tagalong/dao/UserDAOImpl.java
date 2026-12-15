@@ -127,7 +127,7 @@ public class UserDAOImpl implements UserDAO {
     // Only removes what is listed here: new personal data in the schema must be added
     // (a column on users to the anonymizing UPDATE, a table with a user_id to the deletes).
     @Override
-    public Optional<List<Long>> delete(long userId) throws SQLException {
+    public Optional<UserDeletion> delete(long userId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -155,12 +155,16 @@ public class UserDAOImpl implements UserDAO {
                     statement.executeUpdate();
                 }
 
-                // Trips nobody else is in. Everything in them goes with them.
+                // Trips nobody else is in. Everything in them goes with them, but their files do not,
+                // so the names are read first.
+                String soleMemberTrips = "SELECT t.id FROM trips t WHERE EXISTS "
+                        + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id = ?) "
+                        + "AND NOT EXISTS "
+                        + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id <> ?)";
+                List<String> storedFileNames = StoredFiles.inTrips(connection, soleMemberTrips, userId, userId);
+
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "DELETE FROM trips t WHERE EXISTS "
-                                + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id = ?) "
-                                + "AND NOT EXISTS "
-                                + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id <> ?)")) {
+                        "DELETE FROM trips WHERE id IN (" + soleMemberTrips + ")")) {
                     statement.setLong(1, userId);
                     statement.setLong(2, userId);
                     statement.executeUpdate();
@@ -199,7 +203,7 @@ public class UserDAOImpl implements UserDAO {
                 }
 
                 connection.commit();
-                return Optional.of(tripIds);
+                return Optional.of(new UserDeletion(tripIds, storedFileNames));
             } catch (SQLException e) {
                 connection.rollback();
                 throw e;

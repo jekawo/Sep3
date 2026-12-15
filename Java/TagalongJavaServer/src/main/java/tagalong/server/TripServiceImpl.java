@@ -2,6 +2,7 @@ package tagalong.server;
 
 import com.google.protobuf.Empty;
 import tagalong.grpc.DeleteTripRequest;
+import tagalong.grpc.DeleteTripResult;
 import tagalong.grpc.UpdateTripRequest;
 import tagalong.grpc.CreateTripRequest;
 import tagalong.grpc.SetMemberBudgetRequest;
@@ -18,6 +19,7 @@ import io.grpc.stub.StreamObserver;
 import tagalong.dao.TripDAO;
 
 import java.sql.SQLException;
+import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
@@ -183,7 +185,7 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
     }
 
     @Override
-    public void deleteTrip(DeleteTripRequest request, StreamObserver<Empty> responseObserver)
+    public void deleteTrip(DeleteTripRequest request, StreamObserver<DeleteTripResult> responseObserver)
     {
         try
         {
@@ -197,8 +199,8 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
                 return;
             }
 
-            tripDAO.delete(request.getTripId());
-            responseObserver.onNext(Empty.getDefaultInstance());
+            List<String> storedFileNames = tripDAO.delete(request.getTripId());
+            responseObserver.onNext(DeleteTripResult.newBuilder().addAllStoredFileNames(storedFileNames).build());
             responseObserver.onCompleted();
         }
         catch (StatusRuntimeException e)
