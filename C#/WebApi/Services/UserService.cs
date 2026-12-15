@@ -9,7 +9,8 @@ namespace WebApi.Services;
 public class UserService(
     IUserGateway users,
     IRefreshTokenGateway refreshTokens,
-    IAccountKeyService accountKeys) : IUserService
+    IAccountKeyService accountKeys,
+    RevokedSessions revokedSessions) : IUserService
 {
     private const string UsernameTaken = "The username is already taken.";
     private const string EmailTaken = "The email is already in use.";
@@ -167,19 +168,32 @@ public class UserService(
 
     public Task<User?> Get(long id) => users.GetById(id);
 
-    public async Task<ServiceResult> Delete(long id)
+    public async Task<ServiceResult<List<long>>> Delete(long id, string password)
     {
-        if (await users.GetById(id) is null)
+        var user = await users.GetById(id);
+
+        if (user is null)
         {
-            return ServiceResult.NotFound(UnknownUser);
+            return ServiceResult<List<long>>.Failure(ServiceResult.NotFound(UnknownUser));
         }
 
-        // The account first: if that fails, the user stays logged in. If removing the tokens
-        // fails afterwards, they are useless, because refreshing requires the user to exist.
-        await users.Delete(id);
-        await refreshTokens.DeleteAllForUser(id);
+        // Like Update: a stolen access token alone must not be enough to delete the account.
+        if (!VerifyPassword(password, user))
+        {
+            return ServiceResult<List<long>>.Failure(ServiceResult.Forbidden());
+        }
 
-        return ServiceResult.Success();
+        // The data server also removes the refresh tokens, in the same transaction.
+        var tripIds = await users.Delete(id);
+
+        if (tripIds is null)
+        {
+            return ServiceResult<List<long>>.Failure(ServiceResult.NotFound(UnknownUser));
+        }
+
+        revokedSessions.Revoke(id);
+
+        return tripIds;
     }
 
     public async Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password)

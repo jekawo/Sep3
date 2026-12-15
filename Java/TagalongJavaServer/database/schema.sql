@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
 -- Adds the column to databases created before it existed.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
 
+-- Set when the account is deleted. The row stays, anonymized, because trips other people
+-- share still point to it (who created or paid for something).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
 -- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
@@ -20,6 +24,15 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
     used       BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS emergency_contacts (
+    user_id    BIGINT NOT NULL REFERENCES users (id),
+    name       VARCHAR(100) NOT NULL,
+    phone      VARCHAR(30) NOT NULL,
+    relation   VARCHAR(50),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, phone)
 );
 
 CREATE TABLE IF NOT EXISTS trips (
@@ -201,6 +214,12 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
+
+-- Who caused the notification (the person who sent an invite), and the thing it is about
+-- (for an invite, the id in trip_direct_invites). Together with trip_id they let the client show
+-- names, dates and the Accept/Decline buttons without extra requests.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_id BIGINT REFERENCES users (id) ON DELETE SET NULL;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS reference_id BIGINT;
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
 -- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
 -- only for their first column, so these cover the lookups that start from the other side.

@@ -23,7 +23,8 @@ public class ActivityDAOImpl implements ActivityDAO
   private static final String SELECT =
       "SELECT a.id, a.trip_id, a.title, a.description, a.price_per_person, a.location, "
           + "a.link, a.category, a.activity_date, a.start_time, a.end_time, "
-          + "a.created_by, a.created_at, u.username AS created_by_username "
+          + "a.created_by, a.created_at, " + UserNames.shownUsername("u") + " AS created_by_username, "
+          + "(u.deleted_at IS NOT NULL) AS created_by_deleted "
           + "FROM activities a JOIN users u ON u.id = a.created_by ";
 
   @Override public Activity create(CreateActivityRequest request)
@@ -130,7 +131,8 @@ public class ActivityDAOImpl implements ActivityDAO
         .setStartTime(startTime == null ? "" : startTime.toString())
         .setEndTime(endTime == null ? "" : endTime.toString())
         .setCreatedBy(rs.getLong("created_by"))
-        .setCreatedByUsername(rs.getString("created_by_username")).setCreatedAt(
+        .setCreatedByUsername(rs.getString("created_by_username"))
+        .setCreatedByDeleted(rs.getBoolean("created_by_deleted")).setCreatedAt(
             Timestamp.newBuilder().setSeconds(createdAt.getEpochSecond())
                 .setNanos(createdAt.getNano()).build());
 

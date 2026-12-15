@@ -1,7 +1,7 @@
 @using System.Globalization
 
 <div class="stamp stamp--@SizeClass stamp--@ColorClass"
-     style="--stamp-rotate: @Rotation.ToString(CultureInfo.InvariantCulture)deg"
+     style="--stamp-rotate: @Rotation.ToString(CultureInfo.InvariantCulture)deg; --label-chars: @Math.Max(1, Label.Length); --label-longest: @LongestWord"
      aria-hidden="true">
     <span class="stamp__label">@Label</span>
     <div class="stamp__picture"></div>
@@ -23,6 +23,12 @@
     private string SizeClass => Size.ToString().ToLowerInvariant();
 
     private string ColorClass => Color.ToString().ToLowerInvariant();
+
+    // The CSS shrinks the label so its longest word always fits, since words are never split.
+    private int LongestWord => Label.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Select(word => word.Length)
+        .DefaultIfEmpty(1)
+        .Max();
 
     private static readonly StampColor[] Colors = Enum.GetValues<StampColor>();
 

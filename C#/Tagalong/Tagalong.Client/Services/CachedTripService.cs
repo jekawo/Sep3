@@ -61,5 +61,11 @@ public class CachedTripService(HttpTripService api, CurrentUser me) : ITripServi
         return trip;
     }
 
+    public async Task DeleteTripAsync(int tripId)
+    {
+        await api.DeleteTripAsync(tripId);
+        Forget();
+    }
+
     private void Forget() => trips = null;
 }

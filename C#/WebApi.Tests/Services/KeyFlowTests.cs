@@ -95,6 +95,10 @@ public class KeyFlowTests
         await Assert.ThrowsAsync<Grpc.Core.RpcException>(() => As(stranger).GetKey(2, Trip));
     }
 
+    private static RevokedSessions NoRevokedSessions() =>
+        new(new Microsoft.Extensions.Caching.Memory.MemoryCache(
+            new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()), TimeProvider.System);
+
     [Fact]
     public async Task A_sole_member_who_forgot_the_password_keeps_the_trip_key()
     {
@@ -103,7 +107,7 @@ public class KeyFlowTests
         keys.Members.Add((Trip, 1));
         var tripKey = await As(await LogIn(1)).GetKey(1, Trip);
         var users = new FakeUsers(keys);
-        var service = new UserService(users, new FakeTokens(), accounts);
+        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions());
 
         var newCode = await service.Recover(new RecoverAccountRequest
         {
@@ -125,7 +129,7 @@ public class KeyFlowTests
         keys.Users[1] = accounts.Create(Password).Keys;
         var before = keys.Users[1];
         var users = new FakeUsers(keys);
-        var service = new UserService(users, new FakeTokens(), accounts);
+        var service = new UserService(users, new FakeTokens(), accounts, NoRevokedSessions());
 
         var result = await service.Recover(new RecoverAccountRequest
         {
@@ -151,7 +155,7 @@ public class KeyFlowTests
             })
             .Build();
         var tokens = new FakeTokens();
-        var service = new AuthenticationService(configuration, new FakeUsers(keys), tokens, serverKey);
+        var service = new AuthenticationService(configuration, new FakeUsers(keys), tokens, serverKey, NoRevokedSessions());
         var user = new User { Id = 1, Username = "alice", Email = "a@b.dk", PasswordHash = "", Salt = "" };
         var privateKey = FileCrypto.NewKeyPair().PrivateKey;
 
@@ -177,7 +181,7 @@ public class KeyFlowTests
         public Task<User?> GetById(long id) => Task.FromResult<User?>(alice);
         public Task<User?> GetByLogin(string usernameOrEmail) => Task.FromResult<User?>(alice);
         public Task Create(UserCreation user) => throw new NotImplementedException();
-        public Task Delete(long id) => throw new NotImplementedException();
+        public Task<List<long>?> Delete(long id) => throw new NotImplementedException();
 
         public Task<bool> Update(UserUpdate update)
         {

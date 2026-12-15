@@ -12,7 +12,8 @@ public interface IUserService
     /// <summary>Replaces the recovery code.</summary>
     Task<ServiceResult<string>> NewRecoveryCode(long id, string password);
     Task<ServiceResult> Update(long id, UpdateUserRequest request);
-    Task<ServiceResult> Delete(long id);
+    /// <returns>On success, the trips the user is still a member of.</returns>
+    Task<ServiceResult<List<long>>> Delete(long id, string password);
     Task<User?> Get(long id);
     Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password);
 }

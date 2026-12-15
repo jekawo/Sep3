@@ -1,0 +1,47 @@
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-12);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notification {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.notification:hover {
+    background: var(--color-wire-light);
+    text-decoration: none;
+}
+
+.notification__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4, 4px);
+    min-width: 0;
+}
+
+/* A dot marks the unread ones; read ones keep the space so the text lines up */
+.notification__dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.notification--unread {
+    background: var(--color-primary-soft);
+}
+
+.notification--unread .notification__dot {
+    background: var(--color-primary);
+}

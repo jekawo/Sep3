@@ -12,9 +12,11 @@ public class NotificationService(
     ITripNotifier notifier,
     ILogger<NotificationService> logger) : INotificationService
 {
-    public async Task<IReadOnlyList<NotificationDto>> GetForUser(long userId, bool unreadOnly, int limit)
+    public async Task<IReadOnlyList<NotificationDto>> GetForUser(
+        long userId, bool unreadOnly, string? type, int limit)
     {
-        var found = await notifications.GetForUser(userId, unreadOnly, limit);
+        var found = await notifications.GetForUser(
+            userId, unreadOnly, string.IsNullOrWhiteSpace(type) ? null : type.Trim(), limit);
 
         return found.Select(ToDto).ToList();
     }
@@ -27,7 +29,8 @@ public class NotificationService(
     public Task<long> MarkAllRead(long userId) => notifications.MarkAllRead(userId);
 
     public async Task Notify(
-        IEnumerable<long> userIds, string type, string title, string? message = null, long? tripId = null)
+        IEnumerable<long> userIds, string type, string title, string? message = null, long? tripId = null,
+        long? actorId = null, long? referenceId = null, bool alreadyRead = false)
     {
         var recipients = userIds.Distinct().ToList();
 
@@ -38,7 +41,8 @@ public class NotificationService(
 
         try
         {
-            await notifications.Create(new NotificationCreation(recipients, type, title, message, tripId));
+            await notifications.Create(new NotificationCreation(
+                recipients, type, title, message, tripId, actorId, referenceId, alreadyRead));
 
             foreach (var recipient in recipients)
             {
@@ -51,6 +55,25 @@ public class NotificationService(
         }
     }
 
+    public async Task MarkInviteHandled(long userId, long inviteId, long? tripId = null)
+    {
+        try
+        {
+            var updated = await notifications.MarkReadMatching(
+                userId, NotificationType.InviteReceived, inviteId, tripId);
+
+            if (updated > 0)
+            {
+                // The user's other devices drop the badge and the buttons.
+                await notifier.UserChanged(userId, UserScope.Notifications);
+            }
+        }
+        catch (Exception e)
+        {
+            logger.LogWarning(e, "Could not mark the notification for invite {InviteId} as read.", inviteId);
+        }
+    }
+
     private static NotificationDto ToDto(Notification notification) => new(
         notification.Id,
         notification.Type,
@@ -58,5 +81,12 @@ public class NotificationService(
         notification.Message,
         notification.TripId,
         notification.CreatedAt,
-        notification.ReadAt);
+        notification.ReadAt,
+        notification.ActorId,
+        notification.ActorName,
+        notification.TripTitle,
+        notification.TripStartDate,
+        notification.TripEndDate,
+        notification.ReferenceId,
+        notification.InviteStatus);
 }

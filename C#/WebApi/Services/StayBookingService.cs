@@ -1,4 +1,5 @@
-﻿using Tagalong.Contracts.Request;
+﻿using Tagalong.Contracts;
+using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
@@ -99,7 +100,7 @@ public class StayBookingService(
                 ServiceResult.NotFound("Stay not found."));
         }
 
-        if (existingStay.CreatedBy.Id != userId)
+        if (!CanEdit(existingStay, userId))
         {
             return ServiceResult<StayBookingResponse>.Failure(
                 ServiceResult.Forbidden());
@@ -164,7 +165,7 @@ public class StayBookingService(
             return ServiceResult.NotFound("Stay not found.");
         }
 
-        if (existingStay.CreatedBy.Id != userId)
+        if (!CanEdit(existingStay, userId))
         {
             return ServiceResult.Forbidden();
         }
@@ -180,4 +181,7 @@ public class StayBookingService(
     private static ServiceResult<StayBookingResponse> Invalid(string error) =>
         ServiceResult<StayBookingResponse>.Failure(
             ServiceResult.Invalid(error));
+
+    private static bool CanEdit(StayBooking stay, long userId) =>
+        EditRules.CanEdit(userId, stay.CreatedBy.Id, stay.CreatedBy.IsDeleted);
 }

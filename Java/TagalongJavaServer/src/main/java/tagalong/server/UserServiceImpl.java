@@ -1,6 +1,8 @@
 package tagalong.server;
 
 import tagalong.grpc.CreateUserRequest;
+import tagalong.grpc.DeleteUserRequest;
+import tagalong.grpc.DeleteUserResult;
 import tagalong.grpc.GetCredentialsByLoginRequest;
 import tagalong.grpc.GetUserByIdRequest;
 import tagalong.grpc.User;
@@ -176,6 +178,22 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
             } else {
                 responseObserver.onError(internalError(e));
             }
+        }
+    }
+
+    @Override
+    public void deleteUser(DeleteUserRequest request, StreamObserver<DeleteUserResult> responseObserver) {
+        try {
+            userDAO.delete(request.getUserId()).ifPresentOrElse(
+                    tripIds -> {
+                        responseObserver.onNext(DeleteUserResult.newBuilder().addAllTripIds(tripIds).build());
+                        responseObserver.onCompleted();
+                    },
+                    () -> responseObserver.onError(Status.NOT_FOUND
+                            .withDescription("The user does not exist")
+                            .asRuntimeException()));
+        } catch (SQLException e) {
+            responseObserver.onError(internalError(e));
         }
     }
 

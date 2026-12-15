@@ -31,4 +31,11 @@ public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAcc
         return (await response.Content.ReadFromJsonAsync<RecoveryCodeResponse>())?.RecoveryCode
                ?? throw new Exception("The response had no recovery code");
     }
+
+    public async Task DeleteAsync(string password)
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(tokenStore, HttpMethod.Delete, "/api/users",
+                new DeleteUserRequest { Password = password });
+    }
 }

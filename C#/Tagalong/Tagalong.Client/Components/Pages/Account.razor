@@ -3,9 +3,7 @@
 @using Tagalong.Contracts.Request
 @using Tagalong.Contracts.Response
 @inject IAccountService AccountService
-@inject IAuthService AuthService
 @inject TokenStore TokenStore
-@inject CustomAuthStateProvider AuthStateProvider
 @inject NavigationManager Nav
 
 <PageTitle>Account – TagAlong</PageTitle>
@@ -83,6 +81,8 @@
                          OnClick="() => showRecoveryCode = true" />
             <SettingsRow Title="My emergency contacts" Subtitle="Who to call if something happens to you" Icon="phone"
                          OnClick="@(() => Nav.NavigateTo(BackLinks.WithFrom("account/emergency-contacts", Nav)))" />
+            <SettingsRow Title="Delete account" Subtitle="Permanently delete your account and data" Icon="trash"
+                         Danger="true" OnClick="AskToDelete" />
         </SettingsList>
 
         <button type="button" class="btn btn--ghost btn--block" @onclick="LogOutAsync">Log out</button>
@@ -121,6 +121,36 @@
     </EditForm>
 </Modal>
 
+<Modal Show="showDelete" OnClose="CloseDelete" Width="360px">
+    <EditForm Model="deleteConfirm" OnValidSubmit="DeleteAsync">
+        <div class="account__confirm">
+            <h2 class="account__confirm-title">Delete your account?</h2>
+            <p class="text-small text-muted">
+                Your details, emergency contacts and notifications are removed, and you can't log in again.
+                Expenses and bookings you added stay in shared trips, shown as "Deleted user".
+                This can't be undone.
+            </p>
+
+            <FormField TValue="string" Label="Password" Id="delete-password" ShowOptional="false">
+                <InputText type="password" id="delete-password" @bind-Value="deleteConfirm.Password"
+                           placeholder="••••••••" autocomplete="current-password" />
+            </FormField>
+
+            @if (deleteError is not null)
+            {
+                <p class="account__error" role="alert">@deleteError</p>
+            }
+
+            <div class="account__confirm-buttons">
+                <button type="button" class="btn btn--secondary" @onclick="CloseDelete" disabled="@deleting">Cancel</button>
+                <button type="submit" class="btn btn--primary" disabled="@deleting">
+                    @(deleting ? "Deleting…" : "Delete account")
+                </button>
+            </div>
+        </div>
+    </EditForm>
+</Modal>
+
 @code {
     private UserResponse? user;
     private AccountFormModel form = new();
@@ -131,6 +161,11 @@
     private bool showConfirm;
     private bool showChangePassword;
     private bool showRecoveryCode;
+
+    private ConfirmModel deleteConfirm = new();
+    private bool showDelete;
+    private bool deleting;
+    private string? deleteError;
 
     private string? loadError;
     private string? confirmError;
@@ -271,13 +306,56 @@
 
     private async Task LogOutAsync()
     {
-        if (TokenStore.Tokens is { RefreshToken: { Length: > 0 } refreshToken })
+        await TokenStore.LogoutAsync();
+        Nav.NavigateTo("/login");
+    }
+
+    private void AskToDelete()
+    {
+        deleteConfirm = new ConfirmModel();
+        deleteError = null;
+        showDelete = true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (string.IsNullOrEmpty(deleteConfirm.Password))
         {
-            await AuthService.LogoutAsync(refreshToken);
+            deleteError = "Enter your password.";
+            return;
         }
 
-        await TokenStore.ClearTokensAsync();
-        AuthStateProvider.SetAnonymousUser();
-        Nav.NavigateTo("/login");
+        deleting = true;
+        deleteError = null;
+
+        try
+        {
+            await AccountService.DeleteAsync(deleteConfirm.Password);
+
+            // The server already ended every session, so only this device's tokens are left to clear.
+            await TokenStore.ClearTokensAsync();
+            Nav.NavigateTo("/login");
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            deleteError = "That password is wrong.";
+        }
+        catch (Exception)
+        {
+            deleteError = "We couldn't delete your account. Try again.";
+        }
+        finally
+        {
+            deleting = false;
+        }
+    }
+
+    private void CloseDelete()
+    {
+        if (deleting)
+            return;
+
+        showDelete = false;
+        deleteConfirm = new ConfirmModel();
     }
 }

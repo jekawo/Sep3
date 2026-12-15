@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using WebApi.Gateways.Interfaces;
 using WebApi.Helpers;
@@ -35,9 +36,11 @@ public class LogoutTests
     }
 
     private readonly FakeTokens tokens = new();
+    private readonly RevokedSessions revokedSessions =
+        new(new MemoryCache(new MemoryCacheOptions()), TimeProvider.System);
 
     private AuthenticationService Service() =>
-        new(new ConfigurationBuilder().Build(), users: null!, tokens, new ServerKey(new byte[32]));
+        new(new ConfigurationBuilder().Build(), users: null!, tokens, new ServerKey(new byte[32]), revokedSessions);
 
     [Theory]
     [InlineData(false)]
@@ -51,6 +54,7 @@ public class LogoutTests
 
         Assert.Equal(7, userId);
         Assert.Equal([7L], tokens.DeletedAllFor);
+        Assert.True(revokedSessions.IsRevoked(7, DateTime.UtcNow.AddMinutes(-1)));
     }
 
     [Fact]
@@ -61,5 +65,6 @@ public class LogoutTests
         Assert.Null(userId);
         Assert.Empty(tokens.DeletedAllFor);
         Assert.Empty(tokens.Deleted);
+        Assert.False(revokedSessions.IsRevoked(7, DateTime.UtcNow.AddMinutes(-1)));
     }
 }

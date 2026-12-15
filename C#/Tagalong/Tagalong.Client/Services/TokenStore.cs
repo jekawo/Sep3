@@ -206,6 +206,10 @@ public class TokenStore
                     Tokens.RefreshToken);
             }
         }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            // The server could not be reached. This device is logged out either way.
+        }
         finally
         {
             try

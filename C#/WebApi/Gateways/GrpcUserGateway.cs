@@ -71,9 +71,19 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
         return result.Updated;
     }
 
-    // The data server has no call for this yet. The exception is reported as 501 Not Implemented.
-    public Task Delete(long id) =>
-        throw new NotImplementedException("Deleting users is not implemented yet.");
+    public async Task<List<long>?> Delete(long id)
+    {
+        try
+        {
+            var result = await client.DeleteUserAsync(new Proto.DeleteUserRequest { UserId = id });
+
+            return result.TripIds.ToList();
+        }
+        catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
+        {
+            return null;
+        }
+    }
 
     // "Not found" is a normal answer here, not an error: a login with an unknown name must give 401.
     private static async Task<User?> OrNull(Func<Task<Proto.UserCredentials>> call)

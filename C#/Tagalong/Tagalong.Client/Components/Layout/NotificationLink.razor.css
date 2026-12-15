@@ -1,0 +1,44 @@
+.notification-link--compact {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-right: var(--space-8);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.notification-link--compact.active {
+    background: var(--color-accent-lime);
+}
+
+.notification-link__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 var(--space-4, 4px);
+    border-radius: 10px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: var(--text-caption, 12px);
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* On the bell in the top bar the number sits on its corner */
+.notification-link--compact .notification-link__count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+}
+
+/* In the sidebar the number is pushed to the right edge of the item */
+.notification-link__count--end {
+    margin-left: auto;
+}

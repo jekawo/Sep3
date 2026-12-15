@@ -1,0 +1,185 @@
+@page "/notifications"
+@using Tagalong.Client.Services.Interfaces
+@inject INotificationService NotificationService
+@inject NotificationState State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Notifications – TagAlong</PageTitle>
+
+<div class="page stack--lg">
+
+    <div class="page-header">
+        <h1>Notifications</h1>
+
+        @if (UnreadCount > 0)
+        {
+            <button type="button" class="btn btn--secondary btn--small"
+                    disabled="@busy"
+                    @onclick="MarkAllReadAsync">
+                Mark all as read
+            </button>
+        }
+    </div>
+
+    @if (loading)
+    {
+        <p class="empty-state loading-delayed">Loading your notifications…</p>
+    }
+    else if (error is not null)
+    {
+        <div class="card card--flat card--warning">
+            <p>@error</p>
+            <button class="btn btn--secondary btn--small" @onclick="() => LoadAsync()">Try again</button>
+        </div>
+    }
+    else if (notifications.Count == 0)
+    {
+        <p class="empty-state">Nothing here yet. Changes in your trips will show up here.</p>
+    }
+    else
+    {
+        <ul class="notification-list">
+            @foreach (var notification in notifications)
+            {
+                <li @key="notification.Id">
+                    <a class="card notification@(notification.ReadAt is null ? " notification--unread" : "")"
+                       href="@Href(notification)"
+                       @onclick="() => OpenAsync(notification)"
+                       @onclick:preventDefault>
+                        <span class="notification__dot" aria-hidden="true"></span>
+                        <span class="notification__body">
+                            <strong>@notification.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(notification.Message))
+                            {
+                                <span>@notification.Message</span>
+                            }
+                            <span class="text-caption text-muted">@Meta(notification)</span>
+                        </span>
+                        @if (IsPendingInvite(notification))
+                        {
+                            <Badge Type="Badge.BadgeType.Warning">Invite</Badge>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+
+</div>
+
+@code {
+    private List<NotificationDto> notifications = new();
+    private bool loading = true;
+    private bool busy;
+    private string? error;
+
+    private int UnreadCount => notifications.Count(n => n.ReadAt is null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleStateChanged;
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync(bool silent = false)
+    {
+        if (!silent)
+        {
+            loading = true;
+            error = null;
+        }
+
+        try
+        {
+            notifications = await NotificationService.GetNotificationsAsync();
+        }
+        catch (Exception)
+        {
+            if (!silent)
+                error = "We couldn't load your notifications. Try again.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // A new notification arrived, or some were read on another device: fetch the list again.
+    private void HandleStateChanged() =>
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync(silent: true);
+            StateHasChanged();
+        });
+
+    private static bool IsPendingInvite(NotificationDto notification) =>
+        notification.Type == NotificationType.InviteReceived
+        && notification.InviteId is not null
+        && notification.InviteStatus == InviteStatus.Pending;
+
+    // A pending invite opens the invite, where it can be accepted or declined. Anything else
+    // opens its trip, if it still has one.
+    private static string Href(NotificationDto notification)
+    {
+        if (IsPendingInvite(notification))
+            return $"invites/{notification.InviteId}";
+
+        return notification.TripId is long tripId ? $"trips/{tripId}/activities" : "notifications";
+    }
+
+    private static string Meta(NotificationDto notification)
+    {
+        var parts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(notification.TripTitle))
+            parts.Add(notification.TripTitle);
+
+        parts.Add(notification.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm"));
+
+        return string.Join(" · ", parts);
+    }
+
+    // Marks the notification as read and goes to where it points.
+    private async Task OpenAsync(NotificationDto notification)
+    {
+        if (notification.ReadAt is null)
+        {
+            try
+            {
+                await NotificationService.MarkReadAsync(notification.Id);
+                await State.RefreshAsync();
+            }
+            catch (Exception)
+            {
+                // Opening it is more important than the read mark.
+            }
+        }
+
+        Nav.NavigateTo(Href(notification));
+    }
+
+    private async Task MarkAllReadAsync()
+    {
+        busy = true;
+        error = null;
+
+        try
+        {
+            await NotificationService.MarkAllReadAsync();
+            await LoadAsync(silent: true);
+            await State.RefreshAsync();
+        }
+        catch (Exception)
+        {
+            error = "We couldn't mark your notifications as read. Try again.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose() => State.OnChange -= HandleStateChanged;
+}

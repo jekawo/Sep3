@@ -9,9 +9,18 @@
     box-shadow: var(--shadow-hard);
     transform: rotate(var(--stamp-rotate, -6deg));
     overflow: hidden;
+    /* lets the label use cqi, the width inside the stamp */
+    container-type: inline-size;
 }
 
+/* A name a bit too long for one line shrinks, down to 80% of the normal size. Longer names then
+   wrap between words. A single word that does not fit at 80% shrinks further, as words are never split.
+   0.72em is about the width of one uppercase letter in this font. */
 .stamp__label {
+    --label-fit: calc(100cqi / (var(--label-chars) * 0.72));
+    --label-word-fit: calc(100cqi / (var(--label-longest) * 0.72));
+    font-size: min(clamp(calc(var(--label-size) * 0.8), var(--label-fit), var(--label-size)), var(--label-word-fit));
+    line-height: 1.1;
     font-family: var(--font-heading);
     font-weight: 800;
     color: var(--color-text);
@@ -45,7 +54,7 @@
 }
 
 .stamp--small .stamp__label {
-    font-size: 8px;
+    --label-size: 8px;
 }
 
 .stamp--medium {
@@ -54,7 +63,7 @@
 }
 
 .stamp--medium .stamp__label {
-    font-size: var(--text-caption);
+    --label-size: var(--text-caption);
 }
 
 .stamp--large {
@@ -65,5 +74,5 @@
 }
 
 .stamp--large .stamp__label {
-    font-size: var(--text-h3);
+    --label-size: var(--text-h3);
 }

@@ -12,6 +12,7 @@ service UserService {
   rpc GetCredentialsById(GetUserByIdRequest) returns (UserCredentials);
   rpc GetCredentialsByLogin(GetCredentialsByLoginRequest) returns (UserCredentials);
   rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResult);
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResult);
 }
 
 message User {
@@ -66,4 +67,13 @@ message UpdateUserRequest {
 
 message UpdateUserResult {
   bool updated = 1;
+}
+
+message DeleteUserRequest {
+  int64 user_id = 1;
+}
+
+// The trips the user is still in, so their other members can be told.
+message DeleteUserResult {
+  repeated int64 trip_ids = 1;
 }

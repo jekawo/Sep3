@@ -128,7 +128,7 @@
                 return;
             }
 
-            if (stay.CreatedBy.Id != Me.Id)
+            if (!EditRules.CanEdit(Me.Id, stay.CreatedBy.Id, stay.CreatedBy.IsDeleted))
             {
                 loadError = "Only the person who added this stay can change it.";
                 return;

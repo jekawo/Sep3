@@ -13,13 +13,14 @@ public class NotificationsControllerTests
 {
     private sealed class FakeService : INotificationService
     {
-        public (long UserId, bool UnreadOnly, int Limit)? Listed { get; private set; }
+        public (long UserId, bool UnreadOnly, string? Type, int Limit)? Listed { get; private set; }
         public (long UserId, long Id)? Marked { get; private set; }
         public long? MarkedAllFor { get; private set; }
 
-        public Task<IReadOnlyList<NotificationDto>> GetForUser(long userId, bool unreadOnly, int limit)
+        public Task<IReadOnlyList<NotificationDto>> GetForUser(
+            long userId, bool unreadOnly, string? type, int limit)
         {
-            Listed = (userId, unreadOnly, limit);
+            Listed = (userId, unreadOnly, type, limit);
 
             return Task.FromResult<IReadOnlyList<NotificationDto>>([]);
         }
@@ -41,7 +42,9 @@ public class NotificationsControllerTests
         }
 
         public Task Notify(IEnumerable<long> userIds, string type, string title, string? message = null,
-            long? tripId = null) => Task.CompletedTask;
+            long? tripId = null, long? actorId = null, long? referenceId = null, bool alreadyRead = false) => Task.CompletedTask;
+
+        public Task MarkInviteHandled(long userId, long inviteId, long? tripId = null) => Task.CompletedTask;
     }
 
     private static NotificationsController Create(FakeService service) => new(service)
@@ -65,10 +68,10 @@ public class NotificationsControllerTests
     {
         var service = new FakeService();
 
-        var result = await Create(service).GetNotifications(true, 10);
+        var result = await Create(service).GetNotifications(true, "InviteReceived", 10);
 
         Assert.IsType<OkObjectResult>(result);
-        Assert.Equal((2L, true, 10), service.Listed);
+        Assert.Equal((2L, true, "InviteReceived", 10), service.Listed);
     }
 
     [Theory]
@@ -78,7 +81,7 @@ public class NotificationsControllerTests
     {
         var service = new FakeService();
 
-        var result = await Create(service).GetNotifications(false, limit);
+        var result = await Create(service).GetNotifications(false, null, limit);
 
         Assert.IsType<UnprocessableEntityObjectResult>(result);
         Assert.Null(service.Listed);

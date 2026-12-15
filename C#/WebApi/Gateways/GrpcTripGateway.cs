@@ -26,6 +26,12 @@ public class GrpcTripGateway(Proto.TripService.TripServiceClient client) : ITrip
         return response.Members.Select(member => new Participant(member.UserId, member.Username)).ToList();
     }
 
+    public async Task<Trip> Update(long userId, TripUpdate trip) =>
+        (await client.UpdateTripAsync(trip.ToProto(userId))).ToModel();
+
+    public async Task Delete(long userId, long tripId) =>
+        await client.DeleteTripAsync(new Proto.DeleteTripRequest { RequestingUserId = userId, TripId = tripId });
+
     public async Task SetMemberBudget(long userId, long tripId, decimal? budget)
     {
         var request = new Proto.SetMemberBudgetRequest { RequestingUserId = userId, TripId = tripId };

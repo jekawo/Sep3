@@ -13,6 +13,7 @@ import tagalong.grpc.ListNotificationsRequest;
 import tagalong.grpc.ListNotificationsResponse;
 import tagalong.grpc.MarkAllReadRequest;
 import tagalong.grpc.MarkAllReadResponse;
+import tagalong.grpc.MarkReadMatchingRequest;
 import tagalong.grpc.MarkReadRequest;
 import tagalong.grpc.NotificationServiceGrpc;
 
@@ -64,7 +65,8 @@ public class NotificationServiceImpl extends NotificationServiceGrpc.Notificatio
         }
 
         try {
-            var created = notificationDAO.createForUsers(userIds, type, title, message, request.getTripId());
+            var created = notificationDAO.createForUsers(userIds, type, title, message,
+                    request.getTripId(), request.getActorId(), request.getReferenceId(), request.getMarkRead());
 
             responseObserver.onNext(CreateNotificationsResponse.newBuilder()
                     .addAllNotifications(created)
@@ -95,7 +97,7 @@ public class NotificationServiceImpl extends NotificationServiceGrpc.Notificatio
 
         try {
             var notifications = notificationDAO.findByUser(
-                    request.getUserId(), request.getUnreadOnly(), limit);
+                    request.getUserId(), request.getUnreadOnly(), request.getType().trim(), limit);
 
             responseObserver.onNext(ListNotificationsResponse.newBuilder()
                     .addAllNotifications(notifications)
@@ -159,6 +161,29 @@ public class NotificationServiceImpl extends NotificationServiceGrpc.Notificatio
         try {
             responseObserver.onNext(MarkAllReadResponse.newBuilder()
                     .setUpdated(notificationDAO.markAllRead(request.getUserId()))
+                    .build());
+            responseObserver.onCompleted();
+        }
+        catch (SQLException e) {
+            databaseError(e, responseObserver);
+        }
+    }
+
+    @Override
+    public void markReadMatching(MarkReadMatchingRequest request,
+                                 StreamObserver<MarkAllReadResponse> responseObserver) {
+        String type = request.getType().trim();
+
+        if (request.getUserId() <= 0 || type.isEmpty()
+                || (request.getReferenceId() <= 0 && request.getTripId() <= 0)) {
+            responseObserver.onError(invalid("The user, the type and a reference or trip are required"));
+            return;
+        }
+
+        try {
+            responseObserver.onNext(MarkAllReadResponse.newBuilder()
+                    .setUpdated(notificationDAO.markReadMatching(
+                            request.getUserId(), type, request.getReferenceId(), request.getTripId()))
                     .build());
             responseObserver.onCompleted();
         }

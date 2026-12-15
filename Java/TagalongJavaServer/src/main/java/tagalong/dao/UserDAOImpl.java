@@ -9,6 +9,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class UserDAOImpl implements UserDAO {
@@ -47,7 +49,7 @@ public class UserDAOImpl implements UserDAO {
 
     @Override
     public Optional<User> findById(long id) throws SQLException {
-        String sql = "SELECT id, email, username, name FROM users WHERE id = ?";
+        String sql = "SELECT id, email, username, name FROM users WHERE id = ? AND deleted_at IS NULL";
 
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -65,7 +67,7 @@ public class UserDAOImpl implements UserDAO {
     @Override
     public Optional<UserCredentials> findCredentialsById(long id) throws SQLException {
         String sql = "SELECT id, email, username, name, password_hash, password_salt "
-                + "FROM users WHERE id = ?";
+                + "FROM users WHERE id = ? AND deleted_at IS NULL";
 
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -77,7 +79,7 @@ public class UserDAOImpl implements UserDAO {
     @Override
     public Optional<UserCredentials> findCredentialsByLogin(String usernameOrEmail) throws SQLException {
         String sql = "SELECT id, email, username, name, password_hash, password_salt FROM users "
-                + "WHERE lower(username) = lower(?) OR lower(email) = lower(?)";
+                + "WHERE (lower(username) = lower(?) OR lower(email) = lower(?)) AND deleted_at IS NULL";
 
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -100,7 +102,7 @@ public class UserDAOImpl implements UserDAO {
                 + "wrapped_private_key = COALESCE(?, wrapped_private_key), "
                 + "key_salt = COALESCE(?, key_salt), "
                 + "recovery_wrapped_private_key = COALESCE(?, recovery_wrapped_private_key) "
-                + "WHERE id = ?";
+                + "WHERE id = ? AND deleted_at IS NULL";
 
         try (Connection connection = DatabaseConnection.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -120,6 +122,89 @@ public class UserDAOImpl implements UserDAO {
     // An unset proto string is "", which is stored as no value.
     private static String orNull(String value) {
         return value.isEmpty() ? null : value;
+    }
+
+    // Only removes what is listed here: new personal data in the schema must be added
+    // (a column on users to the anonymizing UPDATE, a table with a user_id to the deletes).
+    @Override
+    public Optional<List<Long>> delete(long userId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                // FOR UPDATE locks the row, so two deletes of the same user cannot run at once.
+                String email;
+                String username;
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT email, username FROM users WHERE id = ? AND deleted_at IS NULL FOR UPDATE")) {
+                    statement.setLong(1, userId);
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (!rs.next()) {
+                            connection.rollback();
+                            return Optional.empty();
+                        }
+                        email = rs.getString("email");
+                        username = rs.getString("username");
+                    }
+                }
+
+                // Invites name the recipient by email or username, so they go before those change.
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "DELETE FROM trip_direct_invites WHERE recipient IN (lower(?), lower(?))")) {
+                    statement.setString(1, email);
+                    statement.setString(2, username);
+                    statement.executeUpdate();
+                }
+
+                // Trips nobody else is in. Everything in them goes with them.
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "DELETE FROM trips t WHERE EXISTS "
+                                + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id = ?) "
+                                + "AND NOT EXISTS "
+                                + "(SELECT 1 FROM trip_members m WHERE m.trip_id = t.id AND m.user_id <> ?)")) {
+                    statement.setLong(1, userId);
+                    statement.setLong(2, userId);
+                    statement.executeUpdate();
+                }
+
+                // The user stays a member of shared trips, since their expenses and bookings belong to them.
+                List<Long> tripIds = new ArrayList<>();
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE trip_members SET budget = NULL WHERE user_id = ? RETURNING trip_id")) {
+                    statement.setLong(1, userId);
+                    try (ResultSet rs = statement.executeQuery()) {
+                        while (rs.next()) {
+                            tripIds.add(rs.getLong("trip_id"));
+                        }
+                    }
+                }
+
+                for (String table : List.of("emergency_contacts", "notifications", "refresh_tokens", "trip_keys")) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "DELETE FROM " + table + " WHERE user_id = ?")) {
+                        statement.setLong(1, userId);
+                        statement.executeUpdate();
+                    }
+                }
+
+                // A real username cannot contain @ and a real email must contain it,
+                // so these never clash with an existing account. An empty hash matches no password.
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE users SET username = 'deleted-user@' || id, email = 'deleted-user-' || id, "
+                                + "name = 'Deleted user', password_hash = '', password_salt = '', "
+                                + "public_key = NULL, wrapped_private_key = NULL, key_salt = NULL, "
+                                + "recovery_wrapped_private_key = NULL, "
+                                + "deleted_at = now() WHERE id = ?")) {
+                    statement.setLong(1, userId);
+                    statement.executeUpdate();
+                }
+
+                connection.commit();
+                return Optional.of(tripIds);
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            }
+        }
     }
 
     private Optional<UserCredentials> readCredentials(PreparedStatement statement) throws SQLException {

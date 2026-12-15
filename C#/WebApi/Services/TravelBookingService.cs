@@ -1,3 +1,4 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
@@ -90,7 +91,9 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
             return ServiceResult.NotFound(NotFoundMessage);
         }
 
-        return booking.CreatedBy.Id == userId ? null : ServiceResult.Forbidden();
+        return EditRules.CanEdit(userId, booking.CreatedBy.Id, booking.CreatedBy.IsDeleted)
+            ? null
+            : ServiceResult.Forbidden();
     }
 
     // Null when everyone ticked is on the trip. Fails with PERMISSION_DENIED (403) when the user

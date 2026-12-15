@@ -65,11 +65,30 @@ public class UsersController(
 
     [HttpDelete]
     [Authorize]
-    public async Task<IActionResult> DeleteUser()
+    public async Task<IActionResult> DeleteUser([FromBody] DeleteUserRequest request)
     {
-        var result = await userService.Delete(User.GetUserId());
+        if (!request.Validate(ModelState))
+        {
+            return UnprocessableEntity(ModelState);
+        }
 
-        return result.Succeeded ? NoContent() : this.Failure(result);
+        var userId = User.GetUserId();
+        var result = await userService.Delete(userId, request.Password);
+
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifier.Disconnect(userId);
+
+        // The other members now see "Deleted user" instead of the name.
+        foreach (var tripId in result.Value!)
+        {
+            await notifier.Changed(tripId, LiveScope.Trip);
+        }
+
+        return NoContent();
     }
 
     [HttpPost("login")]

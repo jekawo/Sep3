@@ -14,7 +14,8 @@ public record TripExpense(
     Participant PaidBy,
     long CreatedBy,
     bool Edited,
-    IReadOnlyList<ExpenseShare> Shares);
+    IReadOnlyList<ExpenseShare> Shares,
+    bool CreatedByDeleted = false);
 
 public record ExpenseShare(Participant Participant, decimal Share);
 

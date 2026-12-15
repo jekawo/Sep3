@@ -1,1 +1,112 @@
-<mxfile host="app.diagrams.net"><diagram name="C2" id="C2"><mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="1000" math="0" shadow="0"><root><mxCell id="0" /><mxCell id="1" parent="0" /><mxCell id="C2-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#08427B;strokeColor=#073B6F;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Traveller&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Person]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Planlægger rejser og aktiviteter, stemmer og følger budget og udgifter&lt;/font&gt;&lt;/div&gt;' vertex="1"><mxGeometry x="90" y="70" width="240" height="120" as="geometry" /></mxCell><mxCell id="C2-3" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#08427B;strokeColor=#073B6F;" value="" vertex="1"><mxGeometry x="190" y="34" width="40" height="40" as="geometry" /></mxCell><mxCell id="C2-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 6;strokeColor=light-dark(#444444,#CCCCCC);fontColor=light-dark(#444444,#CCCCCC);verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontFamily=Helvetica;" value='&lt;b&gt;Tagalong&lt;/b&gt; &lt;font style="font-size: 10px;"&gt;[Software System]&lt;/font&gt;' vertex="1"><mxGeometry x="20" y="290" width="1280" height="600" as="geometry" /></mxCell><mxCell id="C2-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;UI&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: C# / Blazor Web App (InteractiveAuto)]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Web-applikation med server- og WebAssembly-rendering. Lader brugerne planlægge rejser i browseren&lt;/font&gt;&lt;/div&gt;' vertex="1"><mxGeometry x="60" y="360" width="260" height="170" as="geometry" /></mxCell><mxCell id="C2-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Web API&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: ASP.NET Core 10 / C#]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Forretningslogik og login (JWT). Stiller funktionalitet til rådighed via et JSON/HTTP API og et SignalR-hub til live-opdateringer&lt;/font&gt;&lt;/div&gt;' vertex="1"><mxGeometry x="520" y="360" width="260" height="170" as="geometry" /></mxCell><mxCell id="C2-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Java server&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: Java 21 / gRPC]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Regler for rejsedata og al databaseadgang (service-klasser, DAO&amp;#x27;er og JDBC)&lt;/font&gt;&lt;/div&gt;' vertex="1"><mxGeometry x="980" y="360" width="260" height="170" as="geometry" /></mxCell><mxCell id="C2-8" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Database&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: Neon / PostgreSQL]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Gemmer brugere, rejser, aktiviteter, stemmer, udgifter og nødkontakter&lt;/font&gt;&lt;/div&gt;' vertex="1"><mxGeometry x="980" y="660" width="260" height="170" as="geometry" /></mxCell><mxCell id="C2-9" edge="1" parent="1" source="C2-2" target="C2-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Bruger systemet via&lt;br&gt;en webbrowser [HTTPS]"><mxGeometry x="-0.55" relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="C2-10" edge="1" parent="1" source="C2-5" target="C2-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" value="Kalder REST API&lt;br&gt;[JSON/HTTPS]"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="C2-11" edge="1" parent="1" source="C2-6" target="C2-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" value="Sender live-opdateringer&lt;br&gt;[SignalR/WebSocket]"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="C2-12" edge="1" parent="1" source="C2-6" target="C2-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Henter og gemmer data&lt;br&gt;[gRPC/HTTP2]"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="C2-13" edge="1" parent="1" source="C2-7" target="C2-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Læser og skriver data&lt;br&gt;[SQL/JDBC]"><mxGeometry relative="1" as="geometry"></mxGeometry></mxCell><mxCell id="C2-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#707070;fontFamily=Helvetica;" value="" vertex="1"><mxGeometry x="60" y="660" width="250" height="165" as="geometry" /></mxCell><mxCell id="C2-15" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontStyle=1;fontFamily=Helvetica;" value="Forklaring" vertex="1"><mxGeometry x="70" y="665" width="100" height="22" as="geometry" /></mxCell><mxCell id="C2-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=15;fillColor=#08427B;strokeColor=#073B6F;" value="" vertex="1"><mxGeometry x="72" y="695" width="36" height="22" as="geometry" /></mxCell><mxCell id="C2-17" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Person" vertex="1"><mxGeometry x="118" y="695" width="185" height="22" as="geometry" /></mxCell><mxCell id="C2-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=15;fillColor=#438DD5;strokeColor=#3C7FC0;" value="" vertex="1"><mxGeometry x="72" y="725" width="36" height="22" as="geometry" /></mxCell><mxCell id="C2-19" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Container" vertex="1"><mxGeometry x="118" y="725" width="185" height="22" as="geometry" /></mxCell><mxCell id="C2-20" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=5;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;" value="" vertex="1"><mxGeometry x="72" y="755" width="36" height="22" as="geometry" /></mxCell><mxCell id="C2-21" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Database" vertex="1"><mxGeometry x="118" y="755" width="185" height="22" as="geometry" /></mxCell><mxCell id="C2-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 6;strokeColor=light-dark(#444444,#CCCCCC);" value="" vertex="1"><mxGeometry x="72" y="785" width="36" height="14" as="geometry" /></mxCell><mxCell id="C2-23" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Afgrænsning (system/container)" vertex="1"><mxGeometry x="118" y="781" width="185" height="22" as="geometry" /></mxCell><mxCell id="C2-24" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=18;fontStyle=1;fontFamily=Helvetica;" value="C2 – Containere: Tagalong" vertex="1"><mxGeometry x="20" y="10" width="900" height="30" as="geometry" /></mxCell></root></mxGraphModel></diagram></mxfile>
+
+<mxfile host="app.diagrams.net">
+  <diagram name="C2" id="C2">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="C2-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#08427B;strokeColor=#073B6F;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Traveller&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Person]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Planlægger rejser og aktiviteter, stemmer og følger budget og udgifter&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="90" y="70" width="240" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-3" parent="1" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#08427B;strokeColor=#073B6F;" value="" vertex="1">
+          <mxGeometry x="190" y="34" width="40" height="40" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 6;strokeColor=light-dark(#444444,#CCCCCC);fontColor=light-dark(#444444,#CCCCCC);verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontFamily=Helvetica;" value='&lt;b&gt;Tagalong&lt;/b&gt; &lt;font style="font-size: 10px;"&gt;[Software System]&lt;/font&gt;' vertex="1">
+          <mxGeometry x="20" y="290" width="1280" height="600" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;UI&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: C# / Blazor Web App (InteractiveAuto)]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Web-applikation med server- og WebAssembly-rendering. Lader brugerne planlægge rejser i browseren&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="60" y="360" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Web API&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: ASP.NET Core 10 / C#]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Forretningslogik, login (JWT), filvalidering og filhåndtering. Stiller funktionalitet til rådighed via et REST API og et SignalR-hub til live-opdateringer&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="520" y="360" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Java server&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: Java 21 / gRPC]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Regler for rejsedata og al databaseadgang (service-klasser, DAO&amp;#x27;er og JDBC)&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="980" y="360" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-8" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Database&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Container: Neon / PostgreSQL]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Gemmer brugere, rejser, aktiviteter, stemmer, udgifter, nødkontakter, bookings og metadata for bookingvedhæftninger&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="980" y="660" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-9" edge="1" parent="1" source="C2-2" target="C2-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Bruger systemet via&lt;br&gt;en webbrowser [HTTPS]">
+          <mxGeometry x="-0.55" relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+        <mxCell id="C2-10" edge="1" parent="1" source="C2-5" target="C2-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" value="Kalder REST API&lt;br&gt;[JSON, multipart/form-data,&lt;br&gt;filindhold / HTTPS]">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+        <mxCell id="C2-11" edge="1" parent="1" source="C2-6" target="C2-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" value="Sender live-opdateringer&lt;br&gt;[SignalR/WebSocket]">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+        <mxCell id="C2-12" edge="1" parent="1" source="C2-6" target="C2-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="Henter og gemmer data&lt;br&gt;[gRPC/HTTP2]">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+        <mxCell id="C2-13" edge="1" parent="1" source="C2-7" target="C2-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Læser og skriver data&lt;br&gt;[SQL/JDBC]">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+        <mxCell id="C2-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#707070;fontFamily=Helvetica;" value="" vertex="1">
+          <mxGeometry x="60" y="660" width="250" height="165" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-15" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontStyle=1;fontFamily=Helvetica;" value="Forklaring" vertex="1">
+          <mxGeometry x="70" y="665" width="100" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=15;fillColor=#08427B;strokeColor=#073B6F;" value="" vertex="1">
+          <mxGeometry x="72" y="695" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-17" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Person" vertex="1">
+          <mxGeometry x="118" y="695" width="185" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=15;fillColor=#438DD5;strokeColor=#3C7FC0;" value="" vertex="1">
+          <mxGeometry x="72" y="725" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-19" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Container" vertex="1">
+          <mxGeometry x="118" y="725" width="185" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-20" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=5;whiteSpace=wrap;html=1;fillColor=#438DD5;strokeColor=#3C7FC0;" value="" vertex="1">
+          <mxGeometry x="72" y="755" width="36" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-21" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Database" vertex="1">
+          <mxGeometry x="118" y="755" width="185" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-22" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;dashed=1;dashPattern=8 6;strokeColor=light-dark(#444444,#CCCCCC);" value="" vertex="1">
+          <mxGeometry x="72" y="785" width="36" height="14" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-23" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=10;fontStyle=0;fontFamily=Helvetica;" value="Afgrænsning (system/container)" vertex="1">
+          <mxGeometry x="118" y="781" width="185" height="22" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-24" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=18;fontStyle=1;fontFamily=Helvetica;" value="C2 – Containere: Tagalong" vertex="1">
+          <mxGeometry x="20" y="10" width="900" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#438DD5;strokeColor=#3C7FC0;fontColor=#FFFFFF;fontFamily=Helvetica;" value='&lt;div&gt;&lt;b&gt;&lt;font style="font-size: 13px;"&gt;Fillager&lt;/font&gt;&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;[Local file system: BookingFiles]&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style="font-size: 10px;"&gt;Gemmer bookingvedhæftninger som PDF, PNG og JPEG uden for wwwroot&lt;/font&gt;&lt;/div&gt;' vertex="1">
+          <mxGeometry x="520" y="660" width="260" height="170" as="geometry" />
+        </mxCell>
+
+        <mxCell id="C2-26" edge="1" parent="1" source="C2-6" target="C2-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=8 6;endArrow=block;endFill=1;labelBackgroundColor=default;fontSize=10;fontFamily=Helvetica;strokeColor=#707070;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="Læser, skriver og sletter filer&lt;br&gt;[File I/O]">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
