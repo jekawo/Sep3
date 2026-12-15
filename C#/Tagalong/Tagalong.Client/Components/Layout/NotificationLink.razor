@@ -1,0 +1,49 @@
+@inject NotificationState State
+@implements IDisposable
+
+@* Link to the notifications with the number of unread ones.
+   Full item in the desktop sidebar, just the bell in the mobile top bar. *@
+@if (Compact)
+{
+    <a class="notification-link notification-link--compact@(Active ? " active" : "")"
+       href="notifications"
+       aria-label="@Label">
+        <NavIcon Name="bell" />
+        @if (State.UnreadCount > 0)
+        {
+            <span class="notification-link__count" aria-hidden="true">@CountText</span>
+        }
+    </a>
+}
+else
+{
+    <a class="sidebar__item@(Active ? " active" : "")"
+       href="notifications"
+       aria-current="@(Active ? "page" : null)"
+       aria-label="@Label">
+        <NavIcon Name="bell" />
+        <span>Notifications</span>
+        @if (State.UnreadCount > 0)
+        {
+            <span class="notification-link__count notification-link__count--end" aria-hidden="true">@CountText</span>
+        }
+    </a>
+}
+
+@code {
+    [Parameter] public bool Compact { get; set; }
+
+    [Parameter] public bool Active { get; set; }
+
+    private string CountText => State.UnreadCount > 99 ? "99+" : State.UnreadCount.ToString();
+
+    private string Label => State.UnreadCount > 0
+        ? $"Notifications, {State.UnreadCount} unread"
+        : "Notifications";
+
+    protected override void OnInitialized() => State.OnChange += HandleChange;
+
+    private void HandleChange() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => State.OnChange -= HandleChange;
+}

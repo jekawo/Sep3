@@ -2,6 +2,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject TokenStore Tokens
 @inject LiveUpdateService Live
+@inject NotificationState Notifications
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -16,6 +17,7 @@
                 @if (!OnAccountPage)
                 {
                     <header class="mobile-account-bar">
+                        <NotificationLink Compact="true" Active="OnNotificationsPage" />
                         <AccountLink Username="@context.User.Identity?.Name" Compact="true" />
                     </header>
                 }
@@ -43,6 +45,7 @@
             {
                 Live.RemovedFromTrip += OnRemovedFromTrip;
                 await Live.StartAsync();
+                await Notifications.StartAsync();
             }
         }
         catch (Exception)
@@ -71,6 +74,9 @@
 
 @code {
     // The layout gets a new Body on every navigation, so this is re-checked each time.
+    private bool OnNotificationsPage =>
+        NavSections.Get(Nav.ToBaseRelativePath(Nav.Uri)) == NavSection.Notifications;
+
     private bool OnAccountPage =>
         NavSections.Get(Nav.ToBaseRelativePath(Nav.Uri)) == NavSection.Account;
 }
