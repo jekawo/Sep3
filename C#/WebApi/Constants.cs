@@ -9,4 +9,9 @@ public class Constants
     public const string JwtAudience = "Jwt:Audience";
 
     public const string HubPath = "/hub";
+
+    public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
+
+    // How long after expiry a token is still accepted, to allow for clock differences.
+    public static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
 }

@@ -18,7 +18,7 @@
 
 .participants-count {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-small);
 }
 
 .participants-list {
@@ -43,6 +43,6 @@
   background: #d4ed91;
   padding: 4px 12px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: var(--text-caption);
   font-weight: 600;
 }

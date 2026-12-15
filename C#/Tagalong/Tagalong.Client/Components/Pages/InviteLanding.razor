@@ -121,7 +121,7 @@
 
     protected override async Task OnInitializedAsync() => isLoggedIn = await HasSessionAsync();
 
-    // The access token only lasts 15 minutes. Asking the store for a valid one renews it with the
+    // The access token is short-lived. Asking the store for a valid one renews it with the
     // refresh token, so someone who is still logged in is not asked to log in again.
     private async Task<bool> HasSessionAsync()
     {

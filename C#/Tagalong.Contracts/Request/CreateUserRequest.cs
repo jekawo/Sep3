@@ -31,3 +31,8 @@ public class RefreshTokenRequest
 {
     public string RefreshToken { get; set; } = string.Empty;
 }
+
+public class DeleteUserRequest
+{
+    public string Password { get; set; } = string.Empty;
+}

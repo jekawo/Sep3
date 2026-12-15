@@ -73,7 +73,7 @@
                 <StayCard @key="stay.Id"
                           Stay="stay"
                           CurrentUserId="Me.Id"
-                          ShowEdit="@(stay.CreatedBy.Id == Me.Id)"
+                          ShowEdit="@(EditRules.CanEdit(Me.Id, stay.CreatedBy.Id, stay.CreatedBy.IsDeleted))"
                           OnEdit="() => Edit(stay)"/>
             }
         }

@@ -14,7 +14,8 @@ public record ExpenseResponse(
     UserSummaryResponse PaidBy,
     long  CreatedBy,
     bool Edited,
-    IReadOnlyList<ExpenseShareResponse> Shares);
+    IReadOnlyList<ExpenseShareResponse> Shares,
+    bool CreatedByDeleted = false);
 
 /// <param name="Share">What this person owes for the expense.</param>
 public record ExpenseShareResponse(UserSummaryResponse Participant, decimal Share);

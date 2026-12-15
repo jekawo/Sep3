@@ -22,4 +22,11 @@ public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAcc
         using HttpResponseMessage response =
             await client.SendAuthorizedAsync(tokenStore, HttpMethod.Put, "/api/users", request);
     }
+
+    public async Task DeleteAsync(string password)
+    {
+        using HttpResponseMessage response =
+            await client.SendAuthorizedAsync(tokenStore, HttpMethod.Delete, "/api/users",
+                new DeleteUserRequest { Password = password });
+    }
 }

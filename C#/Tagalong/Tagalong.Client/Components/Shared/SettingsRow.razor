@@ -5,7 +5,7 @@
     </span>
 
     <span class="settings-row__text">
-        <span class="settings-row__title">@Title</span>
+        <span class="settings-row__title @(Danger ? "settings-row__title--danger" : "")">@Title</span>
         @if (!string.IsNullOrWhiteSpace(Subtitle))
         {
             <span class="settings-row__subtitle">@Subtitle</span>
@@ -24,6 +24,9 @@
 
     /// <summary>A NavIcon name, e.g. "lock" or "phone".</summary>
     [Parameter, EditorRequired] public string Icon { get; set; } = "";
+
+    /// <summary>true = the title uses the danger colour, e.g. "Delete account".</summary>
+    [Parameter] public bool Danger { get; set; }
 
     /// <summary>Called when the row is clicked. The page decides what to open.</summary>
     [Parameter] public EventCallback OnClick { get; set; }

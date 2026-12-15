@@ -38,11 +38,11 @@ public static class ResponseMappingExtensions
     }
 
     private static UserSummaryDto ToUserSummary(Participant participant) =>
-        new() { Id = (int)participant.Id, Name = participant.Name };
+        new() { Id = (int)participant.Id, Name = participant.Name, IsDeleted = participant.IsDeleted };
 
     extension(Participant participant)
     {
-        public UserSummaryResponse ToResponse() => new(participant.Id, participant.Name);
+        public UserSummaryResponse ToResponse() => new(participant.Id, participant.Name, participant.IsDeleted);
     }
 
     extension(Trip trip)
@@ -94,7 +94,8 @@ public static class ResponseMappingExtensions
             expense.Edited,
             expense.Shares
                 .Select(share => new ExpenseShareResponse(share.Participant.ToResponse(), share.Share))
-                .ToList());
+                .ToList(),
+            expense.CreatedByDeleted);
     }
 
     extension(InviteLink link)

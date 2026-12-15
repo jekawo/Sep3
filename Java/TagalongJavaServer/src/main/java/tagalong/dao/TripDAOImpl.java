@@ -85,7 +85,8 @@ public class TripDAOImpl implements TripDAO
             + "t.end_date, t.description, t.created_by, t.budget FROM trips t ";
 
     // The members of several trips in one query: "= ANY(?)" takes an array of trip ids.
-    private static final String SELECT_MEMBERS = "SELECT m.trip_id, m.user_id, u.username, m.joined_at "
+    private static final String SELECT_MEMBERS = "SELECT m.trip_id, m.user_id, "
+            + UserNames.shownUsername("u") + " AS username, m.joined_at "
             + "FROM trip_members m JOIN users u ON u.id = m.user_id "
             + "WHERE m.trip_id = ANY(?) ORDER BY m.joined_at";
 
