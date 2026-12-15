@@ -17,11 +17,13 @@ public class ExpenseDAOImpl implements ExpenseDAO
 
   private static final String SELECT_EXPENSE =
       "SELECT e.id, e.trip_id, e.title, e.amount, e.split_type, e.expense_date, e.paid_by, "
-          + "e.created_by, u.username AS paid_by_name, (e.updated_at IS NOT NULL) AS edited "
-          + "FROM expenses e JOIN users u ON u.id = e.paid_by ";
+          + "e.created_by, " + UserNames.shownUsername("u") + " AS paid_by_name, "
+          + "(e.updated_at IS NOT NULL) AS edited, "
+          + "(u.deleted_at IS NOT NULL) AS paid_by_deleted, (c.deleted_at IS NOT NULL) AS created_by_deleted "
+          + "FROM expenses e JOIN users u ON u.id = e.paid_by JOIN users c ON c.id = e.created_by ";
 
   private static final String SELECT_PARTICIPANTS =
-      "SELECT p.user_id, p.share, u.username AS name FROM expense_participants p JOIN users "
+      "SELECT p.user_id, p.share, " + UserNames.shownUsername("u") + " AS name FROM expense_participants p JOIN users "
           + "u ON u.id = p.user_id WHERE p.expense_id = ? ORDER BY name";
 
   @Override public Expense create(CreateExpenseRequest request,
@@ -142,7 +144,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
   private Map<Long, List<ExpenseParticipant>> findParticipantsForTrip(
       Connection connection, long tripId) throws SQLException
   {
-    String sql = "SELECT p.expense_id, p.user_id, p.share, u.username AS name "
+    String sql = "SELECT p.expense_id, p.user_id, p.share, " + UserNames.shownUsername("u") + " AS name "
         + "FROM expense_participants p JOIN expenses e ON e.id = p.expense_id "
         + "JOIN users u ON u.id = p.user_id WHERE e.trip_id = ? ORDER BY name";
 
@@ -337,7 +339,9 @@ public class ExpenseDAOImpl implements ExpenseDAO
         .setAmount(rs.getBigDecimal("amount").doubleValue())
         .setSplitType(fromDbSplitType(rs.getString("split_type")))
         .setDate(rs.getObject("expense_date", LocalDate.class).toString())
-        .setEdited(rs.getBoolean("edited"));
+        .setEdited(rs.getBoolean("edited"))
+        .setPaidByDeleted(rs.getBoolean("paid_by_deleted"))
+        .setCreatedByDeleted(rs.getBoolean("created_by_deleted"));
     return builder;
   }
 

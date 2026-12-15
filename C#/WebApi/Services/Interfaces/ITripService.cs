@@ -1,5 +1,6 @@
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
+using WebApi.Models.Trips;
 
 namespace WebApi.Services.Interfaces;
 
@@ -20,4 +21,6 @@ public interface ITripService
     /// <summary>Deletes the trip, if the user created it.</summary>
     /// <returns>The trip as it was, so its members can be told.</returns>
     Task<TripResponse> Delete(long userId, long tripId);
+    
+    Task<IReadOnlyList<Participant>> GetMembers(long userId, long tripId);
 }

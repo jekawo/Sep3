@@ -7,7 +7,8 @@ public interface IUserService
 {
     Task<ServiceResult> Create(CreateUserRequest request);
     Task<ServiceResult> Update(long id, UpdateUserRequest request);
-    Task<ServiceResult> Delete(long id);
+    /// <returns>On success, the trips the user is still a member of.</returns>
+    Task<ServiceResult<List<long>>> Delete(long id, string password);
     Task<User?> Get(long id);
     Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password);
 }

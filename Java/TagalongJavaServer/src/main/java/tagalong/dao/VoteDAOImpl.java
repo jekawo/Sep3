@@ -56,7 +56,8 @@ public class VoteDAOImpl implements VoteDAO
             throws SQLException
     {
         // "= ANY(?)" takes an array, so a whole list of activities costs one query.
-        String sql = "SELECT v.activity_id, v.user_id, u.username, v.value FROM votes v "
+        String sql = "SELECT v.activity_id, v.user_id, " + UserNames.shownUsername("u") + " AS username, "
+                + "v.value FROM votes v "
                 + "JOIN users u ON u.id = v.user_id WHERE v.activity_id = ANY(?) ORDER BY v.id";
 
         // An entry per activity, also for activities nobody has voted for.

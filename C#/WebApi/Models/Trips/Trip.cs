@@ -1,7 +1,7 @@
 namespace WebApi.Models.Trips;
 
 /// <summary>The little we show about another user.</summary>
-public record Participant(long Id, string Name);
+public record Participant(long Id, string Name, bool IsDeleted = false);
 
 public record Trip(
     long Id,

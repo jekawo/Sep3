@@ -13,18 +13,18 @@ namespace WebApi.Services;
 public class AuthenticationService(
     IConfiguration configuration,
     IUserGateway users,
-    IRefreshTokenGateway refreshTokens) : IAuthenticationService
+    IRefreshTokenGateway refreshTokens,
+    RevokedSessions revokedSessions) : IAuthenticationService
 {
-    // The access token (JWT) cannot be revoked, so it is short-lived. The client uses the
-    // longer-lived refresh token to get a new one without asking for the password again.
-    private static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
+    // The access token (JWT) is short-lived. The client uses the longer-lived refresh token
+    // to get a new one without asking for the password again.
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
     public async Task<LoginResponse> CreateLogin(User user)
     {
         // UTC, because token lifetimes are compared in UTC regardless of the server's time zone.
         var now = DateTime.UtcNow;
-        var expiry = now.Add(AccessTokenLifetime);
+        var expiry = now.Add(Constants.AccessTokenLifetime);
         var refreshExpiry = now.Add(RefreshTokenLifetime);
         var refreshToken = RefreshTokenGenerator.Generate();
 
@@ -33,7 +33,7 @@ public class AuthenticationService(
 
         return new LoginResponse
         {
-            Token = GenerateJwt(user, expiry),
+            Token = GenerateJwt(user, now, expiry),
             Expiry = expiry,
             RefreshToken = refreshToken,
             RefreshTokenExpiry = refreshExpiry
@@ -88,11 +88,12 @@ public class AuthenticationService(
 
         // Logging out ends every session of the user, on all devices.
         await refreshTokens.DeleteAllForUser(stored.UserId);
+        revokedSessions.Revoke(stored.UserId);
 
         return stored.UserId;
     }
 
-    private string GenerateJwt(User user, DateTime expiry)
+    private string GenerateJwt(User user, DateTime issuedAt, DateTime expiry)
     {
         // Symmetric: the same secret key both signs the token and verifies it later.
         // For HMAC-SHA256 the key must be at least 32 bytes long.
@@ -110,6 +111,8 @@ public class AuthenticationService(
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
             ]),
+            // RevokedSessions compares this to the logout time.
+            IssuedAt = issuedAt,
             Expires = expiry,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
         };

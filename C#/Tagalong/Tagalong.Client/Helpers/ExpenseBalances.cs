@@ -1,3 +1,4 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Response;
 
@@ -79,7 +80,6 @@ public static class ExpenseBalances
             .ToList();
     }
 
-    /// <summary>The same rule as the WebApi: the person who added the expense or who paid it can change it.</summary>
-    public static bool CanEdit(ExpenseResponse expense, long me) =>
-        expense.CreatedBy == me || expense.PaidBy.Id == me;
+    public static bool CanEdit(ExpenseResponse expense, long me) => EditRules.CanEditExpense(
+        me, expense.CreatedBy, expense.CreatedByDeleted, expense.PaidBy.Id, expense.PaidBy.IsDeleted);
 }

@@ -94,7 +94,7 @@ public static class ProtoMappingExtensions
             Location = NullIfEmpty(activity.Location),
             PricePerPerson = activity.HasPricePerPerson ? (decimal)activity.PricePerPerson : null,
             Category = NullIfEmpty(activity.Category),
-            SuggestedBy = new Participant(activity.CreatedBy, activity.CreatedByUsername)
+            SuggestedBy = new Participant(activity.CreatedBy, activity.CreatedByUsername, activity.CreatedByDeleted)
         };
     }
 
@@ -150,12 +150,13 @@ public static class ProtoMappingExtensions
             ToContract(expense.SplitType),
             // An expense always has a date.
             DateOnly.ParseExact(expense.Date, DateFormat, CultureInfo.InvariantCulture),
-            new Participant(expense.PaidBy, expense.PaidByName),
+            new Participant(expense.PaidBy, expense.PaidByName, expense.PaidByDeleted),
             expense.CreatedBy,
             expense.Edited,
             expense.Participants
                 .Select(share => new ExpenseShare(new Participant(share.UserId, share.Name), (decimal)share.Share))
-                .ToList());
+                .ToList(),
+            expense.CreatedByDeleted);
     }
 
     extension(ExpenseCreation expense)
@@ -268,7 +269,7 @@ extension(Proto.StayBooking stay)
         Reference = NullIfEmpty(stay.Reference),
         Price = stay.HasPrice ? (decimal)stay.Price : null,
         Comment = NullIfEmpty(stay.Comment),
-        CreatedBy = new Participant(stay.CreatedBy, stay.CreatedByName),
+        CreatedBy = new Participant(stay.CreatedBy, stay.CreatedByName, stay.CreatedByDeleted),
         Guests = stay.Guests
             .Select(guest => new Participant(guest.UserId, guest.Name))
             .ToList()
@@ -340,7 +341,7 @@ extension(Proto.StayBooking stay)
             NullIfEmpty(booking.Place),
             NullIfEmpty(booking.Reference),
             NullIfEmpty(booking.Comment),
-            new Participant(booking.CreatedBy, booking.CreatedByName),
+            new Participant(booking.CreatedBy, booking.CreatedByName, booking.CreatedByDeleted),
             booking.Travellers.Select(traveller => new Participant(traveller.UserId, traveller.Name)).ToList());
     }
 

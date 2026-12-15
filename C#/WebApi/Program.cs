@@ -1,6 +1,8 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using WebApi.Extensions;
 using WebApi.Gateways;
 using WebApi.Gateways.Interfaces;
 using WebApi.Infrastructure;
@@ -84,6 +86,9 @@ public class Program
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<LiveConnections>();
         builder.Services.AddSingleton<ITripNotifier, TripNotifier>();
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<RevokedSessions>();
 
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
@@ -107,9 +112,8 @@ public class Program
                     ValidateIssuer = true,
                     ValidateAudience = true,
                     ValidateLifetime = true,
-                    // Tokens are accepted this long after expiry to allow for clock differences.
-                    // The default is 5 minutes, which is a lot for a 15 minute token.
-                    ClockSkew = TimeSpan.FromSeconds(30),
+                    // The default is 5 minutes, which is a lot for a short-lived token.
+                    ClockSkew = Constants.ClockSkew,
                     ValidateIssuerSigningKey = true,
                     ValidIssuer = builder.Configuration[Constants.JwtIssuer],
                     ValidAudience = builder.Configuration[Constants.JwtAudience],
@@ -129,6 +133,20 @@ public class Program
                             context.HttpContext.Request.Path.StartsWithSegments(Constants.HubPath))
                         {
                             context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+
+                    // The signature and expiry are valid, but the user may have logged out since.
+                    OnTokenValidated = context =>
+                    {
+                        var revokedSessions = context.HttpContext.RequestServices.GetRequiredService<RevokedSessions>();
+
+                        if (context.SecurityToken is not JsonWebToken token ||
+                            revokedSessions.IsRevoked(context.Principal!.GetUserId(), token.IssuedAt))
+                        {
+                            context.Fail("The session has ended.");
                         }
 
                         return Task.CompletedTask;
@@ -158,7 +176,7 @@ public class Program
         app.UseAuthorization();
 
         // The token is only checked when connecting, so a connection is not cut every time the
-        // 15 minute access token expires. Every hub method that touches a trip still checks that the
+        // short-lived access token expires. Every hub method that touches a trip still checks that the
         // caller is a member, and the client stops the connection when the user logs out.
         app.MapHub<LiveHub>(Constants.HubPath);
 

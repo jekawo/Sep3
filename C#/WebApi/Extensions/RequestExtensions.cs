@@ -96,6 +96,16 @@ public static class RequestExtensions
         }
     }
 
+    extension(DeleteUserRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Password, nameof(request.Password), "Password is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(CreateTripRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)

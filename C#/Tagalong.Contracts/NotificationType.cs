@@ -4,7 +4,6 @@ namespace Tagalong.Contracts;
 public static class NotificationType
 {
     public const string InviteReceived = "InviteReceived";
-
     public const string ExpenseAdded = "ExpenseAdded";
 
     /// <summary>The user joined a trip. Created as read, since the user did it themselves.</summary>
@@ -15,4 +14,10 @@ public static class NotificationType
     /// that point at a trip are removed with it.
     /// </summary>
     public const string TripDeleted = "TripDeleted";
+    public const string ActivityAdded = "ActivityAdded";
+    public const string StayBookingAdded = "StayBookingAdded";
+    public const string TravelBookingAdded = "TravelBookingAdded";
+    public const string ActivityUpdated = "ActivityUpdated";
+    public const string StayBookingUpdated = "StayBookingUpdated";
+    public const string TravelBookingUpdated = "TravelBookingUpdated";
 }

@@ -59,6 +59,7 @@ public class EmergencyContactDAOImpl implements EmergencyContactDAO
                 LEFT JOIN emergency_contacts ec
                     ON u.id = ec.user_id
                 WHERE tm.trip_id = ?
+                  AND u.deleted_at IS NULL
                   AND EXISTS (
                       SELECT 1
                       FROM trip_members requester

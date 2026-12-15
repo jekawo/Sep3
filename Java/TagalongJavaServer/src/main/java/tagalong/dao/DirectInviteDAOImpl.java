@@ -98,7 +98,7 @@ public class DirectInviteDAOImpl implements DirectInviteDAO
         // DISTINCT ON gives one row per trip, the newest invite first.
         // Trips the user has already joined are left out.
         String sql = "SELECT DISTINCT ON (d.trip_id) d.id, d.trip_id, d.recipient, d.created_at, "
-                + "d.expires_at, d.invited_by, i.username AS invited_by_username "
+                + "d.expires_at, d.invited_by, " + UserNames.shownUsername("i") + " AS invited_by_username "
                 + "FROM trip_direct_invites d "
                 + "JOIN users i ON i.id = d.invited_by "
                 + "JOIN users u ON " + ADDRESSED_TO_USER + " "

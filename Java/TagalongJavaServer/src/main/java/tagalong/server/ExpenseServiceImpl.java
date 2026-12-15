@@ -189,8 +189,8 @@ public class ExpenseServiceImpl
   {
     tripAccess.checkMember(expense.getTripId(), userId);
 
-    if (expense.getCreatedBy() != userId
-        && expense.getPaidBy() != userId)
+    if (!EditRules.canEditExpense(userId, expense.getCreatedBy(), expense.getCreatedByDeleted(),
+        expense.getPaidBy(), expense.getPaidByDeleted()))
     {
       throw Status.PERMISSION_DENIED
           .withDescription("You do not have access to edit the expense")
