@@ -64,7 +64,7 @@ public class InviteNotificationTests
 
         public Task<bool> Update(UserUpdate update) => throw new NotSupportedException();
 
-        public Task Delete(long id) => throw new NotSupportedException();
+        public Task<List<long>?> Delete(long id) => throw new NotSupportedException();
     }
 
     private sealed class FakeNotifier : ITripNotifier
