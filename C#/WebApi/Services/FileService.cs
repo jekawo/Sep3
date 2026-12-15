@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using WebApi.Helpers;
 using WebApi.Models;
 using WebApi.Services.Interfaces;
 using Grpc.Core;
@@ -9,6 +11,7 @@ public class FileService(
     IConfiguration configuration,
     IWebHostEnvironment environment,
     IFileGateway fileGateway, 
+    ITripKeyService tripKeys,
     ILogger<FileService> logger) : IFileService
 {
     //File validation 
@@ -65,11 +68,13 @@ public class FileService(
         IFormFile file)
     {
         // Verify that the user is allowed to modify the booking.
-        await fileGateway.CheckUploadAccess(
+        long tripId = await fileGateway.CheckUploadAccess(
             userId, bookingId, bookingType);
 
-        // Validate and store the physical file.
-        StoredFile storedFile = await SaveFile(file);
+        byte[] tripKey = await tripKeys.GetKey(userId, tripId);
+
+        // Validate, encrypt and store the physical file.
+        StoredFile storedFile = await SaveFile(file, tripKey);
 
         try
         {
@@ -103,7 +108,7 @@ public class FileService(
         }
     }
     
-    private async Task<StoredFile> SaveFile(IFormFile file)
+    private async Task<StoredFile> SaveFile(IFormFile file, byte[] tripKey)
     {
         if (file == null || file.Length == 0)
         {
@@ -161,6 +166,14 @@ public class FileService(
             uniqueFileName
         );
         
+        // Every file has its own key, stored encrypted with the trip key.
+        byte[] fileKey = FileCrypto.NewKey();
+
+        using var content = new MemoryStream();
+        await file.CopyToAsync(content);
+
+        byte[] encrypted = FileCrypto.EncryptFile(fileKey, content.ToArray(), uniqueFileName);
+
         //Gem selve filen
         bool fileCreated = false;
 
@@ -174,7 +187,7 @@ public class FileService(
 
             fileCreated = true;
 
-            await file.CopyToAsync(stream); //kopiere filen ind til vores filsystem
+            await stream.WriteAsync(encrypted); // Kun den krypterede fil gemmes på disken
         }
         catch
         {
@@ -191,7 +204,9 @@ public class FileService(
             FileName = Path.GetFileName(file.FileName),
             StoredFileName = uniqueFileName,
             ContentType = AllowedContentTypes[extension],
-            SizeBytes = file.Length
+            SizeBytes = file.Length,
+            WrappedFileKey = Convert.ToBase64String(
+                FileCrypto.Seal(tripKey, fileKey, FileKeyContext(uniqueFileName)))
         };
     }
 
@@ -314,14 +329,27 @@ public async Task<(Stream Content, BookingAttachment Attachment)> Open(
         uploadFolder,
         storedFileName);
 
-    var stream = new FileStream(
-        filePath,
-        FileMode.Open,
-        FileAccess.Read,
-        FileShare.Read);
+    byte[] encrypted = await File.ReadAllBytesAsync(filePath);
+    byte[] tripKey = await tripKeys.GetKey(userId, attachment.TripId);
 
-    return (stream, attachment);
+    try
+    {
+        byte[] fileKey = FileCrypto.Open(tripKey,
+            Convert.FromBase64String(attachment.WrappedFileKey), FileKeyContext(storedFileName));
+
+        byte[] content = FileCrypto.DecryptFile(fileKey, encrypted, storedFileName);
+
+        return (new MemoryStream(content, writable: false), attachment);
+    }
+    catch (CryptographicException ex)
+    {
+        logger.LogError(ex, "Could not decrypt {StoredFileName}.", storedFileName);
+
+        throw;
+    }
 }
+
+private static string FileKeyContext(string storedFileName) => $"file-key|{storedFileName}";
 
 // Removes attachment metadata before deleting the physical file.
 public async Task Delete(
@@ -337,5 +365,33 @@ public async Task Delete(
         attachmentId);
 
     DeleteStoredFile(storedFileName);
-} 
+}
+
+public async Task<IReadOnlyList<string>> GetStoredFileNames(
+    long userId,
+    long bookingId,
+    AttachmentBookingType bookingType)
+{
+    try
+    {
+        var attachments = await fileGateway.GetForBooking(userId, bookingId, bookingType);
+
+        return attachments.Select(attachment => attachment.StoredFileName).ToList();
+    }
+    catch (RpcException ex)
+    {
+        // Leftover files are unreadable without the database rows, so deleting the booking goes on.
+        logger.LogWarning(ex, "Could not list the files of booking {BookingId}.", bookingId);
+
+        return [];
+    }
+}
+
+public void DeleteStoredFiles(IEnumerable<string> storedFileNames)
+{
+    foreach (string storedFileName in storedFileNames)
+    {
+        DeleteStoredFile(storedFileName);
+    }
+}
 }

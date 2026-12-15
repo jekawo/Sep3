@@ -15,7 +15,8 @@ public class GrpcRefreshTokenGateway(Proto.RefreshTokenService.RefreshTokenServi
             UserId = token.UserId,
             TokenHash = token.TokenHash,
             // Throws if the DateTime is not UTC.
-            ExpiresAt = Timestamp.FromDateTime(token.ExpiresAt)
+            ExpiresAt = Timestamp.FromDateTime(token.ExpiresAt),
+            WrappedPrivateKey = token.WrappedPrivateKey
         });
 
     public async Task<StoredRefreshToken?> GetByHash(string tokenHash)
@@ -25,7 +26,7 @@ public class GrpcRefreshTokenGateway(Proto.RefreshTokenService.RefreshTokenServi
             var token = await client.GetRefreshTokenAsync(Hash(tokenHash));
 
             return new StoredRefreshToken(
-                token.UserId, token.TokenHash, token.ExpiresAt.ToDateTime(), token.Used);
+                token.UserId, token.TokenHash, token.ExpiresAt.ToDateTime(), token.Used, token.WrappedPrivateKey);
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {

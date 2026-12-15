@@ -2,6 +2,7 @@
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
+using WebApi.Models;
 using WebApi.Models.Trips;
 using WebApi.Services.Interfaces;
 
@@ -9,7 +10,8 @@ namespace WebApi.Services;
 
 public class StayBookingService(
     IStayBookingGateway stays,
-    ITripGateway trips) : IStayBookingService
+    ITripGateway trips,
+    IFileService fileService) : IStayBookingService
 {
     public async Task<ServiceResult<StayBookingResponse>> Add(
         long userId, long tripId, CreateStayBookingRequest request)
@@ -167,7 +169,10 @@ public class StayBookingService(
             return ServiceResult.Forbidden();
         }
 
+        var files = await fileService.GetStoredFileNames(userId, stayId, AttachmentBookingType.Stay);
+
         await stays.Delete(userId, stayId);
+        fileService.DeleteStoredFiles(files);
 
         return ServiceResult.Success();
     }

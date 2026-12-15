@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -13,14 +14,18 @@ namespace WebApi.Services;
 public class AuthenticationService(
     IConfiguration configuration,
     IUserGateway users,
-    IRefreshTokenGateway refreshTokens) : IAuthenticationService
+    IRefreshTokenGateway refreshTokens,
+    ServerKey serverKey) : IAuthenticationService
 {
+    private const string KeyPurpose = "tagalong/refresh-key";
+    private const string KeyContext = "refresh-token";
+
     // The access token (JWT) cannot be revoked, so it is short-lived. The client uses the
     // longer-lived refresh token to get a new one without asking for the password again.
     private static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
-    public async Task<LoginResponse> CreateLogin(User user)
+    public async Task<LoginResponse> CreateLogin(User user, byte[] privateKey)
     {
         // UTC, because token lifetimes are compared in UTC regardless of the server's time zone.
         var now = DateTime.UtcNow;
@@ -29,11 +34,14 @@ public class AuthenticationService(
         var refreshToken = RefreshTokenGenerator.Generate();
 
         await refreshTokens.Create(new StoredRefreshToken(
-            user.Id, RefreshTokenGenerator.Hash(refreshToken), refreshExpiry));
+            user.Id, RefreshTokenGenerator.Hash(refreshToken), refreshExpiry,
+            // Only the token's hash is stored, so the database alone cannot open this.
+            WrappedPrivateKey: Convert.ToBase64String(FileCrypto.Seal(
+                FileCrypto.KeyFromSecret(refreshToken, KeyPurpose), privateKey, KeyContext))));
 
         return new LoginResponse
         {
-            Token = GenerateJwt(user, expiry),
+            Token = GenerateJwt(user, privateKey, expiry),
             Expiry = expiry,
             RefreshToken = refreshToken,
             RefreshTokenExpiry = refreshExpiry
@@ -63,6 +71,12 @@ public class AuthenticationService(
             return null;
         }
 
+        // A session from before keys existed has none, so the password is needed again.
+        if (OpenKey(refreshToken, stored.WrappedPrivateKey) is not { } privateKey)
+        {
+            return null;
+        }
+
         // False means another request used the token after we read it, which is also reuse.
         if (!await refreshTokens.TryMarkAsUsed(hash))
         {
@@ -73,7 +87,7 @@ public class AuthenticationService(
         // Read the user again, so the new access token has the current username.
         var user = await users.GetById(stored.UserId);
 
-        return user is null ? null : await CreateLogin(user);
+        return user is null ? null : await CreateLogin(user, privateKey);
     }
 
     public async Task<long?> Logout(string refreshToken)
@@ -92,7 +106,25 @@ public class AuthenticationService(
         return stored.UserId;
     }
 
-    private string GenerateJwt(User user, DateTime expiry)
+    private static byte[]? OpenKey(string refreshToken, string wrapped)
+    {
+        if (wrapped.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            return FileCrypto.Open(FileCrypto.KeyFromSecret(refreshToken, KeyPurpose),
+                Convert.FromBase64String(wrapped), KeyContext);
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+
+    private string GenerateJwt(User user, byte[] privateKey, DateTime expiry)
     {
         // Symmetric: the same secret key both signs the token and verifies it later.
         // For HMAC-SHA256 the key must be at least 32 bytes long.
@@ -108,7 +140,8 @@ public class AuthenticationService(
             Subject = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                KeyClaim.Create(serverKey, user.Id, privateKey)
             ]),
             Expires = expiry,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256)

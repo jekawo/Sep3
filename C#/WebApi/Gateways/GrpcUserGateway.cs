@@ -22,7 +22,11 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
             Email = user.Email,
             Name = user.Name,
             PasswordHash = user.PasswordHash,
-            PasswordSalt = user.Salt
+            PasswordSalt = user.Salt,
+            PublicKey = user.Keys.PublicKey,
+            WrappedPrivateKey = user.Keys.WrappedPrivateKey,
+            KeySalt = user.Keys.KeySalt,
+            RecoveryWrappedPrivateKey = user.Keys.RecoveryWrappedPrivateKey
         });
 
     public async Task<bool> Update(UserUpdate update)
@@ -49,6 +53,17 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
         {
             request.PasswordHash = update.PasswordHash;
             request.PasswordSalt = update.Salt ?? throw new ArgumentException("A password hash needs a salt.", nameof(update));
+        }
+
+        if (update.WrappedPrivateKey is not null)
+        {
+            request.WrappedPrivateKey = update.WrappedPrivateKey;
+            request.KeySalt = update.KeySalt ?? throw new ArgumentException("A wrapped key needs a salt.", nameof(update));
+        }
+
+        if (update.RecoveryWrappedPrivateKey is not null)
+        {
+            request.RecoveryWrappedPrivateKey = update.RecoveryWrappedPrivateKey;
         }
 
         var result = await client.UpdateUserAsync(request);

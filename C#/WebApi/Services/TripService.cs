@@ -4,10 +4,14 @@ using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
 using WebApi.Models.Trips;
 using WebApi.Services.Interfaces;
+using Grpc.Core;
 
 namespace WebApi.Services;
 
-public class TripService(ITripGateway trips) : ITripService
+public class TripService(
+    ITripGateway trips,
+    ITripKeyService tripKeys,
+    ILogger<TripService> logger) : ITripService
 {
     public async Task<TripResponse> Create(long userId, CreateTripRequest request)
     {
@@ -19,6 +23,17 @@ public class TripService(ITripGateway trips) : ITripService
             request.EndDate,
             request.Budget,
             userId));
+
+        // The trip exists even if this fails, and the key is then created when first needed.
+        // Failing the request would make the client create the trip again.
+        try
+        {
+            await tripKeys.GetKey(userId, trip.Id);
+        }
+        catch (RpcException exception)
+        {
+            logger.LogError(exception, "Could not create the key for trip {TripId}.", trip.Id);
+        }
 
         return trip.ToResponse();
     }

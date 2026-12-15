@@ -8,7 +8,8 @@ namespace WebApi.Gateways.Interfaces;
 /// </summary>
 public interface IFileGateway
 {
-    Task CheckUploadAccess(
+    /// <returns>The trip the booking belongs to.</returns>
+    Task<long> CheckUploadAccess(
         long userId,
         long bookingId,
         AttachmentBookingType bookingType);

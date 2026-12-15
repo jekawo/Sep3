@@ -14,15 +14,23 @@ public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) :
             RequestingUserId = userId,
             TripId = link.TripId,
             Token = link.Token,
-            ValidDays = link.ValidDays
+            ValidDays = link.ValidDays,
+            WrappedTripKey = link.WrappedTripKey
         });
 
         return response.ToModel();
     }
 
-    public async Task<Trip> AcceptLink(long userId, string token) =>
-        (await client.AcceptInviteLinkAsync(
-            new Proto.AcceptInviteLinkRequest { UserId = userId, Token = token }))
+    public async Task<InviteLink> GetLink(string tokenHash) =>
+        (await client.GetInviteLinkAsync(new Proto.GetInviteLinkRequest { Token = tokenHash })).ToModel();
+
+    public async Task<Trip> AcceptLink(long userId, string tokenHash, string wrappedTripKey) =>
+        (await client.AcceptInviteLinkAsync(new Proto.AcceptInviteLinkRequest
+        {
+            UserId = userId,
+            Token = tokenHash,
+            WrappedTripKey = wrappedTripKey
+        }))
         .ToModel();
 
     public async Task<IReadOnlyList<DirectInvite>> CreateDirect(long userId, DirectInviteCreation invites)

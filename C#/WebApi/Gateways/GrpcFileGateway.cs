@@ -14,18 +14,20 @@ public class GrpcFileGateway(
     Proto.BookingAttachmentService.BookingAttachmentServiceClient client)
     : IFileGateway
 {
-    public async Task CheckUploadAccess(
+    public async Task<long> CheckUploadAccess(
         long userId,
         long bookingId,
         AttachmentBookingType bookingType)
     {
-        await client.CheckUploadAccessAsync(
+        var response = await client.CheckUploadAccessAsync(
             new Proto.CheckUploadAccessRequest
             {
                 RequestingUserId = userId,
                 BookingId = bookingId,
                 BookingType = bookingType.ToProto()
             });
+
+        return response.TripId;
     }
 
     public async Task<BookingAttachment> Create(
@@ -43,7 +45,8 @@ public class GrpcFileGateway(
                 FileName = file.FileName,
                 StoredFileName = file.StoredFileName,
                 ContentType = file.ContentType,
-                SizeBytes = file.SizeBytes
+                SizeBytes = file.SizeBytes,
+                WrappedFileKey = file.WrappedFileKey
             });
 
         return response.ToModel();

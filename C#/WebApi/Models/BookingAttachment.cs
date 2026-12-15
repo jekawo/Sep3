@@ -25,4 +25,8 @@ public class BookingAttachment
     public string UploaderName { get; set; } = string.Empty;
 
     public DateTime UploadedAt { get; set; }
+
+    public long TripId { get; set; }
+
+    public string WrappedFileKey { get; set; } = string.Empty;
 }
