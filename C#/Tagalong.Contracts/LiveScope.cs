@@ -11,5 +11,6 @@ public enum LiveScope
     Activities,
     Expenses,
     Budget,
-    Contacts
+    Contacts,
+    Attachments
 }

@@ -59,17 +59,4 @@ public class TravelBookingDto
     /// <summary>The trip members ticked in "Who's travelling".</summary>
     public List<UserSummaryDto> Travellers { get; set; } = new();
 
-    public List<TravelFileDto> Files { get; set; } = new();
-}
-
-/// <summary>A file attached to a travel booking, e.g. the booking confirmation as a PDF.</summary>
-public class TravelFileDto
-{
-    public int Id { get; set; }
-    public string FileName { get; set; } = string.Empty;
-    public string ContentType { get; set; } = string.Empty;
-    public long SizeBytes { get; set; }
-
-    /// <summary>Where the browser can open the file.</summary>
-    public string Url { get; set; } = string.Empty;
 }

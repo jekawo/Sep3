@@ -62,6 +62,15 @@
                 }
             </div>
         }
+        
+        @if (CanAccessFiles && OnShowFiles.HasDelegate)
+        {
+            <button type="button"
+                    class="stay-card__files"
+                    @onclick="OnShowFiles">
+                <PaperclipIcon/> Files
+            </button>
+        }
     </div>
 
 </article>
@@ -75,4 +84,12 @@
         Stay.Guests.OrderBy(guest => guest.Id == CurrentUserId ? 0 : 1).ToList();
     [Parameter] public bool ShowEdit { get; set; } = true;
     [Parameter] public EventCallback OnEdit { get; set; }
+    
+    /// <summary>Called when the stay's attachments are requested.</summary>
+    [Parameter]
+    public EventCallback OnShowFiles { get; set; }
+
+    private bool CanAccessFiles =>
+        Stay.CreatedBy.Id == CurrentUserId
+        || Stay.Guests.Any(g => g.Id == CurrentUserId);
 }

@@ -32,8 +32,7 @@ public static class ResponseMappingExtensions
             Reference = booking.Reference,
             Comment = booking.Comment,
             CreatedBy = ToUserSummary(booking.CreatedBy),
-            Travellers = booking.Travellers.Select(ToUserSummary).ToList(),
-            Files = []
+            Travellers = booking.Travellers.Select(ToUserSummary).ToList()
         };
     }
 

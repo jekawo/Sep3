@@ -21,9 +21,13 @@ public static class GrpcStatusExtensions
             // Someone else changed the same data at the same time; the client can try again.
             StatusCode.Aborted => StatusCodes.Status409Conflict,
             StatusCode.Unimplemented => StatusCodes.Status501NotImplemented,
+            // Resource limit exceeded, e.g. the maximum of 10 attachments per booking.
+            StatusCode.ResourceExhausted => StatusCodes.Status429TooManyRequests,
             // The data server cannot be reached.
             StatusCode.Unavailable => StatusCodes.Status503ServiceUnavailable,
             _ => null
+            
+            
         };
     }
 }
