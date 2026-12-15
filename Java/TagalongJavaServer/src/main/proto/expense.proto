@@ -41,6 +41,8 @@ message Expense{
   int64 created_by = 9;
   bool edited = 10;
   repeated ExpenseParticipant participants = 11;
+  bool paid_by_deleted = 12;
+  bool created_by_deleted = 13;
 }
 
 // The WebApi (logic tier) validates the expense and works out the shares before sending it.

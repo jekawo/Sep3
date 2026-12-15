@@ -81,3 +81,20 @@
     opacity: 0;
     pointer-events: none;
 }
+
+button.file-row__name {
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.file-row__name:hover {
+    text-decoration: underline;
+}
+
+button.file-row__name:disabled {
+    cursor: default;
+    opacity: 0.6;
+}

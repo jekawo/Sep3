@@ -20,7 +20,8 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
   private static final String SELECT_BOOKING =
       "SELECT b.id, b.trip_id, b.kind, b.transport, b.from_place, b.to_place, b.travel_date, "
           + "b.departure_time, b.arrival_time, b.place, b.reference, b.comment, b.created_by, "
-          + "COALESCE(u.name, u.username) AS created_by_name "
+          + "COALESCE(u.name, u.username) AS created_by_name, "
+          + "(u.deleted_at IS NOT NULL) AS created_by_deleted "
           + "FROM travel_bookings b JOIN users u ON u.id = b.created_by ";
 
   private static final String SELECT_TRAVELLERS =
@@ -31,8 +32,11 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
       "(b.created_by = ? OR EXISTS (SELECT 1 FROM travel_booking_travellers a "
           + "WHERE a.booking_id = b.id AND a.user_id = ?)) ";
 
-  // Only the person who added the booking can change or delete it. Needs the user id once.
-  private static final String CAN_EDIT = "b.created_by = ? ";
+  // Only the person who added the booking can change or delete it, or anyone once that person
+  // has deleted their account (EditRules.canEdit). Needs the user id once.
+  private static final String CAN_EDIT =
+      "(b.created_by = ? OR EXISTS (SELECT 1 FROM users c "
+          + "WHERE c.id = b.created_by AND c.deleted_at IS NOT NULL)) ";
 
   @Override public TravelBooking create(CreateTravelBookingRequest request)
       throws SQLException
@@ -255,7 +259,8 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
         .setReference(nullToEmpty(rs.getString("reference")))
         .setComment(nullToEmpty(rs.getString("comment")))
         .setCreatedBy(rs.getLong("created_by"))
-        .setCreatedByName(rs.getString("created_by_name"));
+        .setCreatedByName(rs.getString("created_by_name"))
+        .setCreatedByDeleted(rs.getBoolean("created_by_deleted"));
   }
 
   private List<Traveller> findTravellers(Connection connection, long bookingId)

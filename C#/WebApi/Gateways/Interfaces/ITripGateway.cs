@@ -14,4 +14,11 @@ public interface ITripGateway
 
     /// <summary>Sets the user's own budget for the trip. A null budget removes it.</summary>
     Task SetMemberBudget(long userId, long tripId, decimal? budget);
+
+    /// <summary>Replaces the trip's details. Fails with an RpcException when the user is not a member.</summary>
+    Task<Trip> Update(long userId, TripUpdate trip);
+
+    /// <summary>Deletes the trip. Fails with an RpcException unless the user created it.</summary>
+    /// <returns>The names of the attachment files the trip had, for the caller to remove.</returns>
+    Task<IReadOnlyList<string>> Delete(long userId, long tripId);
 }

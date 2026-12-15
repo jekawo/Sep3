@@ -9,5 +9,8 @@ public class LoginResponse
     public string RefreshToken { get; set; } = string.Empty;
 
     public DateTime RefreshTokenExpiry { get; set; }
+
+    /// <summary>Set only at the first login of a user who registered before recovery codes.</summary>
+    public string? RecoveryCode { get; set; }
     
 }

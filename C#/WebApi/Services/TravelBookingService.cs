@@ -1,13 +1,16 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
+using WebApi.Models;
 using WebApi.Models.Trips;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGateway trips)
+public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGateway trips,
+    IFileService fileService)
     : ITravelBookingService
 {
     private const string NotFoundMessage = "The travel does not exist.";
@@ -70,7 +73,10 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
             return failure;
         }
 
+        var files = await fileService.GetStoredFileNames(userId, bookingId, AttachmentBookingType.Travel);
+
         await travelBookings.Delete(userId, bookingId);
+        fileService.DeleteStoredFiles(files);
 
         return ServiceResult.Success();
     }
@@ -85,7 +91,9 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
             return ServiceResult.NotFound(NotFoundMessage);
         }
 
-        return booking.CreatedBy.Id == userId ? null : ServiceResult.Forbidden();
+        return EditRules.CanEdit(userId, booking.CreatedBy.Id, booking.CreatedBy.IsDeleted)
+            ? null
+            : ServiceResult.Forbidden();
     }
 
     // Null when everyone ticked is on the trip. Fails with PERMISSION_DENIED (403) when the user

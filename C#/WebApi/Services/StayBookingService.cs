@@ -1,7 +1,9 @@
-﻿using Tagalong.Contracts.Request;
+﻿using Tagalong.Contracts;
+using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
+using WebApi.Models;
 using WebApi.Models.Trips;
 using WebApi.Services.Interfaces;
 
@@ -9,7 +11,8 @@ namespace WebApi.Services;
 
 public class StayBookingService(
     IStayBookingGateway stays,
-    ITripGateway trips) : IStayBookingService
+    ITripGateway trips,
+    IFileService fileService) : IStayBookingService
 {
     public async Task<ServiceResult<StayBookingResponse>> Add(
         long userId, long tripId, CreateStayBookingRequest request)
@@ -97,7 +100,7 @@ public class StayBookingService(
                 ServiceResult.NotFound("Stay not found."));
         }
 
-        if (existingStay.CreatedBy.Id != userId)
+        if (!CanEdit(existingStay, userId))
         {
             return ServiceResult<StayBookingResponse>.Failure(
                 ServiceResult.Forbidden());
@@ -162,12 +165,15 @@ public class StayBookingService(
             return ServiceResult.NotFound("Stay not found.");
         }
 
-        if (existingStay.CreatedBy.Id != userId)
+        if (!CanEdit(existingStay, userId))
         {
             return ServiceResult.Forbidden();
         }
 
+        var files = await fileService.GetStoredFileNames(userId, stayId, AttachmentBookingType.Stay);
+
         await stays.Delete(userId, stayId);
+        fileService.DeleteStoredFiles(files);
 
         return ServiceResult.Success();
     }
@@ -175,4 +181,7 @@ public class StayBookingService(
     private static ServiceResult<StayBookingResponse> Invalid(string error) =>
         ServiceResult<StayBookingResponse>.Failure(
             ServiceResult.Invalid(error));
+
+    private static bool CanEdit(StayBooking stay, long userId) =>
+        EditRules.CanEdit(userId, stay.CreatedBy.Id, stay.CreatedBy.IsDeleted);
 }

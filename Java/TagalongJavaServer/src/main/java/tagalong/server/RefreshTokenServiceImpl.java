@@ -42,7 +42,8 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
         {
             refreshTokenDAO.create(request.getUserId(), request.getTokenHash(),
                     Instant.ofEpochSecond(request.getExpiresAt().getSeconds(),
-                            request.getExpiresAt().getNanos()));
+                            request.getExpiresAt().getNanos()),
+                    request.getWrappedPrivateKey());
             done(responseObserver);
         }
         catch (SQLException e)

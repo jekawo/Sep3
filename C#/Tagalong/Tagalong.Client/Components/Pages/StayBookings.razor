@@ -1,5 +1,9 @@
 @page "/trips/{TripId:int}/bookings/stays"
 
+@using Tagalong.Contracts
+@implements IDisposable
+@inject LiveUpdateService LiveUpdates
+
 @using Tagalong.Client.Services.Interfaces
 
 @inject ITripService TripService
@@ -7,6 +11,7 @@
 @inject IStayBookingService StayBookingService
 @inject NavigationManager Nav
 @inject CurrentUser Me
+@inject IFileClientService FileService
 
 <PageTitle>Stays – TagAlong</PageTitle>
 
@@ -74,12 +79,20 @@
                           Stay="stay"
                           CurrentUserId="Me.Id"
                           ShowEdit="@(stay.CreatedBy.Id == Me.Id)"
-                          OnEdit="() => Edit(stay)"/>
+                          OnEdit="() => Edit(stay)"
+                          OnShowFiles="() => ShowFilesAsync(stay.Id)"/>
             }
         }
     }
 
 </div>
+
+<BookingFilesModal @key="selectedFilesBookingId"
+                   Show="showFilesModal"
+                   Loading="loadingFiles"
+                   Error="@filesError"
+                   Files="bookingFiles"
+                   OnClose="CloseFiles"/>
 
 @code {
     [Parameter]
@@ -92,9 +105,66 @@
     private string? error;
     private string AddHref => $"trips/{TripId}/bookings/stays/new";
     protected override async Task OnParametersSetAsync() => await LoadAsync();
+    
+    private bool showFilesModal;
+    private bool loadingFiles;
+    private string? filesError;
+    private long? selectedFilesBookingId;
+    private int filesRequestVersion;
 
+    private List<BookingAttachmentDto> bookingFiles = new();
+
+// Loads attachment metadata when the files modal is opened.
+    private async Task ShowFilesAsync(long bookingId)
+    {
+        int requestVersion = ++filesRequestVersion;
+
+        selectedFilesBookingId = bookingId;
+        showFilesModal = true;
+        loadingFiles = true;
+        filesError = null;
+        bookingFiles = new();
+
+        try
+        {
+            var files = await FileService.GetForBookingAsync(
+                "stay", bookingId);
+
+            // Ignore outdated responses.
+            if (requestVersion == filesRequestVersion)
+                bookingFiles = files;
+        }
+        catch (Exception)
+        {
+            if (requestVersion == filesRequestVersion)
+            {
+                filesError =
+                    "We couldn't load the attachments. Try again.";
+            }
+        }
+        finally
+        {
+            if (requestVersion == filesRequestVersion)
+                loadingFiles = false;
+        }
+    }
+
+    private void CloseFiles()
+    {
+        // Invalidate any outstanding file request.
+        filesRequestVersion++;
+
+        showFilesModal = false;
+        loadingFiles = false;
+        selectedFilesBookingId = null;
+        filesError = null;
+        bookingFiles = new();
+    }
+    
     private async Task LoadAsync()
     {
+        CloseFiles();
+        
         loading = true;
         notFound = false;
         error = null;
@@ -131,5 +201,53 @@
         Nav.NavigateTo(
             $"trips/{stay.TripId}/bookings/stays/{stay.Id}/edit"
         );
+    }
+    
+    protected override void OnInitialized()
+    {
+        LiveUpdates.Updated += OnLiveUpdated;
+        LiveUpdates.RemovedFromTrip += OnRemovedFromTrip;
+    }
+    
+    // Refreshes the open files modal when attachments change.
+    private void OnLiveUpdated(long tripId, LiveScope? scope)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (tripId != 0 && tripId != TripId)
+                return;
+
+            if (!showFilesModal ||
+                selectedFilesBookingId is not long bookingId)
+                return;
+
+            if (scope == LiveScope.Attachments ||
+                scope == LiveScope.Trip ||
+                scope is null)
+            {
+                await ShowFilesAsync(bookingId);
+
+                StateHasChanged();
+            }
+        });
+    }
+    
+    private void OnRemovedFromTrip(long tripId)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (tripId == TripId)
+            {
+                CloseFiles();
+                StateHasChanged();
+            }
+        });
+    }
+    public void Dispose()
+    {
+        LiveUpdates.Updated -= OnLiveUpdated;
+        LiveUpdates.RemovedFromTrip -= OnRemovedFromTrip;
+
+        CloseFiles();
     }
 }

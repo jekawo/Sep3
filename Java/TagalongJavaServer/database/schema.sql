@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
 -- Adds the column to databases created before it existed.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
 
+-- Set when the account is deleted. The row stays, anonymized, because trips other people
+-- share still point to it (who created or paid for something).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
 -- Usernames and emails are unique regardless of upper and lower case.
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
@@ -166,6 +170,35 @@ CREATE TABLE IF NOT EXISTS stay_booking_guests (
     PRIMARY KEY (booking_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS booking_attachments (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    stay_booking_id BIGINT REFERENCES stay_bookings (id) ON DELETE CASCADE,
+    travel_booking_id BIGINT REFERENCES travel_bookings (id) ON DELETE CASCADE,
+    file_name TEXT NOT NULL,
+    stored_file_name TEXT NOT NULL UNIQUE,
+
+    content_type TEXT NOT NULL CHECK (
+        content_type IN (
+            'application/pdf',
+            'image/png',
+            'image/jpeg'
+        )
+    ),
+
+    size_bytes BIGINT NOT NULL CHECK (
+        size_bytes > 0 AND size_bytes <= 5242880
+    ),
+
+    uploaded_by BIGINT NOT NULL REFERENCES users (id),
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT exactly_one_booking CHECK (
+        (stay_booking_id IS NOT NULL AND travel_booking_id IS NULL)
+        OR
+        (stay_booking_id IS NULL AND travel_booking_id IS NOT NULL)
+    )
+);
+
 
 ALTER TABLE trip_members ADD COLUMN IF NOT EXISTS budget NUMERIC(12, 2) CHECK (budget >= 0);
 
@@ -183,6 +216,12 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications (user_id, created_at DESC);
+
+-- Who caused the notification (the person who sent an invite), and the thing it is about
+-- (for an invite, the id in trip_direct_invites). Together with trip_id they let the client show
+-- names, dates and the Accept/Decline buttons without extra requests.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS actor_id BIGINT REFERENCES users (id) ON DELETE SET NULL;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS reference_id BIGINT;
 -- Indexes for the columns the queries look up by. Primary keys and UNIQUE constraints already
 -- have one (for example trip_members (trip_id, user_id) and votes (activity_id, user_id)), but
 -- only for their first column, so these cover the lookups that start from the other side.
@@ -194,3 +233,31 @@ CREATE INDEX IF NOT EXISTS travel_bookings_trip_id ON travel_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS travel_booking_travellers_user_id ON travel_booking_travellers (user_id);
 CREATE INDEX IF NOT EXISTS stay_bookings_trip_id ON stay_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS stay_booking_guests_user_id ON stay_booking_guests (user_id);
+-- Encrypted attachments, see docs/file-encryption-design.md. All keys are stored encrypted.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS public_key TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS wrapped_private_key TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS key_salt TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_wrapped_private_key TEXT;
+
+ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS wrapped_private_key TEXT;
+
+-- One copy of the trip's key per member, and per invited user.
+CREATE TABLE IF NOT EXISTS trip_keys (
+    trip_id        BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    user_id        BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    wrapped_key    TEXT NOT NULL,
+    -- True for users who had no key pair yet. Replaced at their next login.
+    server_wrapped BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (trip_id, user_id)
+);
+
+-- Invite link tokens are stored as hashes from here on. Links made before have no wrapped key,
+-- so people joining through them could not open files: they are removed.
+ALTER TABLE trip_invite_links ADD COLUMN IF NOT EXISTS wrapped_trip_key TEXT;
+DELETE FROM trip_invite_links WHERE wrapped_trip_key IS NULL;
+
+-- Fails if unencrypted attachments exist. Delete them first.
+ALTER TABLE booking_attachments ADD COLUMN IF NOT EXISTS wrapped_file_key TEXT NOT NULL;
+
+CREATE INDEX IF NOT EXISTS booking_attachments_stay_id ON booking_attachments (stay_booking_id);
+CREATE INDEX IF NOT EXISTS booking_attachments_travel_id ON booking_attachments (travel_booking_id);

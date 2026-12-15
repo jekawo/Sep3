@@ -5,55 +5,64 @@ namespace Tagalong.Client.Services;
 
 public static class ServiceCollectionExtensions
 {
-    private static readonly Uri ApiBaseAddress =
+    private static readonly Uri DefaultApiBaseAddress =
         new Uri("https://localhost:7092");
 
-    // Registers the client services. Call from both the WebAssembly and the server host,
-    
+    // Registers the client services. Call from both the WebAssembly and the server host.
+    // apiBaseAddress is where the WebApi is; it defaults to the local development address.
     public static IServiceCollection AddTagalongClientServices(
-        this IServiceCollection services)
+        this IServiceCollection services, Uri? apiBaseAddress = null)
     {
+        var baseAddress = apiBaseAddress ?? DefaultApiBaseAddress;
+
         services.AddAuthorizationCore();
         
         services.AddHttpClient<ITagalongApi, TagalongHttpClient>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         
         services.AddHttpClient<IActivityService, HttpActivityService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         
         services.AddHttpClient<IExpenseService, HttpExpenseService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         
         // Pages use ITripService, which keeps the trip list for a short time (CachedTripService)
         // and calls the API through HttpTripService.
         services.AddHttpClient<HttpTripService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         services.AddScoped<ITripService, CachedTripService>();
         
         services.AddHttpClient<IInviteService, HttpInviteService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
+
+        services.AddHttpClient<INotificationService, HttpNotificationService>(client =>
+            client.BaseAddress = baseAddress);
 
         services.AddHttpClient<IBudgetService, HttpBudgetService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
 
         services.AddHttpClient<IAuthService, HttpAuthService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
 
         services.AddHttpClient<IEmergencyContactService, HttpEmergencyContactService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
 
         services.AddHttpClient<IAccountService, HttpAccountService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         
         services.AddHttpClient<ITravelBookingService, HttpTravelBookingService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
         
         services.AddHttpClient<IStayBookingService, HttpStayBookingService>(client =>
-            client.BaseAddress = ApiBaseAddress);
+            client.BaseAddress = baseAddress);
+        
+        services.AddHttpClient<IFileClientService, HttpFileService>(client =>
+            client.BaseAddress = baseAddress);
 
         services.AddScoped<SelectedTripState>();
         services.AddScoped<ApiCache>();
         services.AddScoped<LiveUpdateService>();
+        services.AddScoped<NotificationState>();
         services.AddScoped<CurrentUser>();
         
         services.AddScoped<TokenStore>();

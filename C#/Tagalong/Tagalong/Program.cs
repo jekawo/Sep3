@@ -14,7 +14,18 @@ public class Program
             .AddInteractiveServerComponents()
             .AddInteractiveWebAssemblyComponents();
 
-        builder.Services.AddTagalongClientServices();
+        // The WebApi's address, for the components that run on the server. Unset means the local
+        // development address. In a container it is the WebApi's internal address (WebApi__BaseUrl).
+        var apiBase = builder.Configuration["WebApi:BaseUrl"] is { Length: > 0 } configured
+            ? new Uri(configured)
+            : null;
+
+        if (apiBase is not null)
+        {
+            builder.Configuration["WebApi:HubUrl"] ??= new Uri(apiBase, "hub").ToString();
+        }
+
+        builder.Services.AddTagalongClientServices(apiBase);
 
         var app = builder.Build();
 

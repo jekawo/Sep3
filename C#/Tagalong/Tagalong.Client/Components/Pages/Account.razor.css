@@ -68,7 +68,7 @@
 }
 
 .account__confirm-title {
-    font-size: 22px;
+    font-size: var(--text-h2);
 }
 
 .account__confirm-buttons {

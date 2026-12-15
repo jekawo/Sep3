@@ -47,6 +47,12 @@ public static class AuthorizationHelper
 
         var response = await client.SendAsync(request);
 
+        // The token is no longer accepted, for example from before files were encrypted: log in again.
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await tokenStore.ClearTokensAsync();
+        }
+
         if (response.IsSuccessStatusCode)
         {
             return response;

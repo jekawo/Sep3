@@ -13,15 +13,17 @@ public class NotificationsController(INotificationService notificationService) :
     // 0 lets the data server choose.
     private const int MaxLimit = 200;
 
+    // type narrows the list to one kind, for example InviteReceived for the Invites filter.
     [HttpGet]
-    public async Task<IActionResult> GetNotifications([FromQuery] bool unreadOnly = false, [FromQuery] int limit = 0)
+    public async Task<IActionResult> GetNotifications(
+        [FromQuery] bool unreadOnly = false, [FromQuery] string? type = null, [FromQuery] int limit = 0)
     {
         if (limit is < 0 or > MaxLimit)
         {
             return UnprocessableEntity($"Limit must be between 0 and {MaxLimit}.");
         }
 
-        return Ok(await notificationService.GetForUser(User.GetUserId(), unreadOnly, limit));
+        return Ok(await notificationService.GetForUser(User.GetUserId(), unreadOnly, type, limit));
     }
 
     [HttpGet("unread-count")]

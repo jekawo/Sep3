@@ -31,20 +31,23 @@
         <NavIcon Name="budget" />
         <span>Budget</span>
     </a>
-  
     <a class="sidebar__item@(BookingsActive ? " active" : "")"
        href="@BookingsHref"
        aria-current="@(BookingsActive ? "page" : null)">
         <NavIcon Name="bookings" />
         <span>Bookings</span>
     </a>
-  
     <a class="sidebar__item@(EmergencyActive ? " active" : "")"
        href="@EmergencyHref"
        aria-current="@(EmergencyActive ? "page" : null)">
         <NavIcon Name="phone" />
         <span>Emergency</span>
     </a>
+    <AuthorizeView>
+        <Authorized>
+            <NotificationLink Active="NotificationsActive" />
+        </Authorized>
+    </AuthorizeView>
 
     @* Bottom of the sidebar: who is logged in (links to Account), or sign in / sign up *@
     <AuthorizeView>
@@ -75,6 +78,7 @@
     private bool BudgetActive => Section == NavSection.Budget;
     private bool AccountActive => Section == NavSection.Account;
     private bool BookingsActive => Section == NavSection.Bookings;
+    private bool NotificationsActive => Section == NavSection.Notifications;
 
     // Same fallback: "/bookings" picks the trip itself.
     private string BookingsHref =>

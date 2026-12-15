@@ -6,33 +6,41 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens) : IUserService
+public class UserService(
+    IUserGateway users,
+    IRefreshTokenGateway refreshTokens,
+    IAccountKeyService accountKeys,
+    RevokedSessions revokedSessions,
+    IFileService files) : IUserService
 {
     private const string UsernameTaken = "The username is already taken.";
     private const string EmailTaken = "The email is already in use.";
     private const string UnknownUser = "The user does not exist.";
     private const string NothingToUpdate = "Send at least one of name, username, email or password.";
 
-    public async Task<ServiceResult> Create(CreateUserRequest request)
+    public async Task<ServiceResult<string>> Create(CreateUserRequest request)
     {
         // Two simultaneous registrations could both pass these checks,
         // so the database also requires usernames and emails to be unique.
         // A username cannot contain "@", so each lookup can only match its own kind.
         if (await users.GetByLogin(request.Username) is not null)
         {
-            return ServiceResult.Conflict(UsernameTaken);
+            return ServiceResult<string>.Failure(ServiceResult.Conflict(UsernameTaken));
         }
 
         if (await users.GetByLogin(request.Email) is not null)
         {
-            return ServiceResult.Conflict(EmailTaken);
+            return ServiceResult<string>.Failure(ServiceResult.Conflict(EmailTaken));
         }
 
         var (salt, hash) = HashPassword(request.Password);
 
-        await users.Create(new UserCreation(request.Username, request.Email, request.Name.Trim(), hash, salt));
+        var (keys, recoveryCode) = accountKeys.Create(request.Password);
 
-        return ServiceResult.Success();
+        await users.Create(
+            new UserCreation(request.Username, request.Email, request.Name.Trim(), hash, salt, keys));
+
+        return recoveryCode;
     }
 
     public async Task<ServiceResult> Update(long id, UpdateUserRequest request)
@@ -85,14 +93,24 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
         string? salt = null;
         string? hash = null;
 
+        string? wrappedKey = null;
+        string? keySalt = null;
+
         if (password is not null)
         {
             // Assigns both values from the returned tuple at once. A new password also gets a new salt.
             (salt, hash) = HashPassword(password);
+
+            // The private key is locked with the password, so it moves to the new one.
+            if (await accountKeys.OpenWithPassword(id, request.PreviousPassword) is { } privateKey)
+            {
+                (wrappedKey, keySalt) =
+                    accountKeys.WrapWithPassword(await accountKeys.Get(id), privateKey, password);
+            }
         }
 
         // Only the fields that were sent reach the data server; the rest keep their values.
-        if (!await users.Update(new UserUpdate(id, username, email, name, hash, salt)))
+        if (!await users.Update(new UserUpdate(id, username, email, name, hash, salt, wrappedKey, keySalt)))
         {
             // Cannot happen, since at least one field is set, but a silent no-op would hide a bug.
             throw new InvalidOperationException("The data server did not update the user.");
@@ -107,21 +125,79 @@ public class UserService(IUserGateway users, IRefreshTokenGateway refreshTokens)
         return ServiceResult.Success();
     }
 
-    public Task<User?> Get(long id) => users.GetById(id);
-
-    public async Task<ServiceResult> Delete(long id)
+    public async Task<string?> Recover(RecoverAccountRequest request)
     {
-        if (await users.GetById(id) is null)
+        var user = await users.GetByLogin(request.UsernameOrEmail);
+
+        if (user is null || await accountKeys.OpenWithRecoveryCode(user.Id, request.RecoveryCode) is not { } opened)
         {
-            return ServiceResult.NotFound(UnknownUser);
+            return null;
         }
 
-        // The account first: if that fails, the user stays logged in. If removing the tokens
-        // fails afterwards, they are useless, because refreshing requires the user to exist.
-        await users.Delete(id);
-        await refreshTokens.DeleteAllForUser(id);
+        var (salt, hash) = HashPassword(request.NewPassword);
+        var (wrappedKey, keySalt) = accountKeys.WrapWithPassword(opened.Keys, opened.PrivateKey, request.NewPassword);
+        var (recoveryKey, recoveryCode) = accountKeys.NewRecoveryCopy(opened.Keys, opened.PrivateKey);
 
-        return ServiceResult.Success();
+        // One update: the account is never left with a password and a key that do not match.
+        await users.Update(new UserUpdate(user.Id, null, null, null, hash, salt, wrappedKey, keySalt, recoveryKey));
+        await refreshTokens.DeleteAllForUser(user.Id);
+
+        return recoveryCode;
+    }
+
+    public async Task<ServiceResult<string>> NewRecoveryCode(long id, string password)
+    {
+        var user = await users.GetById(id);
+
+        if (user is null)
+        {
+            return ServiceResult<string>.Failure(ServiceResult.NotFound(UnknownUser));
+        }
+
+        if (!VerifyPassword(password, user) || await accountKeys.OpenWithPassword(id, password) is not { } privateKey)
+        {
+            return ServiceResult<string>.Failure(ServiceResult.Forbidden());
+        }
+
+        var (recoveryKey, recoveryCode) = accountKeys.NewRecoveryCopy(await accountKeys.Get(id), privateKey);
+
+        await users.Update(new UserUpdate(id, null, null, null, null, null,
+            RecoveryWrappedPrivateKey: recoveryKey));
+
+        return recoveryCode;
+    }
+
+    public Task<User?> Get(long id) => users.GetById(id);
+
+    public async Task<ServiceResult<List<long>>> Delete(long id, string password)
+    {
+        var user = await users.GetById(id);
+
+        if (user is null)
+        {
+            return ServiceResult<List<long>>.Failure(ServiceResult.NotFound(UnknownUser));
+        }
+
+        // Like Update: a stolen access token alone must not be enough to delete the account.
+        if (!VerifyPassword(password, user))
+        {
+            return ServiceResult<List<long>>.Failure(ServiceResult.Forbidden());
+        }
+
+        // The data server also removes the refresh tokens, in the same transaction.
+        var deletion = await users.Delete(id);
+
+        if (deletion is null)
+        {
+            return ServiceResult<List<long>>.Failure(ServiceResult.NotFound(UnknownUser));
+        }
+
+        revokedSessions.Revoke(id);
+
+        // Trips only this user was in are gone, and so are their attachments, but not their files.
+        files.DeleteStoredFiles(deletion.StoredFileNames);
+
+        return deletion.TripIds;
     }
 
     public async Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password)

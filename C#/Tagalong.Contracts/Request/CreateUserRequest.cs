@@ -27,7 +27,24 @@ public class LoginRequest
     public string Password { get; set; } = string.Empty;
 }
 
+public class RecoverAccountRequest
+{
+    public string UsernameOrEmail { get; set; } = string.Empty;
+    public string RecoveryCode { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public class NewRecoveryCodeRequest
+{
+    public string Password { get; set; } = string.Empty;
+}
+
 public class RefreshTokenRequest
 {
     public string RefreshToken { get; set; } = string.Empty;
+}
+
+public class DeleteUserRequest
+{
+    public string Password { get; set; } = string.Empty;
 }

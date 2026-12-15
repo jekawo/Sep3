@@ -35,6 +35,8 @@ public class TagalongServer
         .addService(new EmergencyContactServiceImpl(
             new EmergencyContactDAOImpl(), tripAccess))
         .addService(new StayBookingServiceImpl(new StayBookingDAOImpl(), tripAccess))
+        .addService(new BookingAttachmentServiceImpl(new BookingAttachmentDAOImpl()))
+        .addService(new KeyServiceImpl(new KeyDAOImpl()))
         .addService(new NotificationServiceImpl(new NotificationDAOImpl()))
         .build();
 

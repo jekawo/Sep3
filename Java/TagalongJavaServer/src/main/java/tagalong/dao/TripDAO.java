@@ -30,4 +30,14 @@ public interface TripDAO
 
     /** Sets the member's own budget for the trip. A null budget clears it. */
     void setMemberBudget(long tripId, long userId, Double budget) throws SQLException;
+
+    /** Replaces the trip's details, except the description, and returns the trip. */
+    Trip update(long tripId, String title, String destination, String startDate,
+                String endDate, Double budget) throws SQLException;
+
+    /**
+     * Deletes the trip. Everything that belongs to it goes with it (ON DELETE CASCADE).
+     * Returns the names of the attachment files it had, which are not in the database.
+     */
+    List<String> delete(long tripId) throws SQLException;
 }

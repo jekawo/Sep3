@@ -6,8 +6,8 @@ public interface INotificationGateway
 {
     Task<IReadOnlyList<Notification>> Create(NotificationCreation creation);
 
-    /// <summary>Newest first. A limit of 0 means the data server's default.</summary>
-    Task<IReadOnlyList<Notification>> GetForUser(long userId, bool unreadOnly, int limit);
+    /// <summary>Newest first. A limit of 0 means the data server's default, a null type means all types.</summary>
+    Task<IReadOnlyList<Notification>> GetForUser(long userId, bool unreadOnly, string? type, int limit);
 
     Task<long> CountUnread(long userId);
 
@@ -16,4 +16,11 @@ public interface INotificationGateway
 
     /// <returns>How many were unread.</returns>
     Task<long> MarkAllRead(long userId);
+
+    /// <summary>
+    /// Marks the user's unread notifications of the type as read, found by what they refer to.
+    /// A reference also covers the other notifications about the same trip.
+    /// </summary>
+    /// <returns>How many were unread.</returns>
+    Task<long> MarkReadMatching(long userId, string type, long? referenceId, long? tripId);
 }

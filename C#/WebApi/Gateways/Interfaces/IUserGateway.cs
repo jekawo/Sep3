@@ -13,5 +13,8 @@ public interface IUserGateway
     /// <summary>Changes only the fields that are set.</summary>
     /// <returns>False if nothing was changed.</returns>
     Task<bool> Update(UserUpdate update);
-    Task Delete(long id);
+
+    /// <summary>Removes the user's personal data and anonymizes the account.</summary>
+    /// <returns>See <see cref="UserDeletion"/>, or null if there is no such user.</returns>
+    Task<UserDeletion?> Delete(long id);
 }

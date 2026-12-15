@@ -7,6 +7,7 @@ main {
 /* Phones: the logged-in user's avatar in the top right corner */
 .mobile-account-bar {
     display: flex;
+    align-items: center;
     justify-content: flex-end;
     padding: var(--space-12) var(--page-margin) 0;
 }

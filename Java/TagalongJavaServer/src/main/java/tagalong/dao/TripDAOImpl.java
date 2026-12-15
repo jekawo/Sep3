@@ -85,7 +85,8 @@ public class TripDAOImpl implements TripDAO
             + "t.end_date, t.description, t.created_by, t.budget FROM trips t ";
 
     // The members of several trips in one query: "= ANY(?)" takes an array of trip ids.
-    private static final String SELECT_MEMBERS = "SELECT m.trip_id, m.user_id, u.username, m.joined_at "
+    private static final String SELECT_MEMBERS = "SELECT m.trip_id, m.user_id, "
+            + UserNames.shownUsername("u") + " AS username, m.joined_at "
             + "FROM trip_members m JOIN users u ON u.id = m.user_id "
             + "WHERE m.trip_id = ANY(?) ORDER BY m.joined_at";
 
@@ -264,6 +265,63 @@ public class TripDAOImpl implements TripDAO
             statement.setLong(1, tripId);
             statement.setLong(2, userId);
             statement.executeUpdate();
+        }
+    }
+
+    @Override
+    public Trip update(long tripId, String title, String destination, String startDate,
+                       String endDate, Double budget) throws SQLException
+    {
+        String sql = "UPDATE trips SET title = ?, destination = ?, start_date = ?, end_date = ?, budget = ? "
+                + "WHERE id = ?";
+
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql))
+        {
+            statement.setString(1, title);
+            statement.setString(2, destination.isBlank() ? null : destination);
+            statement.setDate(3, toDate(startDate));
+            statement.setDate(4, toDate(endDate));
+            if (budget == null)
+            {
+                statement.setNull(5, Types.NUMERIC);
+            }
+            else
+            {
+                statement.setBigDecimal(5, BigDecimal.valueOf(budget));
+            }
+            statement.setLong(6, tripId);
+            statement.executeUpdate();
+        }
+
+        return findById(tripId).orElseThrow();
+    }
+
+    @Override
+    public List<String> delete(long tripId) throws SQLException
+    {
+        try (Connection connection = DatabaseConnection.getConnection())
+        {
+            connection.setAutoCommit(false);
+            try
+            {
+                // Read before the delete, which removes the attachment rows.
+                List<String> storedFileNames = StoredFiles.inTrips(connection, "SELECT ?", tripId);
+
+                try (PreparedStatement statement = connection.prepareStatement("DELETE FROM trips WHERE id = ?"))
+                {
+                    statement.setLong(1, tripId);
+                    statement.executeUpdate();
+                }
+
+                connection.commit();
+                return storedFileNames;
+            }
+            catch (SQLException e)
+            {
+                connection.rollback();
+                throw e;
+            }
         }
     }
 

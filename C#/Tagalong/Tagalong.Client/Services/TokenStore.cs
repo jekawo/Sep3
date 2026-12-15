@@ -155,6 +155,9 @@ public class TokenStore
     {
         var claims = JwtHelper.GetClaims(login.Token).ToList();
 
+        // Shown to the user once, and never kept in the browser.
+        login.RecoveryCode = null;
+
         var json = JsonSerializer.Serialize(login);
 
         await js.InvokeVoidAsync(
@@ -202,6 +205,10 @@ public class TokenStore
                 await authService.LogoutAsync(
                     Tokens.RefreshToken);
             }
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            // The server could not be reached. This device is logged out either way.
         }
         finally
         {

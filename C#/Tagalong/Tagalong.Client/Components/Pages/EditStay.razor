@@ -9,6 +9,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Edit stay – TagAlong</PageTitle>
 
@@ -46,7 +47,10 @@
                   BusyText="Saving…"
                   Busy="@(saving || deleting)"
                   Error="@saveError"
-                  OnValidSubmit="SaveAsync">
+                  OnValidSubmit="SaveAsync"
+                  ExistingFiles="existingFiles"
+                  PendingFiles="pendingFiles"
+                  OnRemoveExistingFile="RemoveExistingFile">
 
             <button type="button"
                     class="delete-stay"
@@ -78,6 +82,9 @@
 
     private List<TripDto> trips = new();
     private List<UserSummaryDto> members = new();
+    private List<BookingAttachmentDto> existingFiles = new();
+    private readonly List<BookingAttachmentDto> removedFiles = new();
+    private List<PendingFile> pendingFiles = new();
 
     private bool loading = true;
     private bool saving;
@@ -91,6 +98,10 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        existingFiles.Clear();
+        removedFiles.Clear();
+        pendingFiles.Clear();
+        
         loading = true;
         loadError = null;
         saveError = null;
@@ -117,7 +128,7 @@
                 return;
             }
 
-            if (stay.CreatedBy.Id != Me.Id)
+            if (!EditRules.CanEdit(Me.Id, stay.CreatedBy.Id, stay.CreatedBy.IsDeleted))
             {
                 loadError = "Only the person who added this stay can change it.";
                 return;
@@ -141,6 +152,8 @@
                     .Select(guest => (long)guest.Id)
                     .ToList()
             };
+            existingFiles = await FileService.GetForBookingAsync(
+                "stay", StayId);
         }
         catch (Exception)
         {
@@ -158,25 +171,59 @@
 
         Nav.NavigateTo($"trips/{trip.Id}/bookings/stays");
     }
+    
+    // Marks an existing attachment for deletion when saving.
+    private void RemoveExistingFile(BookingAttachmentDto file)
+    {
+        if (saving || deleting)
+            return;
+
+        existingFiles.Remove(file);
+        removedFiles.Add(file);
+    }
 
     private async Task SaveAsync()
     {
+        if (saving || deleting)
+            return;
+
         saving = true;
         saveError = null;
 
         try
         {
             await StayBookingService.UpdateStayBookingAsync(
-                TripId,
-                StayId,
-                request
-            );
+                TripId, StayId, request);
+
+            // Delete attachments marked for removal.
+            foreach (var file in removedFiles.ToList())
+            {
+                await FileService.DeleteAsync(
+                    "stay", StayId, file.Id);
+
+                removedFiles.Remove(file);
+            }
+
+            // Upload new attachments.
+            foreach (var file in pendingFiles.ToList())
+            {
+                var uploaded = await FileService.UploadAsync(
+                    "stay",
+                    StayId,
+                    file.Name,
+                    file.ContentType,
+                    file.Content);
+
+                pendingFiles.Remove(file);
+                existingFiles.Add(uploaded);
+            }
 
             Nav.NavigateTo(ListHref);
         }
         catch (Exception)
         {
-            saveError = "We couldn't save the changes. Try again.";
+            saveError =
+                "Some changes may have been saved. Try again.";
         }
         finally
         {

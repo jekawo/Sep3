@@ -5,6 +5,7 @@
 @inject SelectedTripState State
 @inject CurrentUser Me
 @inject NavigationManager Nav
+@inject IFileClientService FileService
 
 <PageTitle>Edit travel – TagAlong</PageTitle>
 
@@ -68,8 +69,9 @@
     private List<UserSummaryDto> members = new();
     private TravelFormModel form = new();
 
-    private List<TravelFileDto> existingFiles = new();
-    private readonly List<TravelFileDto> removedFiles = new();
+    private List<BookingAttachmentDto> existingFiles = new();
+    private readonly List<BookingAttachmentDto> removedFiles = new();
+    
     private List<PendingFile> pendingFiles = new();
 
     private bool loading = true;
@@ -106,9 +108,10 @@
                 return;
             }
 
-            // Only the person who added it can change it. The API refuses it too – this just says so
+            // Only the person who added it can change it, or anyone once they have deleted their account.
+            // The API refuses it too – this just says so
             // before the form is filled in (e.g. when someone opens the /edit link directly).
-            if (travel.CreatedBy.Id != Me.Id)
+            if (!EditRules.CanEdit(Me.Id, travel.CreatedBy.Id, travel.CreatedBy.IsDeleted))
             {
                 loadError = "Only the person who added this travel can change it.";
                 return;
@@ -119,7 +122,8 @@
 
             members = trip.Participants;
             form = TravelFormModel.FromTravel(travel);
-            existingFiles = travel.Files.ToList();
+            existingFiles = await FileService.GetForBookingAsync(
+                "travel", TravelId);
         }
         catch (Exception)
         {
@@ -138,30 +142,58 @@
         Nav.NavigateTo($"trips/{trip.Id}/bookings/travel");
     }
 
-    // Only hidden here – removedFiles is what "Save changes" should delete once files are built.
-    private void RemoveExistingFile(TravelFileDto file)
+    // Marks an existing attachment for deletion when saving.
+    private void RemoveExistingFile(BookingAttachmentDto file)
     {
+        if (saving || deleting)
+            return;
+
         existingFiles.Remove(file);
         removedFiles.Add(file);
     }
 
     private async Task SaveAsync()
     {
+        if (saving || deleting)
+            return;
+
         saving = true;
         saveError = null;
 
         try
         {
-            await TravelService.UpdateTravelBookingAsync(TripId, TravelId, form.ToUpdateRequest());
+            await TravelService.UpdateTravelBookingAsync(
+                TripId, TravelId, form.ToUpdateRequest());
 
-            // TODO (files): delete removedFiles and upload pendingFiles here.
-            //               Until then, file changes on this page are not saved.
+            // Delete attachments marked for removal.
+            foreach (var file in removedFiles.ToList())
+            {
+                await FileService.DeleteAsync(
+                    "travel", TravelId, file.Id);
+
+                removedFiles.Remove(file);
+            }
+
+            // Upload new attachments.
+            foreach (var file in pendingFiles.ToList())
+            {
+                var uploaded = await FileService.UploadAsync(
+                    "travel",
+                    TravelId,
+                    file.Name,
+                    file.ContentType,
+                    file.Content);
+
+                pendingFiles.Remove(file);
+                existingFiles.Add(uploaded);
+            }
 
             Nav.NavigateTo(ListHref);
         }
         catch (Exception)
         {
-            saveError = "We couldn't save the changes. Try again.";
+            saveError =
+                "Some changes may have been saved. Try again.";
         }
         finally
         {

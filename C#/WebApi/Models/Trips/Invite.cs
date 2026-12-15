@@ -3,9 +3,11 @@ namespace WebApi.Models.Trips;
 // Invite links and direct invites are two separate things, stored separately.
 
 /// <param name="ExpiresAt">UTC.</param>
-public record InviteLink(long Id, long TripId, string Token, DateTime ExpiresAt);
+public record InviteLink(long Id, long TripId, string Token, DateTime ExpiresAt, string WrappedTripKey = "");
 
-public record InviteLinkCreation(long TripId, string Token, int ValidDays);
+/// <param name="Token">The hash of the token.</param>
+/// <param name="WrappedTripKey">The trip key, openable only with the token itself.</param>
+public record InviteLinkCreation(long TripId, string Token, int ValidDays, string WrappedTripKey);
 
 /// <param name="Recipient">An email or username.</param>
 /// <param name="ExpiresAt">UTC.</param>

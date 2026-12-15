@@ -33,6 +33,7 @@ message StayBooking {
   int64 created_by = 10;
   string created_by_name = 11;
   repeated StayGuest guests = 12;
+  bool created_by_deleted = 13;
 }
 
 message CreateStayBookingRequest {

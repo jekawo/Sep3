@@ -22,6 +22,10 @@ service NotificationService {
   rpc MarkRead(MarkReadRequest) returns (google.protobuf.Empty);
 
   rpc MarkAllRead(MarkAllReadRequest) returns (MarkAllReadResponse);
+
+  // Marks a user's notifications of one type as read, found by what they refer to. Used when the
+  // thing is handled elsewhere, such as an invite that was accepted. Returns how many were unread.
+  rpc MarkReadMatching(MarkReadMatchingRequest) returns (MarkAllReadResponse);
 }
 
 message Notification {
@@ -35,6 +39,18 @@ message Notification {
   google.protobuf.Timestamp created_at = 7;
   // Not set while the notification is unread.
   google.protobuf.Timestamp read_at = 8;
+  // The person who caused it. 0 and empty when unknown or the account is gone.
+  int64 actor_id = 9;
+  string actor_name = 10;
+  // The trip it is about, read when listing so edits show up. Empty when there is no trip.
+  string trip_title = 11;
+  // yyyy-MM-dd, empty when not set.
+  string trip_start_date = 12;
+  string trip_end_date = 13;
+  // What it refers to. For InviteReceived this is the direct invite's id, or 0.
+  int64 reference_id = 14;
+  // For InviteReceived: PENDING, ACCEPTED, DECLINED or EXPIRED. Empty for other types.
+  string invite_status = 15;
 }
 
 message CreateNotificationsRequest {
@@ -43,6 +59,12 @@ message CreateNotificationsRequest {
   string title = 3;
   string message = 4;
   int64 trip_id = 5;
+  int64 actor_id = 6;
+  // When set, an older notification of the same type for the same reference is replaced,
+  // so an invite that is sent again shows once, as new.
+  int64 reference_id = 7;
+  // Created already read, for what the user did themselves, such as joining a trip.
+  bool mark_read = 8;
 }
 
 message CreateNotificationsResponse {
@@ -54,6 +76,8 @@ message ListNotificationsRequest {
   bool unread_only = 2;
   // 0 means the default.
   int32 limit = 3;
+  // Only this type. Empty means all.
+  string type = 4;
 }
 
 message ListNotificationsResponse {
@@ -75,6 +99,14 @@ message MarkReadRequest {
 
 message MarkAllReadRequest {
   int64 user_id = 1;
+}
+
+message MarkReadMatchingRequest {
+  int64 user_id = 1;
+  string type = 2;
+  // At least one of the two must be set. Both: either one matches.
+  int64 reference_id = 3;
+  int64 trip_id = 4;
 }
 
 message MarkAllReadResponse {

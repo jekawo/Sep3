@@ -203,8 +203,7 @@
             var expense = await ExpenseService.GetExpenseByIdAsync(
                 TripId, ExpenseId);
 
-            if (expense.CreatedBy != CurrentUser.Id &&
-                expense.PaidBy.Id != CurrentUser.Id)
+            if (!ExpenseBalances.CanEdit(expense, CurrentUser.Id))
             {
                 loadError = "You do not have access to edit this expense.";
                 return;

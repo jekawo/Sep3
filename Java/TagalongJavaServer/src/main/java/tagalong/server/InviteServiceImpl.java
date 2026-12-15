@@ -15,6 +15,7 @@ import tagalong.grpc.CreateDirectInvitesRequest;
 import tagalong.grpc.CreateDirectInvitesResponse;
 import tagalong.grpc.CreateInviteLinkRequest;
 import tagalong.grpc.DirectInvite;
+import tagalong.grpc.GetInviteLinkRequest;
 import tagalong.grpc.InviteLink;
 import tagalong.grpc.InviteServiceGrpc;
 import tagalong.grpc.ListPendingInvitesRequest;
@@ -76,7 +77,8 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
                     request.getTripId(),
                     request.getRequestingUserId(),
                     request.getToken(),
-                    expiresAt));
+                    expiresAt,
+                    request.getWrappedTripKey()));
         }
         catch (StatusRuntimeException e)
         {
@@ -113,7 +115,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
                     .orElseThrow(this::unknownInvite);
             checkNotExpired(link.getExpiresAt().getSeconds());
 
-            tripDAO.addMember(link.getTripId(), request.getUserId());
+            inviteLinkDAO.join(link.getTripId(), request.getUserId(), request.getWrappedTripKey());
 
             respond(responseObserver, tripDAO.findById(link.getTripId()).orElseThrow());
         }
@@ -133,6 +135,27 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
             {
                 responseObserver.onError(internalError(e));
             }
+        }
+    }
+
+    @Override
+    public void getInviteLink(GetInviteLinkRequest request, StreamObserver<InviteLink> responseObserver)
+    {
+        try
+        {
+            InviteLink link = inviteLinkDAO.findByToken(request.getToken())
+                    .orElseThrow(this::unknownInvite);
+            checkNotExpired(link.getExpiresAt().getSeconds());
+
+            respond(responseObserver, link);
+        }
+        catch (StatusRuntimeException e)
+        {
+            responseObserver.onError(e);
+        }
+        catch (SQLException e)
+        {
+            responseObserver.onError(internalError(e));
         }
     }
 

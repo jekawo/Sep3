@@ -98,7 +98,7 @@ public class DirectInviteDAOImpl implements DirectInviteDAO
         // DISTINCT ON gives one row per trip, the newest invite first.
         // Trips the user has already joined are left out.
         String sql = "SELECT DISTINCT ON (d.trip_id) d.id, d.trip_id, d.recipient, d.created_at, "
-                + "d.expires_at, d.invited_by, i.username AS invited_by_username "
+                + "d.expires_at, d.invited_by, " + UserNames.shownUsername("i") + " AS invited_by_username "
                 + "FROM trip_direct_invites d "
                 + "JOIN users i ON i.id = d.invited_by "
                 + "JOIN users u ON " + ADDRESSED_TO_USER + " "
@@ -207,12 +207,29 @@ public class DirectInviteDAOImpl implements DirectInviteDAO
                 + "AND d.trip_id = (SELECT d.trip_id FROM trip_direct_invites d "
                 + "WHERE d.id = ? AND d.status = 'PENDING' AND " + ADDRESSED_TO_USER + ")";
 
+        // The copy of the trip key made for this invite is no longer needed.
+        String keySql = "DELETE FROM trip_keys k WHERE k.user_id = ? "
+                + "AND k.trip_id = (SELECT trip_id FROM trip_direct_invites WHERE id = ?) "
+                + "AND NOT EXISTS (SELECT 1 FROM trip_members m "
+                + "WHERE m.trip_id = k.trip_id AND m.user_id = k.user_id)";
+
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql))
         {
             statement.setLong(1, userId);
             statement.setLong(2, inviteId);
-            return statement.executeUpdate() > 0;
+            if (statement.executeUpdate() == 0)
+            {
+                return false;
+            }
+
+            try (PreparedStatement keys = connection.prepareStatement(keySql))
+            {
+                keys.setLong(1, userId);
+                keys.setLong(2, inviteId);
+                keys.executeUpdate();
+            }
+            return true;
         }
     }
 }
