@@ -40,7 +40,7 @@ public class LogoutTests
         new(new MemoryCache(new MemoryCacheOptions()), TimeProvider.System);
 
     private AuthenticationService Service() =>
-        new(new ConfigurationBuilder().Build(), users: null!, tokens, revokedSessions);
+        new(new ConfigurationBuilder().Build(), users: null!, tokens, new ServerKey(new byte[32]), revokedSessions);
 
     [Theory]
     [InlineData(false)]

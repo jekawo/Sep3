@@ -155,6 +155,9 @@ public class TokenStore
     {
         var claims = JwtHelper.GetClaims(login.Token).ToList();
 
+        // Shown to the user once, and never kept in the browser.
+        login.RecoveryCode = null;
+
         var json = JsonSerializer.Serialize(login);
 
         await js.InvokeVoidAsync(

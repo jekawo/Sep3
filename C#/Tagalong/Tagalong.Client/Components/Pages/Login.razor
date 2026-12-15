@@ -42,6 +42,12 @@
 
         <p>Plan trips together – vote, split &amp; go.</p>
 
+        @if (pendingLogin is not null)
+        {
+            <RecoveryCodeNotice Code="@(recoveryCode!)" OnDone="FinishLoginAsync" />
+        }
+        else
+        {
         <EditForm Model="@model"
                   OnValidSubmit="LoginAsync"
                   class="login-form stack">
@@ -65,7 +71,7 @@
                        Id="password"
                        ShowOptional="false"
                        For="@(() => model.Password)">
-                
+
                 <InputText type="password"
                        id="password"
                        @bind-Value="model.Password"
@@ -74,12 +80,12 @@
 
             </FormField>
 
-           
+
             @if (error is not null)
             {
                 <p class="login-error" role="alert">@error</p>
             }
-            
+
 
             <button type="submit"
                     class="btn btn--primary btn--block"
@@ -96,6 +102,11 @@
             Create account
         </a>
 
+        <a href="/recover" class="btn btn--ghost btn--block">
+            Forgot password?
+        </a>
+        }
+
     </div>
 
 </div>
@@ -105,16 +116,18 @@
     public string? ReturnUrl { get; set; }
 
     private LoginFormModel model = new();
-    
+
     private bool loading = false;
     private string? error;
-  
+    private LoginResponse? pendingLogin;
+    private string? recoveryCode;
+
 
     private async Task LoginAsync()
     {
         if (loading)
             return;
-        
+
         loading = true;
         error = null;
 
@@ -130,19 +143,19 @@
                 return;
             }
 
-            await TokenStore.SetTokensAsync(login);
-            
             model.Password = string.Empty;
 
-            if (!string.IsNullOrWhiteSpace(InviteCode))
+            // The first login since recovery codes: show the code before going on.
+            if (login.RecoveryCode is not null)
             {
-                Nav.NavigateTo(
-                    $"/invite/{Uri.EscapeDataString(InviteCode)}");
+                pendingLogin = login;
+                recoveryCode = login.RecoveryCode;
+                return;
             }
-            else
-            {
-                Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
-            }
+
+            pendingLogin = login;
+            await FinishLoginAsync();
+            pendingLogin = null;
         }
         catch (HttpRequestException e)
             when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -164,12 +177,27 @@
         }
     }
 
+    private async Task FinishLoginAsync()
+    {
+        await TokenStore.SetTokensAsync(pendingLogin!);
+
+        if (!string.IsNullOrWhiteSpace(InviteCode))
+        {
+            Nav.NavigateTo(
+                $"/invite/{Uri.EscapeDataString(InviteCode)}");
+        }
+        else
+        {
+            Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
+        }
+    }
+
     private static bool IsLocal(string? url) =>
         !string.IsNullOrEmpty(url)
         && url.StartsWith('/')
         && !url.StartsWith("//")
         && !url.StartsWith("/\\");
-    
+
     [SupplyParameterFromQuery(Name = "invite")]
     public string? InviteCode { get; set; }
 

@@ -298,13 +298,30 @@ public class TripDAOImpl implements TripDAO
     }
 
     @Override
-    public void delete(long tripId) throws SQLException
+    public List<String> delete(long tripId) throws SQLException
     {
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement("DELETE FROM trips WHERE id = ?"))
+        try (Connection connection = DatabaseConnection.getConnection())
         {
-            statement.setLong(1, tripId);
-            statement.executeUpdate();
+            connection.setAutoCommit(false);
+            try
+            {
+                // Read before the delete, which removes the attachment rows.
+                List<String> storedFileNames = StoredFiles.inTrips(connection, "SELECT ?", tripId);
+
+                try (PreparedStatement statement = connection.prepareStatement("DELETE FROM trips WHERE id = ?"))
+                {
+                    statement.setLong(1, tripId);
+                    statement.executeUpdate();
+                }
+
+                connection.commit();
+                return storedFileNames;
+            }
+            catch (SQLException e)
+            {
+                connection.rollback();
+                throw e;
+            }
         }
     }
 

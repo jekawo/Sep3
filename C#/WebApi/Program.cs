@@ -1,3 +1,6 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using WebApi.Helpers;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -58,6 +61,7 @@ public class Program
         builder.Services.AddGrpcClient<Proto.EmergencyContactService.EmergencyContactServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.StayBookingService.StayBookingServiceClient>(o => o.Address = dataServer);
         builder.Services.AddGrpcClient<Proto.BookingAttachmentService.BookingAttachmentServiceClient>(o => o.Address = dataServer);
+        builder.Services.AddGrpcClient<Proto.KeyService.KeyServiceClient>(o => o.Address = dataServer);
         
         // Services only know the gateway interfaces, so changing the registration here swaps the
         // data source without touching them. If one interface is registered twice, the last one wins.
@@ -74,6 +78,24 @@ public class Program
         builder.Services.AddScoped<IEmergencyContactGateway, GrpcEmergencyContactGateway>();
         builder.Services.AddScoped<IStayBookingGateway, GrpcStayBookingGateway>();
         builder.Services.AddScoped<IFileGateway, GrpcFileGateway>();
+        builder.Services.AddScoped<IKeyGateway, GrpcKeyGateway>();
+
+        // Read at startup, so a missing or malformed key stops the server instead of failing later.
+        var serverKey = ServerKey.From(builder.Configuration);
+        builder.Services.AddSingleton(serverKey);
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUserKey, CurrentUserKey>();
+        builder.Services.AddScoped<IAccountKeyService, AccountKeyService>();
+        builder.Services.AddScoped<ITripKeyService, TripKeyService>();
+
+        // A recovery code is far too long to guess; this also keeps the endpoint from being hammered.
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(Constants.RecoveryRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+        });
 
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddScoped<IUserService, UserService>();
@@ -141,9 +163,16 @@ public class Program
                         return Task.CompletedTask;
                     },
 
-                    // The signature and expiry are valid, but the user may have logged out since.
+                    // The signature and expiry are valid, but the user may have logged out since, and
+                    // without a readable key the user cannot open files, so they have to log in again.
                     OnTokenValidated = context =>
                     {
+                        if (context.Principal is null || KeyClaim.Read(serverKey, context.Principal) is null)
+                        {
+                            context.Fail("The token has no user key. Log in again.");
+                            return Task.CompletedTask;
+                        }
+
                         var revokedSessions = context.HttpContext.RequestServices.GetRequiredService<RevokedSessions>();
 
                         if (context.SecurityToken is not JsonWebToken token ||
@@ -175,6 +204,7 @@ public class Program
 
         // Authentication finds out who the caller is, authorization decides what they may do.
         // The order matters, because [Authorize] needs to know the user first.
+        app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
 

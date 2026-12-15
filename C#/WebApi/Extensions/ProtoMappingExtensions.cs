@@ -304,7 +304,8 @@ extension(Proto.StayBooking stay)
     extension(Proto.InviteLink link)
     {
         
-        public InviteLink ToModel() => new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime());
+        public InviteLink ToModel() =>
+            new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime(), link.WrappedTripKey);
     }
 
     extension(Proto.DirectInvite invite)

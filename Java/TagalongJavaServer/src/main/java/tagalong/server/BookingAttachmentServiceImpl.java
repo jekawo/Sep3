@@ -1,7 +1,6 @@
 
 package tagalong.server;
 
-import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import tagalong.dao.BookingAttachmentDAO;
@@ -32,7 +31,7 @@ public class BookingAttachmentServiceImpl
   @Override
   public void checkUploadAccess(
       CheckUploadAccessRequest request,
-      StreamObserver<Empty> responseObserver)
+      StreamObserver<CheckUploadAccessResponse> responseObserver)
   {
     try
     {
@@ -54,7 +53,10 @@ public class BookingAttachmentServiceImpl
         return;
       }
 
-      responseObserver.onNext(Empty.getDefaultInstance());
+      responseObserver.onNext(CheckUploadAccessResponse.newBuilder()
+          .setTripId(attachmentDAO.findTripId(
+              request.getBookingId(), request.getBookingType()))
+          .build());
       responseObserver.onCompleted();
     }
     catch (IllegalArgumentException e)

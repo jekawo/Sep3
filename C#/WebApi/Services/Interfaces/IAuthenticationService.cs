@@ -6,7 +6,8 @@ namespace WebApi.Services.Interfaces;
 public interface IAuthenticationService
 {
     /// <summary>Issues a new access token and refresh token for a user whose identity is already confirmed.</summary>
-    Task<LoginResponse> CreateLogin(User user);
+    /// <param name="privateKey">The user's opened private key, carried by both tokens.</param>
+    Task<LoginResponse> CreateLogin(User user, byte[] privateKey);
 
     /// <summary>Exchanges a refresh token for a new login. Returns null if the token cannot be used.</summary>
     Task<LoginResponse?> Refresh(string refreshToken);

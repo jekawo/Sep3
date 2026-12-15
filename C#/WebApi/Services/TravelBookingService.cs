@@ -3,12 +3,14 @@ using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Request;
 using WebApi.Extensions;
 using WebApi.Gateways.Interfaces;
+using WebApi.Models;
 using WebApi.Models.Trips;
 using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
-public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGateway trips)
+public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGateway trips,
+    IFileService fileService)
     : ITravelBookingService
 {
     private const string NotFoundMessage = "The travel does not exist.";
@@ -71,7 +73,10 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
             return failure;
         }
 
+        var files = await fileService.GetStoredFileNames(userId, bookingId, AttachmentBookingType.Travel);
+
         await travelBookings.Delete(userId, bookingId);
+        fileService.DeleteStoredFiles(files);
 
         return ServiceResult.Success();
     }

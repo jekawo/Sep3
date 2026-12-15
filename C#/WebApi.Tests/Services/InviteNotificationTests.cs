@@ -19,7 +19,10 @@ public class InviteNotificationTests
 
         public Task<InviteLink> CreateLink(long userId, InviteLinkCreation link) => throw new NotSupportedException();
 
-        public Task<Trip> AcceptLink(long userId, string token) => Task.FromResult(Joined!);
+        public Task<InviteLink> GetLink(string tokenHash) =>
+            Task.FromResult(new InviteLink(1, Joined?.Id ?? 0, tokenHash, DateTime.UtcNow.AddDays(1), "wrapped"));
+
+        public Task<Trip> AcceptLink(long userId, string tokenHash, string wrappedTripKey) => Task.FromResult(Joined!);
 
         public Task<IReadOnlyList<DirectInvite>> CreateDirect(long userId, DirectInviteCreation invites) =>
             Task.FromResult<IReadOnlyList<DirectInvite>>(Created);
@@ -64,7 +67,7 @@ public class InviteNotificationTests
 
         public Task<bool> Update(UserUpdate update) => throw new NotSupportedException();
 
-        public Task<List<long>?> Delete(long id) => throw new NotSupportedException();
+        public Task<UserDeletion?> Delete(long id) => throw new NotSupportedException();
     }
 
     private sealed class FakeNotifier : ITripNotifier
@@ -115,7 +118,7 @@ public class InviteNotificationTests
         var invites = new FakeInvites();
         var notifications = new RecordingNotifications();
 
-        return (new InviteService(invites, new FakeUsers(logins ?? []), new FakeNotifier(), notifications),
+        return (new InviteService(invites, new FakeUsers(logins ?? []), new FakeNotifier(), notifications, new StubTripKeys()),
             invites, notifications);
     }
 

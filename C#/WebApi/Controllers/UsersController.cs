@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
+using Tagalong.Contracts.Response;
 using WebApi.Extensions;
 using WebApi.Services;
 using WebApi.Services.Interfaces;
@@ -19,7 +21,8 @@ public class UsersController(
     IUserService userService,
     IAuthenticationService authenticationService,
     IInviteService inviteService,
-    ITripNotifier notifier) : ControllerBase
+    ITripNotifier notifier,
+    IAccountKeyService accountKeys) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
@@ -31,7 +34,9 @@ public class UsersController(
 
         var result = await userService.Create(request);
 
-        return result.Succeeded ? Created() : this.Failure(result);
+        return result.Succeeded
+            ? StatusCode(StatusCodes.Status201Created, new RecoveryCodeResponse(result.Value!))
+            : this.Failure(result);
     }
 
     [HttpGet("me")]
@@ -103,7 +108,42 @@ public class UsersController(
             return Unauthorized();
         }
 
-        return Ok(await authenticationService.CreateLogin(user));
+        // The password is only here now, so this is where the private key is opened.
+        var unlocked = await accountKeys.Unlock(user.Id, request.Password);
+        var login = await authenticationService.CreateLogin(user, unlocked.PrivateKey);
+        login.RecoveryCode = unlocked.RecoveryCode;
+
+        return Ok(login);
+    }
+
+    // No [Authorize]: the caller has forgotten the password. The recovery code proves who they are.
+    [HttpPost("recover")]
+    [EnableRateLimiting(Constants.RecoveryRateLimit)]
+    public async Task<IActionResult> Recover([FromBody] RecoverAccountRequest request)
+    {
+        if (!request.Validate(ModelState))
+        {
+            return UnprocessableEntity(ModelState);
+        }
+
+        // One answer for an unknown user and a wrong code.
+        var recoveryCode = await userService.Recover(request);
+
+        return recoveryCode is null ? Unauthorized() : Ok(new RecoveryCodeResponse(recoveryCode));
+    }
+
+    [HttpPost("recovery-code")]
+    [Authorize]
+    public async Task<IActionResult> NewRecoveryCode([FromBody] NewRecoveryCodeRequest request)
+    {
+        if (!request.Validate(ModelState))
+        {
+            return UnprocessableEntity(ModelState);
+        }
+
+        var result = await userService.NewRecoveryCode(User.GetUserId(), request.Password);
+
+        return result.Succeeded ? Ok(new RecoveryCodeResponse(result.Value!)) : this.Failure(result);
     }
 
     [HttpGet("invites/pending")]

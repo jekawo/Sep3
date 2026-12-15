@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 using Tagalong.Contracts.Response;
@@ -19,16 +20,17 @@ public class TripDeletionTests
     {
         public List<(long UserId, long TripId)> Deleted { get; } = [];
         public bool Refuse { get; set; }
+        public List<string> StoredFileNames { get; } = ["a.bin", "b.bin"];
 
         public Task<IReadOnlyList<Trip>> GetForUser(long userId) =>
             Task.FromResult<IReadOnlyList<Trip>>(
                 [new(7, "Rome", null, null, null, null, null, 1, [new(1, "anna"), new(2, "bo")])]);
 
-        public Task Delete(long userId, long tripId)
+        public Task<IReadOnlyList<string>> Delete(long userId, long tripId)
         {
             if (Refuse) throw new InvalidOperationException("refused");
             Deleted.Add((userId, tripId));
-            return Task.CompletedTask;
+            return Task.FromResult<IReadOnlyList<string>>(StoredFileNames);
         }
 
         public List<(long UserId, TripUpdate Trip)> Updated { get; } = [];
@@ -94,9 +96,10 @@ public class TripDeletionTests
     private readonly RecordingNotifications notifications = new();
     private readonly FakeTrips trips = new();
     private readonly RecordingNotifier notifier = new();
+    private readonly RecordingFiles files = new();
 
     private TripsController Controller() =>
-        new(new TripService(trips), notifier, notifications)
+        new(new TripService(trips, new StubTripKeys(), files, NullLogger<TripService>.Instance), notifier, notifications)
         {
             ControllerContext = new ControllerContext
             {
@@ -114,6 +117,7 @@ public class TripDeletionTests
 
         Assert.IsType<NoContentResult>(result);
         Assert.Equal([(1L, 7L)], trips.Deleted);
+        Assert.Equal(["a.bin", "b.bin"], files.Deleted);
         Assert.Equal(["boot 7 1", "Trips 1", "boot 7 2", "Trips 2"], notifier.Calls);
 
         // Only the others are notified, without a trip id.
@@ -129,6 +133,8 @@ public class TripDeletionTests
         trips.Refuse = true;
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Controller().DeleteTrip(7));
+
+        Assert.Empty(files.Deleted);
         Assert.Empty(notifier.Calls);
         Assert.Empty(notifications.Sent);
     }

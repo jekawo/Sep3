@@ -23,6 +23,15 @@ public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAcc
             await client.SendAuthorizedAsync(tokenStore, HttpMethod.Put, "/api/users", request);
     }
 
+    public async Task<string> NewRecoveryCodeAsync(string password)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Post, "/api/users/recovery-code", new NewRecoveryCodeRequest { Password = password });
+
+        return (await response.Content.ReadFromJsonAsync<RecoveryCodeResponse>())?.RecoveryCode
+               ?? throw new Exception("The response had no recovery code");
+    }
+
     public async Task DeleteAsync(string password)
     {
         using HttpResponseMessage response =

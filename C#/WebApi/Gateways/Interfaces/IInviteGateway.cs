@@ -6,8 +6,11 @@ public interface IInviteGateway
 {
     Task<InviteLink> CreateLink(long userId, InviteLinkCreation link);
 
-    /// <summary>Adds the user to the trip the token belongs to.</summary>
-    Task<Trip> AcceptLink(long userId, string token);
+    /// <param name="tokenHash">Links are stored by the hash of their token.</param>
+    Task<InviteLink> GetLink(string tokenHash);
+
+    /// <summary>Adds the user to the trip the token belongs to, with their copy of the trip key.</summary>
+    Task<Trip> AcceptLink(long userId, string tokenHash, string wrappedTripKey);
 
     Task<IReadOnlyList<DirectInvite>> CreateDirect(long userId, DirectInviteCreation invites);
 

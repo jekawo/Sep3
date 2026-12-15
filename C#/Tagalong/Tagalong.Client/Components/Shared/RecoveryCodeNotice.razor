@@ -1,0 +1,44 @@
+@* Shows a recovery code once, with what it is for. OnDone is called when the user says they have saved it. *@
+@inject IJSRuntime JS
+
+<div class="recovery-code stack">
+    <h2>Save your recovery code</h2>
+
+    <p class="text-small">
+        If you forget your password, this code is the only way back into your account and your files.
+        It is not shown again.
+    </p>
+
+    <code class="recovery-code__value">@Code</code>
+
+    <p class="text-small text-muted">
+        Lose both the password and the code, and files in trips where you are the only member are gone for good.
+    </p>
+
+    <button type="button" class="btn btn--secondary btn--block" @onclick="CopyAsync">
+        @(copied ? "Copied" : "Copy code")
+    </button>
+
+    <button type="button" class="btn btn--primary btn--block" @onclick="OnDone">I have saved it</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = string.Empty;
+
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private bool copied;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Code);
+            copied = true;
+        }
+        catch (JSException)
+        {
+            // Not allowed by the browser. The code is on screen and can be selected by hand.
+        }
+    }
+}

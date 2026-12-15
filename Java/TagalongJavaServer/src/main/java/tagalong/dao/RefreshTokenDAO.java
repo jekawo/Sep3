@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface RefreshTokenDAO
 {
-    void create(long userId, String tokenHash, Instant expiresAt) throws SQLException;
+    void create(long userId, String tokenHash, Instant expiresAt, String wrappedPrivateKey) throws SQLException;
 
     Optional<RefreshToken> findByHash(String tokenHash) throws SQLException;
 

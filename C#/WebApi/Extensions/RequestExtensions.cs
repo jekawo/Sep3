@@ -74,6 +74,33 @@ public static class RequestExtensions
         }
     }
 
+    extension(RecoverAccountRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.UsernameOrEmail, nameof(request.UsernameOrEmail),
+                "Username or email is required.");
+            Require(modelState, request.RecoveryCode, nameof(request.RecoveryCode), "Recovery code is required.");
+
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || !PasswordRegex.IsMatch(request.NewPassword))
+            {
+                modelState.AddModelError(nameof(request.NewPassword), PasswordRule);
+            }
+
+            return modelState.IsValid;
+        }
+    }
+
+    extension(NewRecoveryCodeRequest request)
+    {
+        public bool Validate(ModelStateDictionary modelState)
+        {
+            Require(modelState, request.Password, nameof(request.Password), "Password is required.");
+
+            return modelState.IsValid;
+        }
+    }
+
     extension(LoginRequest request)
     {
         public bool Validate(ModelStateDictionary modelState)

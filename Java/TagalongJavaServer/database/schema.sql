@@ -231,5 +231,31 @@ CREATE INDEX IF NOT EXISTS travel_bookings_trip_id ON travel_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS travel_booking_travellers_user_id ON travel_booking_travellers (user_id);
 CREATE INDEX IF NOT EXISTS stay_bookings_trip_id ON stay_bookings (trip_id);
 CREATE INDEX IF NOT EXISTS stay_booking_guests_user_id ON stay_booking_guests (user_id);
+-- Encrypted attachments, see docs/file-encryption-design.md. All keys are stored encrypted.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS public_key TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS wrapped_private_key TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS key_salt TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_wrapped_private_key TEXT;
+
+ALTER TABLE refresh_tokens ADD COLUMN IF NOT EXISTS wrapped_private_key TEXT;
+
+-- One copy of the trip's key per member, and per invited user.
+CREATE TABLE IF NOT EXISTS trip_keys (
+    trip_id        BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
+    user_id        BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    wrapped_key    TEXT NOT NULL,
+    -- True for users who had no key pair yet. Replaced at their next login.
+    server_wrapped BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (trip_id, user_id)
+);
+
+-- Invite link tokens are stored as hashes from here on. Links made before have no wrapped key,
+-- so people joining through them could not open files: they are removed.
+ALTER TABLE trip_invite_links ADD COLUMN IF NOT EXISTS wrapped_trip_key TEXT;
+DELETE FROM trip_invite_links WHERE wrapped_trip_key IS NULL;
+
+-- Fails if unencrypted attachments exist. Delete them first.
+ALTER TABLE booking_attachments ADD COLUMN IF NOT EXISTS wrapped_file_key TEXT NOT NULL;
+
 CREATE INDEX IF NOT EXISTS booking_attachments_stay_id ON booking_attachments (stay_booking_id);
 CREATE INDEX IF NOT EXISTS booking_attachments_travel_id ON booking_attachments (travel_booking_id);

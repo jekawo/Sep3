@@ -56,7 +56,9 @@ public static class BookingAttachmentExtensions
             SizeBytes = attachment.SizeBytes,
             UploadedBy = attachment.UploadedBy,
             UploaderName = attachment.UploaderName,
-            UploadedAt = attachment.UploadedAt.ToDateTime()
+            UploadedAt = attachment.UploadedAt.ToDateTime(),
+            TripId = attachment.TripId,
+            WrappedFileKey = attachment.WrappedFileKey
         };
     }
     

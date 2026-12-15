@@ -15,6 +15,6 @@ public interface IUserGateway
     Task<bool> Update(UserUpdate update);
 
     /// <summary>Removes the user's personal data and anonymizes the account.</summary>
-    /// <returns>The trips the user is still a member of, or null if there is no such user.</returns>
-    Task<List<long>?> Delete(long id);
+    /// <returns>See <see cref="UserDeletion"/>, or null if there is no such user.</returns>
+    Task<UserDeletion?> Delete(long id);
 }

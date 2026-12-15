@@ -65,6 +65,11 @@ public class HttpFileService(
 
         using var response = await client.SendAsync(request);
 
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await tokenStore.ClearTokensAsync();
+        }
+
         response.EnsureSuccessStatusCode();
 
         return await response.Content

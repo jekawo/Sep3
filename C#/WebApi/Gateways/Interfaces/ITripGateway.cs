@@ -19,5 +19,6 @@ public interface ITripGateway
     Task<Trip> Update(long userId, TripUpdate trip);
 
     /// <summary>Deletes the trip. Fails with an RpcException unless the user created it.</summary>
-    Task Delete(long userId, long tripId);
+    /// <returns>The names of the attachment files the trip had, for the caller to remove.</returns>
+    Task<IReadOnlyList<string>> Delete(long userId, long tripId);
 }

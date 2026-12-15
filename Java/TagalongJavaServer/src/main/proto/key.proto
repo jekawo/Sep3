@@ -1,0 +1,90 @@
+syntax = "proto3";
+
+package tagalong;
+
+option java_multiple_files = true;
+option java_package = "tagalong.grpc";
+option csharp_namespace = "Tagalong.Grpc";
+
+import "google/protobuf/empty.proto";
+
+// Stores keys for encrypted attachments. Every key arrives already encrypted:
+// the data server does no cryptography.
+service KeyService {
+  // NOT_FOUND if the user does not exist. The fields are empty for a user without keys.
+  rpc GetUserKeys(UserKeysRequest) returns (UserKeys);
+  // Saves the keys only if the user has none, and returns the keys that are stored afterwards.
+  rpc SetUserKeysIfNone(SetUserKeysRequest) returns (UserKeys);
+
+  // NOT_FOUND if the user has no copy.
+  rpc GetTripKey(TripKeyRequest) returns (TripKey);
+  // The members and the people with an open invite.
+  rpc ListTripKeyRecipients(ListTripKeyRecipientsRequest) returns (ListTripKeyRecipientsResponse);
+  // Saves a trip's first copies, unless the trip already has a key.
+  rpc CreateTripKeys(CreateTripKeysRequest) returns (CreateTripKeysResponse);
+  // PERMISSION_DENIED unless the requesting user has a copy for every trip.
+  rpc SaveTripKeys(SaveTripKeysRequest) returns (google.protobuf.Empty);
+  rpc ListServerWrappedTripKeys(UserKeysRequest) returns (ListTripKeysResponse);
+  // Only replaces a copy that is still marked server wrapped.
+  rpc ReplaceServerWrappedTripKey(TripKey) returns (google.protobuf.Empty);
+}
+
+message UserKeys {
+  string public_key = 1;
+  string wrapped_private_key = 2;
+  string key_salt = 3;
+  string recovery_wrapped_private_key = 4;
+}
+
+message UserKeysRequest {
+  int64 user_id = 1;
+}
+
+message SetUserKeysRequest {
+  int64 user_id = 1;
+  UserKeys keys = 2;
+}
+
+message TripKey {
+  int64 trip_id = 1;
+  int64 user_id = 2;
+  string wrapped_key = 3;
+  bool server_wrapped = 4;
+}
+
+message TripKeyRequest {
+  int64 trip_id = 1;
+  int64 user_id = 2;
+}
+
+message ListTripKeyRecipientsRequest {
+  int64 trip_id = 1;
+}
+
+message TripKeyRecipient {
+  int64 user_id = 1;
+  // Empty for a user without a key pair.
+  string public_key = 2;
+}
+
+message ListTripKeyRecipientsResponse {
+  repeated TripKeyRecipient recipients = 1;
+}
+
+message CreateTripKeysRequest {
+  int64 trip_id = 1;
+  repeated TripKey keys = 2;
+}
+
+message CreateTripKeysResponse {
+  bool created = 1;
+}
+
+message SaveTripKeysRequest {
+  int64 requesting_user_id = 1;
+  repeated TripKey keys = 2;
+}
+
+message ListTripKeysResponse {
+  repeated TripKey keys = 1;
+}

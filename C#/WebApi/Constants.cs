@@ -7,8 +7,10 @@ public class Constants
     public const string JwtIssuer = "Jwt:Issuer";
     public const string JwtKey = "Jwt:Key";
     public const string JwtAudience = "Jwt:Audience";
+    public const string FileServerKey = "FileKeys:ServerKey";
 
     public const string HubPath = "/hub";
+    public const string RecoveryRateLimit = "recovery";
 
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
 

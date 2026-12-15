@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using WebApi.Gateways.Interfaces;
 using WebApi.Models;
 using WebApi.Services;
+using WebApi.Services.Interfaces;
+using WebApi.Helpers;
 
 namespace WebApi.Tests.Services;
 
@@ -33,6 +35,7 @@ public class FileServiceTests : IDisposable
             configuration,
             new TestEnvironment(),
             gateway,
+            new FakeTripKeys(),
             NullLogger<FileService>.Instance);
     }
 
@@ -131,10 +134,9 @@ public class FileServiceTests : IDisposable
         Assert.Equal(5242880L, result.SizeBytes);
         Assert.Equal(1, gateway.CreateCalls);
 
-        Assert.Equal(
-            content,
-            await File.ReadAllBytesAsync(
-                Path.Combine(storagePath, result.StoredFileName)));
+        var (stored, _) = await service.Open(4, 5, AttachmentBookingType.Travel, result.Id);
+
+        Assert.Equal(content, ((MemoryStream)stored).ToArray());
     }
 
     [Fact]
@@ -265,14 +267,14 @@ public class FileServiceTests : IDisposable
 
         private BookingAttachment? attachment;
 
-        public Task CheckUploadAccess(
+        public Task<long> CheckUploadAccess(
             long userId,
             long bookingId,
             AttachmentBookingType bookingType)
         {
             return AccessError is null
-                ? Task.CompletedTask
-                : Task.FromException(AccessError);
+                ? Task.FromResult(5L)
+                : Task.FromException<long>(AccessError);
         }
 
         public Task<BookingAttachment> Create(
@@ -299,7 +301,9 @@ public class FileServiceTests : IDisposable
                 ContentType = file.ContentType,
                 SizeBytes = file.SizeBytes,
                 UploadedBy = userId,
-                UploadedAt = DateTime.UtcNow
+                UploadedAt = DateTime.UtcNow,
+                TripId = 5,
+                WrappedFileKey = file.WrappedFileKey
             };
 
             return Task.FromResult(attachment);
@@ -319,7 +323,7 @@ public class FileServiceTests : IDisposable
             AttachmentBookingType bookingType,
             long attachmentId)
         {
-            throw new NotImplementedException();
+            return Task.FromResult(attachment!);
         }
 
         public Task<string> Delete(
@@ -333,6 +337,40 @@ public class FileServiceTests : IDisposable
             return Task.FromResult(
                 attachment!.StoredFileName);
         }
+    }
+
+    private sealed class FakeTripKeys : ITripKeyService
+    {
+        private readonly byte[] key = FileCrypto.NewKey();
+
+        public Task<byte[]> GetKey(long userId, long tripId) => Task.FromResult(key);
+
+        public Task ShareWith(long userId, long tripId, IReadOnlyCollection<long> recipientIds) =>
+            throw new NotImplementedException();
+
+        public Task<string> WrapForLink(long userId, long tripId, string token) =>
+            throw new NotImplementedException();
+
+        public Task<string> WrapForNewMember(long userId, long tripId, string token, string wrappedForLink) =>
+            throw new NotImplementedException();
+    }
+
+    [Fact]
+    public async Task Upload_StoresTheFileEncrypted_AndOpenReturnsTheOriginal()
+    {
+        var attachment = await service.Upload(
+            1, 2, AttachmentBookingType.Stay,
+            CreateFile("test.pdf", "application/pdf", PdfContent()));
+
+        var stored = await File.ReadAllBytesAsync(
+            Directory.EnumerateFiles(storagePath).Single());
+        var (content, _) = await service.Open(1, 2, AttachmentBookingType.Stay, attachment.Id);
+        using var opened = new MemoryStream();
+        await content.CopyToAsync(opened);
+
+        Assert.Equal(-1, stored.AsSpan().IndexOf("%PDF"u8));
+        Assert.Equal(PdfContent(), opened.ToArray());
+        Assert.Equal(PdfContent().Length, attachment.SizeBytes);
     }
 
     private sealed class TestEnvironment : IWebHostEnvironment

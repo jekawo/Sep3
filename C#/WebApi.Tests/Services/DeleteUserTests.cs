@@ -12,14 +12,15 @@ public class DeleteUserTests
     {
         public User? User { get; set; }
         public List<long> TripIds { get; } = [3, 5];
+        public List<string> StoredFileNames { get; } = ["a.bin", "b.bin"];
         public List<long> Deleted { get; } = [];
 
         public Task<User?> GetById(long id) => Task.FromResult(User?.Id == id ? User : null);
 
-        public Task<List<long>?> Delete(long id)
+        public Task<UserDeletion?> Delete(long id)
         {
             Deleted.Add(id);
-            return Task.FromResult<List<long>?>(TripIds);
+            return Task.FromResult<UserDeletion?>(new UserDeletion(TripIds, StoredFileNames));
         }
 
         public Task<User?> GetByLogin(string usernameOrEmail) => throw new NotImplementedException();
@@ -28,6 +29,7 @@ public class DeleteUserTests
     }
 
     private readonly FakeUsers users = new();
+    private readonly RecordingFiles files = new();
     private readonly RevokedSessions revokedSessions =
         new(new MemoryCache(new MemoryCacheOptions()), TimeProvider.System);
 
@@ -44,7 +46,7 @@ public class DeleteUserTests
         };
     }
 
-    private UserService Service() => new(users, refreshTokens: null!, revokedSessions);
+    private UserService Service() => new(users, refreshTokens: null!, accountKeys: null!, revokedSessions, files);
 
     [Fact]
     public async Task Delete_WithTheRightPassword_DeletesRevokesAndReturnsTheTrips()
@@ -54,6 +56,7 @@ public class DeleteUserTests
         Assert.True(result.Succeeded);
         Assert.Equal([3L, 5L], result.Value);
         Assert.Equal([7L], users.Deleted);
+        Assert.Equal(["a.bin", "b.bin"], files.Deleted);
         Assert.True(revokedSessions.IsRevoked(7, DateTime.UtcNow.AddMinutes(-1)));
     }
 

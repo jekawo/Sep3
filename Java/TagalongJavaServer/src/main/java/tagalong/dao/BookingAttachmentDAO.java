@@ -16,6 +16,12 @@ public interface BookingAttachmentDAO
       long userId
   ) throws SQLException;
 
+  // The trip the booking belongs to.
+  long findTripId(
+      long bookingId,
+      AttachmentBookingType bookingType
+  ) throws SQLException;
+
   BookingAttachment create(
       CreateAttachmentRequest request
   ) throws SQLException;
