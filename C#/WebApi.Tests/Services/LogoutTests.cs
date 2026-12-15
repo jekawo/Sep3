@@ -37,7 +37,7 @@ public class LogoutTests
     private readonly FakeTokens tokens = new();
 
     private AuthenticationService Service() =>
-        new(new ConfigurationBuilder().Build(), users: null!, tokens);
+        new(new ConfigurationBuilder().Build(), users: null!, tokens, new ServerKey(new byte[32]));
 
     [Theory]
     [InlineData(false)]
