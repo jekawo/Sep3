@@ -45,13 +45,3 @@
     </div>
 
 </article>
-
-@code {
-    [Parameter, EditorRequired]
-    public PendingInviteResponse Invite { get; set; } = default!;
-
-    [Parameter]
-    public EventCallback OnDecline { get; set; }
-
-    private string Meta => TripFormatting.Meta(Invite.Trip);
-}

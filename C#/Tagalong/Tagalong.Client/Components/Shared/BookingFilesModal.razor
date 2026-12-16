@@ -1,8 +1,4 @@
-
 @using Tagalong.Client.Services.Interfaces
-@inject IFileClientService FileService
-@inject IJSRuntime JS
-
 @* Displays booking attachments for authorized participants. *@
 <Modal Show="@Show" OnClose="@OnClose" Width="420px">
 
@@ -72,42 +68,3 @@
         <p class="validation-message">@openError</p>
     }
 </Modal>
-
-@code {
-    [Parameter] public bool Show { get; set; }
-
-    [Parameter] public bool Loading { get; set; }
-
-    [Parameter] public string? Error { get; set; }
-
-    [Parameter]
-    public List<BookingAttachmentDto> Files { get; set; } = new();
-
-    [Parameter] public EventCallback OnClose { get; set; }
-
-    private bool openingFile;
-    private string? openError;
-
-    private async Task OpenFileAsync(BookingAttachmentDto file)
-    {
-        if (openingFile)
-            return;
-
-        openingFile = true;
-        openError = null;
-
-        try
-        {
-            await AttachmentDownloadHelper.DownloadAsync(
-                FileService, JS, file);
-        }
-        catch (Exception)
-        {
-            openError = "We couldn't open the attachment. Try again.";
-        }
-        finally
-        {
-            openingFile = false;
-        }
-    }
-}

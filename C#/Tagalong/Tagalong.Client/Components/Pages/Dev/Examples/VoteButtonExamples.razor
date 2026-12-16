@@ -14,14 +14,3 @@
         <VoteButton Count="count" HasVoted="hasVoted" OnToggle="Toggle" />
     </div>
 </section>
-
-@code {
-    private int count = 3;
-    private bool hasVoted;
-
-    private void Toggle()
-    {
-        hasVoted = !hasVoted;
-        count += hasVoted ? 1 : -1;
-    }
-}

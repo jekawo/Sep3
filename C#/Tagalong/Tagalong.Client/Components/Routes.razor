@@ -1,8 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Components.Authorization
 @using Tagalong.Client.Helpers
 
-@inject TokenStore Session
-
 @if (!initialized)
 {
     @if (error is not null)
@@ -48,39 +46,4 @@ else
 
         </Router>
         </CascadingAuthenticationState>
-}
-
-@code {
-    private bool initialized;
-    private string? error;
-
-    protected override async Task OnAfterRenderAsync(
-        bool firstRender)
-    {
-        if (firstRender)
-        {
-            await InitializeSessionAsync();
-        }
-    }
-
-    private async Task InitializeSessionAsync()
-    {
-        error = null;
-
-        try
-        {
-            await Session.InitializeAsync();
-
-            initialized = true;
-        }
-        catch (Exception)
-        {
-            error = "Unable to initialize session. Please try again.";
-        }
-
-        StateHasChanged();
-    }
-
-    private static bool IsPublic(RouteData routeData) =>
-        routeData.PageType.IsDefined(typeof(PublicPageAttribute), inherit: true);
 }

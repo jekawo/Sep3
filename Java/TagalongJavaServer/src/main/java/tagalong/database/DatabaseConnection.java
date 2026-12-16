@@ -57,17 +57,13 @@ public final class DatabaseConnection
     {
       if (dataSource == null)
       {
-        String url = System.getenv("DB_URL");
-        if (url == null || url.isBlank())
-        {
-          throw new SQLException("DB_URL is not set");
-        }
+        ConnectionSettings settings = ConnectionSettings.fromEnvironment();
 
         HikariConfig config = new HikariConfig();
         config.setPoolName("tagalong");
-        config.setJdbcUrl(url);
-        config.setUsername(System.getenv("DB_USER"));
-        config.setPassword(System.getenv("DB_PASSWORD"));
+        config.setJdbcUrl(settings.jdbcUrl());
+        config.setUsername(settings.user());
+        config.setPassword(settings.password());
         config.setMaximumPoolSize(MAX_CONNECTIONS);
         config.setConnectionTimeout(WAIT_MILLIS);
         // Start even when the database is down: getConnection() then fails with an

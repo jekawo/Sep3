@@ -2,11 +2,6 @@
 @attribute [PublicPage]
 @layout AuthLayout
 @using Tagalong.Client.Services.Interfaces
-@inject IAuthService AuthService
-@inject TokenStore TokenStore
-@inject NavigationManager Nav
-
-
 <div class="login-container">
 
     <div class="travel-section">
@@ -41,6 +36,11 @@
         </div>
 
         <p>Plan trips together – vote, split &amp; go.</p>
+
+        @if (Registered && pendingLogin is null)
+        {
+            <p class="login-success" role="status">Your account is created. Log in to get started.</p>
+        }
 
         @if (pendingLogin is not null)
         {
@@ -80,12 +80,10 @@
 
             </FormField>
 
-
             @if (error is not null)
             {
                 <p class="login-error" role="alert">@error</p>
             }
-
 
             <button type="submit"
                     class="btn btn--primary btn--block"
@@ -94,7 +92,6 @@
                 @(loading ? "Logging in..." : "Log in")
 
             </button>
-
 
         </EditForm>
 
@@ -110,99 +107,3 @@
     </div>
 
 </div>
-
-@code {
-    [Parameter, SupplyParameterFromQuery]
-    public string? ReturnUrl { get; set; }
-
-    private LoginFormModel model = new();
-
-    private bool loading = false;
-    private string? error;
-    private LoginResponse? pendingLogin;
-    private string? recoveryCode;
-
-
-    private async Task LoginAsync()
-    {
-        if (loading)
-            return;
-
-        loading = true;
-        error = null;
-
-        try
-        {
-            LoginResponse login = await AuthService.LoginAsync(
-                model.Username,
-                model.Password);
-
-            if (login.Expiry <= DateTime.UtcNow)
-            {
-                error = "The login token has expired.";
-                return;
-            }
-
-            model.Password = string.Empty;
-
-            // The first login since recovery codes: show the code before going on.
-            if (login.RecoveryCode is not null)
-            {
-                pendingLogin = login;
-                recoveryCode = login.RecoveryCode;
-                return;
-            }
-
-            pendingLogin = login;
-            await FinishLoginAsync();
-            pendingLogin = null;
-        }
-        catch (HttpRequestException e)
-            when(e.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-        {
-            error = "Incorrect username or password.";
-        }
-        catch (HttpRequestException e)
-            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
-        {
-            error = "Please check your login details.";
-        }
-        catch (Exception)
-        {
-            error = "Unable to log in. Please try again.";
-        }
-        finally
-        {
-            loading = false;
-        }
-    }
-
-    private async Task FinishLoginAsync()
-    {
-        await TokenStore.SetTokensAsync(pendingLogin!);
-
-        if (!string.IsNullOrWhiteSpace(InviteCode))
-        {
-            Nav.NavigateTo(
-                $"/invite/{Uri.EscapeDataString(InviteCode)}");
-        }
-        else
-        {
-            Nav.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl! : "/trips", replace: true);
-        }
-    }
-
-    private static bool IsLocal(string? url) =>
-        !string.IsNullOrEmpty(url)
-        && url.StartsWith('/')
-        && !url.StartsWith("//")
-        && !url.StartsWith("/\\");
-
-    [SupplyParameterFromQuery(Name = "invite")]
-    public string? InviteCode { get; set; }
-
-    private string RegisterUrl =>
-        string.IsNullOrWhiteSpace(InviteCode)
-            ? "/register"
-            : $"/register?invite={Uri.EscapeDataString(InviteCode)}";
-}
