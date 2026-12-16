@@ -24,14 +24,3 @@
         <button type="submit" class="btn btn--secondary">Check</button>
     </EditForm>
 </section>
-
-@code {
-    private ExampleModel example = new();
-
-    private class ExampleModel
-    {
-        [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "Please enter a name.")]
-        public string? Name { get; set; }
-        public string? Destination { get; set; }
-    }
-}

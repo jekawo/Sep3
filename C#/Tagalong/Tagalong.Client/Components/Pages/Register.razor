@@ -1,12 +1,8 @@
-
 @page "/register"
 @attribute [PublicPage]
 @layout AuthLayout
 
 @using Tagalong.Client.Services.Interfaces
-
-@inject IAuthService AuthService
-@inject NavigationManager Nav
 
 <div class="register-container">
 
@@ -38,7 +34,7 @@
 
         @if (recoveryCode is not null)
         {
-            <RecoveryCodeNotice Code="@recoveryCode" OnDone="@(() => Nav.NavigateTo(LoginUrl))" />
+            <RecoveryCodeNotice Code="@recoveryCode" OnDone="@(() => Nav.NavigateTo(LoginAfterSignupUrl))" />
         }
         else
         {
@@ -149,61 +145,3 @@
     </div>
 
 </div>
-
-@code {
-    private RegisterFormModel model = new();
-
-    private bool loading = false;
-    private string? error;
-    private string? recoveryCode;
-
-    private async Task RegisterAsync()
-    {
-        if (loading)
-            return;
-
-        loading = true;
-        error = null;
-
-        try
-        {
-            recoveryCode = await AuthService.RegisterAsync(
-                model.Name,
-                model.Username,
-                model.Email,
-                model.Password);
-        }
-        catch (HttpRequestException e)
-            when (e.StatusCode == System.Net.HttpStatusCode.Conflict)
-        {
-            error = "That username or email is already in use.";
-        }
-        catch (HttpRequestException e)
-            when (e.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity)
-        {
-            error = "Please check your registration details.";
-        }
-        catch (Exception)
-        {
-            error = "Unable to create account. Please try again.";
-        }
-        finally
-        {
-            loading = false;
-        }
-
-        if (error is null)
-        {
-            model.Password = string.Empty;
-            model.RepeatPassword = string.Empty;
-        }
-    }
-    
-    [SupplyParameterFromQuery(Name = "invite")]
-    public string? InviteCode { get; set; }
-
-    private string LoginUrl =>
-        string.IsNullOrWhiteSpace(InviteCode)
-            ? "/login"
-            : $"/login?invite={Uri.EscapeDataString(InviteCode)}";
-}

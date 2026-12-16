@@ -14,20 +14,3 @@
 
     <span class="settings-row__arrow" aria-hidden="true">›</span>
 </button>
-
-@code {
-    /// <summary>e.g. "Change password".</summary>
-    [Parameter, EditorRequired] public string Title { get; set; } = "";
-
-    /// <summary>Small grey text under the title (optional).</summary>
-    [Parameter] public string? Subtitle { get; set; }
-
-    /// <summary>A NavIcon name, e.g. "lock" or "phone".</summary>
-    [Parameter, EditorRequired] public string Icon { get; set; } = "";
-
-    /// <summary>true = the title uses the danger colour, e.g. "Delete account".</summary>
-    [Parameter] public bool Danger { get; set; }
-
-    /// <summary>Called when the row is clicked. The page decides what to open.</summary>
-    [Parameter] public EventCallback OnClick { get; set; }
-}

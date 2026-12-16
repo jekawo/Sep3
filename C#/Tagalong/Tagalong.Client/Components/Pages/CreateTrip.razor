@@ -1,10 +1,6 @@
 @page "/trips/new"
 @using Tagalong.Contracts.DTOs
 @using Tagalong.Client.Services.Interfaces
-@inject NavigationManager Navigation
-
-@inject ITripService TripService
-
 <div class="page page--form">
     <PageHeader Title="New trip" BackHref="trips" BackLabel="My trips" />
     <p>Start planning – you can invite people and add activities afterwards</p>
@@ -28,7 +24,6 @@
                    Id="destination"
                    For="@(() => request.Destination)"
                    Hint="Everyone in the trip can see the destination">
-
 
             <InputText id="destination"
                        @bind-Value="request.Destination"
@@ -80,30 +75,3 @@
         </button>
     </EditForm>
 </div>
-
-@code{
-    private TripRequest request = new();
-    private bool creating = false;
-    private string? error;
-
-    private async Task CreateTripAsync()
-    {
-        creating = true;
-        error = null;
-        try
-        {
-            await TripService.CreateTripAsync(request);
-            Navigation.NavigateTo("/trips");
-
-        }
-        catch (Exception)
-        {
-            error = "We couldn't create your trip. Try again.";
-        }
-        finally
-        {
-            creating = false;
-        }
-    }
-
-}
