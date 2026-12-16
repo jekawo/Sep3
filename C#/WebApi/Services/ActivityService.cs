@@ -1,3 +1,4 @@
+using Tagalong.Contracts;
 using Tagalong.Contracts.Request;
 using Tagalong.Contracts.Response;
 using WebApi.Extensions;
@@ -55,6 +56,20 @@ public class ActivityService(IActivityGateway activities, IVoteGateway votes) : 
 
     public async Task<ActivityResponse> GetById(long userId, long activityId) =>
         (await activities.GetById(userId, activityId)).ToResponse(userId);
+
+    public async Task<ServiceResult> Delete(long userId, long activityId)
+    {
+        var activity = await activities.GetById(userId, activityId);
+
+        if (!EditRules.CanEdit(userId, activity.SuggestedBy.Id, activity.SuggestedBy.IsDeleted))
+        {
+            return ServiceResult.Forbidden();
+        }
+
+        await activities.Delete(userId, activityId);
+
+        return ServiceResult.Success();
+    }
 
     public async Task<ActivityResponse> Upvote(long userId, long activityId)
     {

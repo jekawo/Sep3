@@ -17,4 +17,7 @@ public interface ActivityDAO
     List<Activity> findByTrip(long tripId) throws SQLException;
 
     Activity update(Activity activity) throws SQLException;
+
+    // Its votes are removed too (ON DELETE CASCADE). False when no activity had that id.
+    boolean delete(long activityId) throws SQLException;
 }

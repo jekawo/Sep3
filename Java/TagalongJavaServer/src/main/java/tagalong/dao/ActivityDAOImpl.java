@@ -192,5 +192,18 @@ public class ActivityDAOImpl implements ActivityDAO
 
     return findById(activity.getId()).orElseThrow();
   }
+
+  @Override public boolean delete(long activityId) throws SQLException
+  {
+    String sql = "DELETE FROM activities WHERE id = ?";
+
+    try (Connection connection = DatabaseConnection.getConnection();
+        PreparedStatement statement = connection.prepareStatement(sql))
+    {
+      statement.setLong(1, activityId);
+
+      return statement.executeUpdate() > 0;
+    }
+  }
 }
 

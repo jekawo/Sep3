@@ -75,6 +75,14 @@ public class HttpActivityService : IActivityService
 
         return activity ?? throw new Exception("Could not update activity");
     }
+
+    public async Task DeleteActivityAsync(int tripId, int activityId)
+    {
+        using HttpResponseMessage response = await client.SendAuthorizedAsync(
+            tokenStore, HttpMethod.Delete, $"/api/activities/{activityId}");
+
+        cache.Invalidate(tripId, LiveScope.Activities);
+    }
     
     public async Task<ActivityDto> VoteAsync(int activityId)
     {

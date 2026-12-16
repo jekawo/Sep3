@@ -64,8 +64,17 @@
                               IsVoting="votingId == activity.Id"
                               ShowEdit="@(EditRules.CanEdit(Me.Id, activity.SuggestedBy.Id, activity.SuggestedBy.IsDeleted))"
                               OnEdit="() => EditActivity(activity)"
+                              OnDelete="() => activityToDelete = activity"
                               OnToggleVote="() => ToggleVoteAsync(activity)" />
             }
         </div>
     }
 </div>
+
+<ConfirmDialog Show="@(activityToDelete is not null)"
+               Title="Delete this activity?"
+               Body="@($"{activityToDelete?.Name} is removed for everyone on the trip, with its votes. This can't be undone.")"
+               ConfirmText="@(deleting ? "Deleting..." : "Delete")"
+               Danger="true"
+               OnConfirm="DeleteActivityAsync"
+               OnCancel="() => activityToDelete = null" />

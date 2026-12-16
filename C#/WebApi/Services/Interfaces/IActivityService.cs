@@ -11,6 +11,9 @@ public interface IActivityService
     Task<IReadOnlyList<ActivityResponse>> GetForTrip(long userId, long tripId);
     Task<ActivityResponse> GetById(long userId, long activityId);
 
+    /// <summary>Only the one who suggested it may delete it, or anyone once that account is deleted.</summary>
+    Task<ServiceResult> Delete(long userId, long activityId);
+
     /// <summary>Returns the activity as it looks after the vote.</summary>
     Task<ActivityResponse> Upvote(long userId, long activityId);
 

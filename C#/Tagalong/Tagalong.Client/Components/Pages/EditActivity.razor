@@ -130,11 +130,26 @@
 
             <button type="submit"
                     class="btn btn--primary btn--block"
-                    disabled="@saving">
+                    disabled="@(saving || deleting)">
                 @(saving ? "Saving..." : "Save changes")
             </button>
 
+            <button type="button"
+                    class="delete-activity"
+                    disabled="@(saving || deleting)"
+                    @onclick="() => showDeleteDialog = true">
+                @(deleting ? "Deleting..." : "Delete activity")
+            </button>
+
         </EditForm>
+
+        <ConfirmDialog Show="showDeleteDialog"
+                       Title="Delete this activity?"
+                       Body="Everyone on the trip will stop seeing it, and its votes are removed. This can't be undone."
+                       ConfirmText="Delete"
+                       Danger="true"
+                       OnConfirm="DeleteActivityAsync"
+                       OnCancel="() => showDeleteDialog = false"/>
     }
 
 </div>

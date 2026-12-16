@@ -1,5 +1,6 @@
 package tagalong.server;
 
+import com.google.protobuf.Empty;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
@@ -135,6 +136,56 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
       catch (IllegalArgumentException e)
       {
         responseObserver.onError(invalid(e.getMessage()));
+      }
+      catch (StatusRuntimeException e)
+      {
+        responseObserver.onError(e);
+      }
+      catch (SQLException e)
+      {
+        responseObserver.onError(internalError(e));
+      }
+    }
+
+    @Override public void deleteActivity(DeleteActivityRequest request,
+        StreamObserver<Empty> responseObserver)
+    {
+      try
+      {
+        Activity activity = activityDAO
+            .findById(request.getActivityId())
+            .orElse(null);
+
+        if (activity == null)
+        {
+          responseObserver.onError(Status.NOT_FOUND
+              .withDescription("The activity does not exist")
+              .asRuntimeException());
+          return;
+        }
+
+        tripAccess.checkMember(activity.getTripId(),
+            request.getRequestingUserId());
+
+        if (!EditRules.canEdit(request.getRequestingUserId(), activity.getCreatedBy(),
+            activity.getCreatedByDeleted()))
+        {
+          responseObserver.onError(Status.PERMISSION_DENIED
+              .withDescription("Only the creator of the activity can delete the activity")
+              .asRuntimeException());
+          return;
+        }
+
+        if (!activityDAO.delete(activity.getId()))
+        {
+          responseObserver.onError(Status.NOT_FOUND
+              .withDescription("The activity does not exist")
+              .asRuntimeException());
+          return;
+        }
+
+        responseObserver.onNext(Empty.getDefaultInstance());
+        responseObserver.onCompleted();
       }
       catch (StatusRuntimeException e)
       {

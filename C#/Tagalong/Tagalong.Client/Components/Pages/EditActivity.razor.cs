@@ -23,6 +23,8 @@ public partial class EditActivity : ComponentBase
     private bool loading = true;
     private bool loaded;
     private bool saving;
+    private bool deleting;
+    private bool showDeleteDialog;
     private string? error;
 
     private readonly string[] categories =
@@ -39,6 +41,7 @@ public partial class EditActivity : ComponentBase
         loading = true;
         loaded = false;
         error = null;
+        showDeleteDialog = false;
 
         try
         {
@@ -85,7 +88,7 @@ public partial class EditActivity : ComponentBase
 
     private async Task UpdateActivityAsync()
     {
-        if (saving || !loaded)
+        if (saving || deleting || !loaded)
             return;
 
         error = null;
@@ -141,6 +144,37 @@ public partial class EditActivity : ComponentBase
         finally
         {
             saving = false;
+        }
+    }
+
+    private async Task DeleteActivityAsync()
+    {
+        showDeleteDialog = false;
+
+        if (saving || deleting || !loaded)
+            return;
+
+        deleting = true;
+        error = null;
+
+        try
+        {
+            await ActivityService.DeleteActivityAsync(TripId, ActivityId);
+
+            Navigation.NavigateTo($"/trips/{TripId}/activities");
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            error = "Only the creator can delete this activity.";
+        }
+        catch (Exception)
+        {
+            error = "We couldn't delete the activity. Try again.";
+        }
+        finally
+        {
+            deleting = false;
         }
     }
 }
