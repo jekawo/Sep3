@@ -29,6 +29,14 @@ public partial class MyTrips : ComponentBase, IDisposable
     private bool loading = true;
     private string? error;
     private int currentUserId;
+    private bool showPast;
+
+    private List<TripDto> UpcomingTrips =>
+        State.OrderForDisplay(trips).Where(t => !SelectedTripState.IsPast(t)).ToList();
+
+    // The most recently ended first.
+    private List<TripDto> PastTrips =>
+        trips.Where(SelectedTripState.IsPast).OrderByDescending(t => t.EndDate).ToList();
 
     protected override async Task OnInitializedAsync()
     {

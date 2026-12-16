@@ -26,10 +26,21 @@ public class HttpTripService : ITripService
         return new List<TripDto>(await cache.GetOrAddAsync(ApiCache.TripListKey, FetchMyTripsAsync));
     }
 
+    // The API splits the trips into upcoming and ended ones. The app needs both, so a trip that
+    // has ended can still be opened, for example to settle up in its budget.
     private async Task<List<TripDto>> FetchMyTripsAsync()
     {
+        var upcoming = FetchTripsAsync("/api/trips");
+        var ended = FetchTripsAsync("/api/trips?inactive=true");
+        await Task.WhenAll(upcoming, ended);
+
+        return [.. upcoming.Result, .. ended.Result];
+    }
+
+    private async Task<List<TripDto>> FetchTripsAsync(string url)
+    {
         using HttpResponseMessage response =
-            await client.SendAuthorizedAsync(tokenStore, HttpMethod.Get, "/api/trips");
+            await client.SendAuthorizedAsync(tokenStore, HttpMethod.Get, url);
 
         List<TripDto>? trips = await response.Content.ReadFromJsonAsync<List<TripDto>>();
         return trips ?? new List<TripDto>();
