@@ -32,6 +32,12 @@ public partial class ActivityCard : ComponentBase
     /// <summary>Called when "Edit" is clicked. The page decides what to open.</summary>
     [Parameter] public EventCallback OnEdit { get; set; }
 
+    /// <summary>
+    /// Called when the bin icon is clicked. The icon shows with "Edit" (ShowEdit), and only when the
+    /// page gives this callback. The page asks "are you sure?" and deletes.
+    /// </summary>
+    [Parameter] public EventCallback OnDelete { get; set; }
+
 
     // ----- Helpers -----
 

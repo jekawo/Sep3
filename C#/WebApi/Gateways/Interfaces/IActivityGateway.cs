@@ -12,4 +12,5 @@ public interface IActivityGateway
     Task<TripActivity> GetById(long userId, long activityId);
     Task<IReadOnlyList<TripActivity>> GetForTrip(long userId, long tripId);
     Task Update(long userId, TripActivity activity);
+    Task Delete(long userId, long activityId);
 }

@@ -35,4 +35,10 @@ public class GrpcActivityGateway(Proto.ActivityService.ActivityServiceClient cli
     {
         await client.UpdateActivityAsync(activity.ToProto(userId));
     }
+
+    public async Task Delete(long userId, long activityId)
+    {
+        await client.DeleteActivityAsync(
+            new Proto.DeleteActivityRequest { RequestingUserId = userId, ActivityId = activityId });
+    }
 }

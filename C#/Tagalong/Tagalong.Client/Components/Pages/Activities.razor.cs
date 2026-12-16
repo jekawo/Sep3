@@ -136,6 +136,33 @@ public partial class Activities : ComponentBase, IDisposable
     {
         Nav.NavigateTo($"trips/{activity.TripId}/activities/{activity.Id}/edit");
     }
+
+    // Set by the card's bin icon; the confirm dialog shows while it is set.
+    private ActivityDto? activityToDelete;
+    private bool deleting;
+
+    private async Task DeleteActivityAsync()
+    {
+        if (deleting || activityToDelete is not ActivityDto activity) return;
+
+        deleting = true;
+        try
+        {
+            await ActivityService.DeleteActivityAsync(activity.TripId, activity.Id);
+
+            activities.RemoveAll(a => a.Id == activity.Id);
+            overlapping = ActivityFormatting.FindOverlapping(activities);
+        }
+        catch (Exception)
+        {
+            error = "The activity wasn't deleted. Try again.";
+        }
+        finally
+        {
+            deleting = false;
+            activityToDelete = null;
+        }
+    }
     
     private async Task ToggleVoteAsync(ActivityDto activity)
     {

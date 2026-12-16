@@ -6,6 +6,7 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "vote.proto";
 
@@ -14,6 +15,7 @@ service ActivityService {
   rpc GetActivity(GetActivityRequest) returns (ActivityWithVotes);
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse);
   rpc UpdateActivity(UpdateActivityRequest) returns (Activity);
+  rpc DeleteActivity(DeleteActivityRequest) returns (google.protobuf.Empty);
 }
 
 message Activity{
@@ -56,6 +58,11 @@ message CreateActivityRequest{
 }
 
 message GetActivityRequest {
+  int64 requesting_user_id = 1;
+  int64 activity_id = 2;
+}
+
+message DeleteActivityRequest {
   int64 requesting_user_id = 1;
   int64 activity_id = 2;
 }

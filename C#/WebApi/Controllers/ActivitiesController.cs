@@ -91,6 +91,25 @@ public class ActivitiesController(
         return Ok(activity);
     }
 
+    [HttpDelete("activities/{id:long}")]
+    public async Task<IActionResult> DeleteActivity(long id)
+    {
+        var userId = User.GetUserId();
+
+        // Read first: after the delete the activity's trip can't be looked up anymore.
+        var activity = await activityService.GetById(userId, id);
+        var result = await activityService.Delete(userId, id);
+
+        if (!result.Succeeded)
+        {
+            return this.Failure(result);
+        }
+
+        await notifier.Changed(activity.TripId, LiveScope.Activities);
+
+        return NoContent();
+    }
+
     // No body: calling the endpoint is the upvote.
     [HttpPost("activities/{id:long}/vote")]
     public async Task<IActionResult> Vote(long id)
