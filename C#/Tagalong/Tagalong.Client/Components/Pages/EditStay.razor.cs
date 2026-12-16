@@ -1,14 +1,4 @@
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Microsoft.JSInterop;
-using Tagalong.Client;
-using Tagalong.Client.Components.Layout;
-using Tagalong.Client.Components.Pages.Dev.Examples;
-using Tagalong.Client.Components.Shared;
-using Tagalong.Client.Helpers;
 using Tagalong.Client.Models;
 using Tagalong.Client.Services;
 using Tagalong.Client.Services.Interfaces;
@@ -49,7 +39,7 @@ public partial class EditStay : ComponentBase
     private List<UserSummaryDto> members = new();
     private List<BookingAttachmentDto> existingFiles = new();
     private readonly List<BookingAttachmentDto> removedFiles = new();
-    private List<PendingFile> pendingFiles = new();
+    private readonly List<PendingFile> pendingFiles = new();
 
     private bool loading = true;
     private bool saving;

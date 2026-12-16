@@ -15,7 +15,7 @@ public partial class Home
     private readonly List<string> greetings = [];
     private string? error;
     private string activity = "";
-    private ITagalongApi _api;
+    private readonly ITagalongApi _api;
 
     public Home(ITagalongApi api)
     {

@@ -1,16 +1,4 @@
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Microsoft.JSInterop;
-using Tagalong.Client;
-using Tagalong.Client.Components.Layout;
-using Tagalong.Client.Components.Pages.Dev.Examples;
-using Tagalong.Client.Components.Shared;
-using Tagalong.Client.Helpers;
-using Tagalong.Client.Models;
-using Tagalong.Client.Services;
 using Tagalong.Client.Services.Interfaces;
 using Tagalong.Contracts.DTOs;
 
@@ -29,7 +17,7 @@ public partial class AddActivity : ComponentBase
 
     [Parameter] public int TripId { get; set; }
 
-    private CreateActivityRequest request = new();
+    private readonly CreateActivityRequest request = new();
 
     private string ActivitiesHref => $"/trips/{TripId}/activities";
 

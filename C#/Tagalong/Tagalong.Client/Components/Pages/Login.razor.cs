@@ -1,18 +1,7 @@
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Microsoft.JSInterop;
-using Tagalong.Client;
-using Tagalong.Client.Components.Layout;
-using Tagalong.Client.Components.Pages.Dev.Examples;
-using Tagalong.Client.Components.Shared;
-using Tagalong.Client.Helpers;
 using Tagalong.Client.Models;
 using Tagalong.Client.Services;
 using Tagalong.Client.Services.Interfaces;
-using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
@@ -36,7 +25,7 @@ public partial class Login : ComponentBase
     [Parameter, SupplyParameterFromQuery]
     public bool Registered { get; set; }
 
-    private LoginFormModel model = new();
+    private readonly LoginFormModel model = new();
 
     private bool loading = false;
     private string? error;

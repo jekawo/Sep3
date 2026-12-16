@@ -1,16 +1,4 @@
-using System.Net.Http.Json;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
-using Microsoft.JSInterop;
-using Tagalong.Client;
-using Tagalong.Client.Components.Layout;
-using Tagalong.Client.Components.Shared;
-using Tagalong.Client.Helpers;
-using Tagalong.Client.Models;
-using Tagalong.Client.Services;
-using Tagalong.Contracts;
 using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
@@ -21,7 +9,7 @@ public partial class TripCardExamples : ComponentBase
 
     // Fake data – no API needed.
 
-    private TripDto berlin = new TripDto
+    private readonly TripDto berlin = new TripDto
     {
         Id = 1,
         Name = "Berlin juleshopping",
@@ -38,7 +26,7 @@ public partial class TripCardExamples : ComponentBase
     };
 
     // 7 people → shows 5 avatars + "+2"; dates across two months
-    private TripDto norge = new TripDto
+    private readonly TripDto norge = new TripDto
     {
         Id = 2,
         Name = "Roadtrip Norge",
@@ -59,7 +47,7 @@ public partial class TripCardExamples : ComponentBase
         }
     };
 
-    private TripDto kobenhavn = new TripDto
+    private readonly TripDto kobenhavn = new TripDto
     {
         Id = 3,
         Name = "Weekend i København",
@@ -77,7 +65,7 @@ public partial class TripCardExamples : ComponentBase
     };
 
     // No destination → stamp uses the trip name; no dates → no meta line
-    private TripDto empty = new TripDto
+    private readonly TripDto empty = new TripDto
     {
         Id = 4,
         Name = "Weekend somewhere",
