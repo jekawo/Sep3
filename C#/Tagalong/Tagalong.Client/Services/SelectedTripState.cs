@@ -75,8 +75,14 @@ public class SelectedTripState
         return sorted;
     }
 
+    /// <summary>Has the trip ended? The same rule as the API: the end date is before today (UTC).</summary>
+    public static bool IsPast(TripDto trip) =>
+        trip.EndDate < DateOnly.FromDateTime(DateTime.UtcNow);
+
+    // Ended trips come last, so they are never picked over an upcoming one.
     private static IEnumerable<TripDto> SortByDate(IEnumerable<TripDto> trips) =>
-        trips.OrderBy(t => t.StartDate is null)
+        trips.OrderBy(IsPast)
+             .ThenBy(t => t.StartDate is null)
              .ThenBy(t => t.StartDate)
              .ThenBy(t => t.Name);
 }

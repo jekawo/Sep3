@@ -41,11 +41,11 @@
         <section class="stack">
             <h2>Your trips</h2>
 
-            @if (trips.Count == 0)
+            @if (UpcomingTrips.Count == 0)
             {
                 <div class="card card--flat empty-state">
-                    <p>You don't have any trips yet.</p>
-                    <a class="btn btn--primary" href="trips/new">Plan your first trip</a>
+                    <p>@(trips.Count == 0 ? "You don't have any trips yet." : "You have no upcoming trips.")</p>
+                    <a class="btn btn--primary" href="trips/new">@(trips.Count == 0 ? "Plan your first trip" : "Plan a new trip")</a>
                 </div>
             }
             else
@@ -55,7 +55,7 @@
                 </p>
 
                 <div class="card-grid">
-                    @foreach (var trip in State.OrderForDisplay(trips))
+                    @foreach (var trip in UpcomingTrips)
                     {
                         <TripCard @key="trip.Id"
                                   Trip="trip"
@@ -70,5 +70,29 @@
                 </div>
             }
         </section>
+
+        @if (PastTrips.Count > 0)
+        {
+            <section class="stack">
+                <button type="button" class="btn btn--secondary" aria-expanded="@(showPast ? "true" : "false")"
+                        @onclick="() => showPast = !showPast">
+                    @(showPast ? "Hide past trips" : $"Past trips ({PastTrips.Count})")
+                </button>
+
+                @if (showPast)
+                {
+                    <div class="card-grid">
+                        @foreach (var trip in PastTrips)
+                        {
+                            <TripCard @key="trip.Id"
+                                      Trip="trip"
+                                      ShowEdit="true"
+                                      ShowParticipantsModal="true"
+                                      CurrentUserId="@currentUserId" />
+                        }
+                    </div>
+                }
+            </section>
+        }
     }
 </div>
