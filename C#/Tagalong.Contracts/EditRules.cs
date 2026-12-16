@@ -10,8 +10,16 @@ public static class EditRules
     public static bool CanEdit(long userId, long ownerId, bool ownerDeleted) =>
         userId == ownerId || ownerDeleted;
 
-    /// <summary>An expense has two owners: the one who added it and the one who paid.</summary>
+    /// <summary>
+    /// An expense has two owners: the one who added it and the one who paid. Once the payer is
+    /// deleted, every member may change it if the creator is deleted too, or if the creator does not
+    /// share the cost: the Budget page only shows an expense to its payer and those sharing it, so
+    /// such a creator could not find it to change it.
+    /// </summary>
+    /// <param name="createdByShares">True if the creator is one of the people sharing the cost.</param>
     public static bool CanEditExpense(
-        long userId, long createdBy, bool createdByDeleted, long paidBy, bool paidByDeleted) =>
-        userId == createdBy || userId == paidBy || (createdByDeleted && paidByDeleted);
+        long userId, long createdBy, bool createdByDeleted, bool createdByShares,
+        long paidBy, bool paidByDeleted) =>
+        userId == createdBy || userId == paidBy
+        || (paidByDeleted && (createdByDeleted || !createdByShares));
 }

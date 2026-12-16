@@ -81,5 +81,7 @@ public static class ExpenseBalances
     }
 
     public static bool CanEdit(ExpenseResponse expense, long me) => EditRules.CanEditExpense(
-        me, expense.CreatedBy, expense.CreatedByDeleted, expense.PaidBy.Id, expense.PaidBy.IsDeleted);
+        me, expense.CreatedBy, expense.CreatedByDeleted,
+        expense.Shares.Any(share => share.Participant.Id == expense.CreatedBy),
+        expense.PaidBy.Id, expense.PaidBy.IsDeleted);
 }

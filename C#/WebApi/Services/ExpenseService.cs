@@ -153,5 +153,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
     }
 
     private static bool CanEdit(TripExpense expense, long userId) => EditRules.CanEditExpense(
-        userId, expense.CreatedBy, expense.CreatedByDeleted, expense.PaidBy.Id, expense.PaidBy.IsDeleted);
+        userId, expense.CreatedBy, expense.CreatedByDeleted,
+        expense.Shares.Any(share => share.Participant.Id == expense.CreatedBy),
+        expense.PaidBy.Id, expense.PaidBy.IsDeleted);
 }
