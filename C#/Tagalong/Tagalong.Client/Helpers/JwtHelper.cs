@@ -3,8 +3,10 @@ using System.Security.Claims;
 
 namespace Tagalong.Client.Helpers;
 
+/// <summary>Reads the claims of an access token on the client. It does not validate the token.</summary>
 public static class JwtHelper
 {
+    /// <summary>Returns the token's claims.</summary>
     public static IEnumerable<Claim> GetClaims(string token)
     {
         var handler = new JwtSecurityTokenHandler();

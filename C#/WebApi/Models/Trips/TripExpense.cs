@@ -17,6 +17,7 @@ public record TripExpense(
     IReadOnlyList<ExpenseShare> Shares,
     bool CreatedByDeleted = false);
 
+/// <summary>What one participant owes of an expense.</summary>
 public record ExpenseShare(Participant Participant, decimal Share);
 
 /// <summary>A new expense with its shares already worked out.</summary>
@@ -31,6 +32,7 @@ public record ExpenseCreation(
     long PaidBy,
     IReadOnlyDictionary<long, decimal> Shares);
 
+/// <summary>The new values of an existing expense.</summary>
 public record ExpenseUpdate(
     long ExpenseId,
     string Title,

@@ -8,9 +8,14 @@ namespace WebApi.Gateways.Interfaces;
 /// </summary>
 public interface IActivityGateway
 {
+    /// <summary>Stores a new activity and returns it.</summary>
     Task<TripActivity> Create(long userId, ActivityCreation activity);
+    /// <summary>Returns one activity.</summary>
     Task<TripActivity> GetById(long userId, long activityId);
+    /// <summary>Lists a trip's activities.</summary>
     Task<IReadOnlyList<TripActivity>> GetForTrip(long userId, long tripId);
+    /// <summary>Saves changes to an activity.</summary>
     Task Update(long userId, TripActivity activity);
+    /// <summary>Deletes an activity.</summary>
     Task Delete(long userId, long activityId);
 }

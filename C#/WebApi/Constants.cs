@@ -1,5 +1,6 @@
 ﻿namespace WebApi;
 
+/// <summary>Names of configuration keys and other fixed values used across the WebApi.</summary>
 public class Constants
 {
     // Configuration keys, not the values themselves. The colon steps into a nested JSON object,

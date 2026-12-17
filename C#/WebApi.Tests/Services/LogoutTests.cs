@@ -7,6 +7,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for Logout.</summary>
 public class LogoutTests
 {
     private sealed class FakeTokens : IRefreshTokenGateway

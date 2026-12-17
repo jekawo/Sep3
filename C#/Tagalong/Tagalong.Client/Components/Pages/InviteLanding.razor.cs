@@ -5,6 +5,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>The page an invite link opens: join the trip, or log in first.</summary>
 public partial class InviteLanding : ComponentBase
 {
     public InviteLanding(IInviteService inviteService, TokenStore tokenStore, NavigationManager nav)

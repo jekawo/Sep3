@@ -2,6 +2,7 @@ using WebApi.Helpers;
 
 namespace WebApi.Tests.Helpers;
 
+/// <summary>Tests for RefreshTokenGenerator.</summary>
 public class RefreshTokenGeneratorTests
 {
     [Fact]

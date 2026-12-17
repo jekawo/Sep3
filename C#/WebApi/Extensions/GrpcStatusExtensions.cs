@@ -2,6 +2,7 @@ using Grpc.Core;
 
 namespace WebApi.Extensions;
 
+/// <summary>Translates the data server's gRPC status codes to HTTP status codes.</summary>
 public static class GrpcStatusExtensions
 {
     extension(StatusCode status)

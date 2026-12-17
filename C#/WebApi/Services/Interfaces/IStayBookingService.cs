@@ -3,8 +3,10 @@ using Tagalong.Contracts.Response;
 
 namespace WebApi.Services.Interfaces;
 
+/// <summary>Accommodation bookings.</summary>
 public interface IStayBookingService
 {
+    /// <summary>Adds a stay to a trip.</summary>
     Task<ServiceResult<StayBookingResponse>> Add(
         long userId, long tripId, CreateStayBookingRequest request);
 

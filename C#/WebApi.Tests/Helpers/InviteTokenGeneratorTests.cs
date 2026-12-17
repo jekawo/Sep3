@@ -3,6 +3,7 @@ using WebApi.Helpers;
 
 namespace WebApi.Tests.Helpers;
 
+/// <summary>Tests for InviteTokenGenerator.</summary>
 public class InviteTokenGeneratorTests
 {
     [Fact]

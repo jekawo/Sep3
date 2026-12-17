@@ -2,6 +2,7 @@ using WebApi.Helpers;
 
 namespace WebApi.Tests.Helpers;
 
+/// <summary>Tests for PasswordHasher.</summary>
 public class PasswordHasherTests
 {
     [Fact]

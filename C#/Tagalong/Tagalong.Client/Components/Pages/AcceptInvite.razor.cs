@@ -5,6 +5,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Shows a pending invite with accept and decline.</summary>
 public partial class AcceptInvite : ComponentBase
 {
     public AcceptInvite(IInviteService inviteService, CurrentUser me, NavigationManager nav)

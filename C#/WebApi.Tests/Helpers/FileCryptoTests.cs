@@ -3,6 +3,7 @@ using WebApi.Helpers;
 
 namespace WebApi.Tests.Helpers;
 
+/// <summary>Tests for FileCrypto.</summary>
 public class FileCryptoTests
 {
     private static readonly byte[] Secret = "the content"u8.ToArray();

@@ -3,6 +3,7 @@ using WebApi.Extensions;
 
 namespace WebApi.Tests.Extensions;
 
+/// <summary>Tests for GrpcStatusExtensions.</summary>
 public class GrpcStatusExtensionsTests
 {
     [Theory]

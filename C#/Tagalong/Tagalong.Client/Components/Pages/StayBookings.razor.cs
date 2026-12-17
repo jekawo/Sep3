@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>A trip's accommodation bookings.</summary>
 public partial class StayBookings : ComponentBase, IDisposable
 {
     public StayBookings(LiveUpdateService liveUpdates, ITripService tripService, SelectedTripState state, IStayBookingService stayBookingService, NavigationManager nav, CurrentUser me, IFileClientService fileService)

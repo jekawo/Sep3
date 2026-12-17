@@ -7,19 +7,27 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+// Accommodation bookings.
 service StayBookingService {
+  // Adds a stay.
   rpc CreateStayBooking(CreateStayBookingRequest) returns (StayBooking);
+  // Lists a trip's stays.
   rpc ListStayBookings(ListStayBookingsRequest) returns (ListStayBookingsResponse);
+  // Returns one stay.
   rpc GetStayBooking(GetStayBookingRequest) returns (StayBooking);
+  // Changes a stay.
   rpc UpdateStayBooking(UpdateStayBookingRequest) returns (StayBooking);
+  // Removes a stay.
   rpc DeleteStayBooking(DeleteStayBookingRequest) returns (google.protobuf.Empty);
 }
 
+// A person staying.
 message StayGuest {
   int64 user_id = 1;
   string name = 2;
 }
 
+// An accommodation booking.
 message StayBooking {
   int64 id = 1;
   int64 trip_id = 2;
@@ -36,6 +44,7 @@ message StayBooking {
   bool created_by_deleted = 13;
 }
 
+// Input for CreateStayBooking.
 message CreateStayBookingRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
@@ -49,20 +58,24 @@ message CreateStayBookingRequest {
   repeated int64 guest_ids = 10;
 }
 
+// Input for ListStayBookings.
 message ListStayBookingsRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
 }
 
+// Reply to ListStayBookings.
 message ListStayBookingsResponse {
   repeated StayBooking stay_bookings = 1;
 }
 
+// Input for GetStayBooking.
 message GetStayBookingRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
 }
 
+// Input for UpdateStayBooking.
 message UpdateStayBookingRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
@@ -77,6 +90,7 @@ message UpdateStayBookingRequest {
   repeated int64 guest_ids = 10;
 }
 
+// Input for DeleteStayBooking.
 message DeleteStayBookingRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;

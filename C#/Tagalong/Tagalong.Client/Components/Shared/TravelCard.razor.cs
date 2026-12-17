@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One travel booking.</summary>
 public partial class TravelCard : ComponentBase
 {
     /// <summary>The booking or agreement to show.</summary>

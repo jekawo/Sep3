@@ -22,8 +22,10 @@ public interface ISplitStrategy
 /// <summary>Converts between kroner and whole øre, so splitting never creates fractions of an øre.</summary>
 internal static class Ore
 {
+    /// <summary>Converts an amount in kroner to whole øre.</summary>
     public static long FromKroner(decimal kroner) =>
         (long)Math.Round(kroner * 100, MidpointRounding.AwayFromZero);
 
+    /// <summary>Converts whole øre back to kroner.</summary>
     public static decimal ToKroner(long ore) => ore / 100m;
 }

@@ -6,11 +6,13 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
+/// <summary>A trip's budget summary and the caller's personal budget.</summary>
 [Route("api")]
 [Authorize]
 [ApiController]
 public class BudgetController(IBudgetService budgetService, ITripService tripService) : ControllerBase
 {
+    /// <summary>Returns the caller's budget summary for a trip.</summary>
     [HttpGet("trips/{tripId:long}/budget")]
     public async Task<IActionResult> GetBudgetSummary([FromRoute]long tripId)
     {

@@ -11,11 +11,13 @@ namespace WebApi.Services;
 [Authorize]
 public class LiveHub(ITripGateway trips, LiveConnections connections) : Hub<IHubCallbacks>, ILiveHub
 {
+    /// <summary>The name of the SignalR group of a trip.</summary>
     public static string GroupName(long tripId) => $"trip-{tripId}";
 
     // Everything for one user, on all their devices.
     public static string UserGroupName(long userId) => $"user-{userId}";
 
+    /// <summary>Registers the connection and adds it to the caller's own user group.</summary>
     public override async Task OnConnectedAsync()
     {
         var userId = Context.User!.GetUserId();
@@ -26,6 +28,7 @@ public class LiveHub(ITripGateway trips, LiveConnections connections) : Hub<IHub
         await base.OnConnectedAsync();
     }
 
+    /// <summary>Forgets the connection.</summary>
     public override Task OnDisconnectedAsync(Exception? exception)
     {
         connections.Remove(Context.ConnectionId);
@@ -33,6 +36,7 @@ public class LiveHub(ITripGateway trips, LiveConnections connections) : Hub<IHub
         return base.OnDisconnectedAsync(exception);
     }
 
+    /// <inheritdoc />
     public async Task<string> SayHello(string name)
     {
         var message = $"Hello {name}";
@@ -42,6 +46,7 @@ public class LiveHub(ITripGateway trips, LiveConnections connections) : Hub<IHub
         return message;
     }
 
+    /// <inheritdoc />
     public async Task JoinTrip(long tripId)
     {
         await RequireMember(tripId);
@@ -50,12 +55,14 @@ public class LiveHub(ITripGateway trips, LiveConnections connections) : Hub<IHub
         connections.Joined(Context.ConnectionId, tripId);
     }
 
+    /// <inheritdoc />
     public async Task LeaveTrip(long tripId)
     {
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(tripId));
         connections.Left(Context.ConnectionId, tripId);
     }
 
+    /// <inheritdoc />
     public async Task TriggerUpdate(long tripId, LiveScope scope)
     {
         await RequireMember(tripId);

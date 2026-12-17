@@ -23,6 +23,7 @@ import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
+/** gRPC service for trips and memberships. */
 public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
 {
     private static final String FOREIGN_KEY_VIOLATION = "23503";
@@ -213,6 +214,7 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         }
     }
 
+    /** Rejects callers who are not members of the trip. */
     private void checkMember(long tripId, long userId) throws SQLException
     {
         new TripAccess(tripDAO).checkMember(tripId, userId);
@@ -248,16 +250,19 @@ public class TripServiceImpl extends TripServiceGrpc.TripServiceImplBase
         return null;
     }
 
+    /** Parses a date, or returns null when none was given. */
     private LocalDate parseDate(String value)
     {
         return value.isBlank() ? null : LocalDate.parse(value);
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message)
     {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();

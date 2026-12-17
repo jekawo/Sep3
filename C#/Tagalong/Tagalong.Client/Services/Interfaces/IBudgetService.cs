@@ -1,6 +1,7 @@
 using Tagalong.Contracts.DTOs;
 namespace Tagalong.Client.Services.Interfaces;
 
+/// <summary>The budget of a trip.</summary>
 public interface IBudgetService
 {
     /// <summary>The logged-in user's own budget summary for the trip.</summary>

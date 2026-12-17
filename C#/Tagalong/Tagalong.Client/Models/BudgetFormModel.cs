@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Tagalong.Client.Models;
 
+/// <summary>The fields of the personal budget form.</summary>
 public class BudgetFormModel
 {
     [Required(ErrorMessage = "Enter an amount.")]

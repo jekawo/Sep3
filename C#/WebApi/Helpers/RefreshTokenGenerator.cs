@@ -3,6 +3,7 @@ using System.Text;
 
 namespace WebApi.Helpers;
 
+/// <summary>Creates refresh tokens and hashes them for storage.</summary>
 public static class RefreshTokenGenerator
 {
     private const int TokenSize = 64;

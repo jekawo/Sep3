@@ -9,6 +9,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for changing an expense.</summary>
 public partial class EditExpense : ComponentBase
 {
     public EditExpense(IExpenseService expenseService, ITripService tripService, SelectedTripState state, CurrentUser currentUser, NavigationManager navigation)

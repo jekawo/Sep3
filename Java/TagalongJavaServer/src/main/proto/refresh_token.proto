@@ -9,11 +9,17 @@ option csharp_namespace = "Tagalong.Grpc";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
+// Refresh tokens, stored as hashes.
 service RefreshTokenService {
+  // Stores a new token.
   rpc CreateRefreshToken(CreateRefreshTokenRequest) returns (google.protobuf.Empty);
+  // Finds a token by its hash.
   rpc GetRefreshToken(RefreshTokenHashRequest) returns (RefreshToken);
+  // Marks a token as used, so it works only once.
   rpc MarkRefreshTokenUsed(RefreshTokenHashRequest) returns (MarkRefreshTokenUsedResponse);
+  // Deletes one token.
   rpc DeleteRefreshToken(RefreshTokenHashRequest) returns (google.protobuf.Empty);
+  // Deletes all of a user's tokens.
   rpc DeleteRefreshTokensForUser(DeleteRefreshTokensForUserRequest) returns (google.protobuf.Empty);
 }
 
@@ -27,6 +33,7 @@ message RefreshToken {
   string wrapped_private_key = 5;
 }
 
+// Input for CreateRefreshToken.
 message CreateRefreshTokenRequest {
   int64 user_id = 1;
   string token_hash = 2;
@@ -34,15 +41,18 @@ message CreateRefreshTokenRequest {
   string wrapped_private_key = 4;
 }
 
+// Input for RefreshTokenHash.
 message RefreshTokenHashRequest {
   string token_hash = 1;
 }
 
+// Reply to MarkRefreshTokenUsed.
 message MarkRefreshTokenUsedResponse {
   // False if the token was already used or does not exist.
   bool marked = 1;
 }
 
+// Input for DeleteRefreshTokensForUser.
 message DeleteRefreshTokensForUserRequest {
   int64 user_id = 1;
 }

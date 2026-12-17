@@ -5,11 +5,15 @@ using WebApi.Services;
 
 namespace WebApi.Controllers;
 
+/// <summary>
+/// Demo endpoint that sends a greeting over SignalR to every client. Not part of the activity feature.
+/// </summary>
 [Obsolete("This controller is leftover from POC.")]
 [ApiController]
 [Route("/Activity")]
 public class Activity(IHubContext<LiveHub, IHubCallbacks> hub) : ControllerBase
 {
+    /// <summary>Broadcasts a greeting built from the posted text.</summary>
     [HttpPost]
     public async Task<IActionResult> CreateActivity([FromBody] string activity)
     {

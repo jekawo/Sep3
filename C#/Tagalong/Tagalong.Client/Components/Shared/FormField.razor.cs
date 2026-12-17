@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A labelled input with its validation message.</summary>
 public partial class FormField<TValue> : ComponentBase
 {
     /// <summary>The label text, e.g. "Trip name".</summary>

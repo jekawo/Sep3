@@ -12,6 +12,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
+/** gRPC service for the metadata of booking files. */
 public class BookingAttachmentServiceImpl
     extends BookingAttachmentServiceGrpc.BookingAttachmentServiceImplBase
 {
@@ -268,6 +269,7 @@ public class BookingAttachmentServiceImpl
     }
   }
 
+  /** Checks the ids and booking type of a request. */
   private void validateRequest(
       long bookingId,
       AttachmentBookingType bookingType,
@@ -289,6 +291,7 @@ public class BookingAttachmentServiceImpl
     }
   }
 
+  /** Checks the name, type and size of a new file. */
   private void validateMetadata(
       CreateAttachmentRequest request)
   {
@@ -339,6 +342,7 @@ public class BookingAttachmentServiceImpl
     }
   }
 
+  /** An INTERNAL error for a database failure. */
   private Throwable internalError(SQLException e)
   {
     LOGGER.log(Level.SEVERE,

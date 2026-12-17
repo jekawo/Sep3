@@ -1,3 +1,5 @@
+-- Outdated early draft, not used by the server. The current schema is ../database/schema.sql.
+
 create table users (
                        id            bigserial primary key,
                        email         varchar(255) not null unique,

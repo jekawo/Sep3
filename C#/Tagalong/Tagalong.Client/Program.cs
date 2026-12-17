@@ -3,6 +3,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client;
 
+/// <summary>Entry point of the WebAssembly client.</summary>
 internal class Program
 {
     static async Task Main(string[] args)

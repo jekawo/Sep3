@@ -10,6 +10,7 @@ import tagalong.database.DatabaseConnection;
 import tagalong.grpc.PersonalBudgetSummary;
 import tagalong.grpc.ActivityExpense;
 
+/** PostgreSQL implementation of BudgetDAO. */
 public class BudgetDAOImpl implements BudgetDAO {
 
     @Override

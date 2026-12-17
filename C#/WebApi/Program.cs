@@ -15,8 +15,10 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi;
 
+/// <summary>Composition root of the WebApi.</summary>
 public class Program
 {
+    /// <summary>Registers the services and the request pipeline, then runs the server.</summary>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

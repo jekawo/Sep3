@@ -1,5 +1,6 @@
 namespace Tagalong.Client.Models;
 
+/// <summary>A token returned after logging in.</summary>
 public class LoginResponse
 {
     public string Token { get; set; } = string.Empty;

@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Trips through the WebApi, with a cached list.</summary>
 public class HttpTripService : ITripService
 {
     private readonly HttpClient client;
@@ -46,6 +47,7 @@ public class HttpTripService : ITripService
         return trips ?? new List<TripDto>();
     }
 
+    /// <inheritdoc />
     public async Task<TripDto> CreateTripAsync(TripRequest request)
     {
         using HttpResponseMessage response =
@@ -57,6 +59,7 @@ public class HttpTripService : ITripService
         return createTrip ?? throw new Exception("Could not create trip");
     }
 
+    /// <inheritdoc />
     public async Task DeleteTripAsync(int tripId)
     {
         using HttpResponseMessage response =
@@ -65,6 +68,7 @@ public class HttpTripService : ITripService
         cache.InvalidateAll(tripId);
     }
 
+    /// <inheritdoc />
     public async Task<TripDto> UpdateTripAsync(
         int tripId, TripRequest request)
     {

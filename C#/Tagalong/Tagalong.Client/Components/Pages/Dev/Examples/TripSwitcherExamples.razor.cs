@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for TripSwitcher.</summary>
 public partial class TripSwitcherExamples : ComponentBase
 {
     private int? selectedId = 1;

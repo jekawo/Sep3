@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>The user's account: details, password, recovery code, logout and deletion.</summary>
 public partial class Account : ComponentBase
 {
     public Account(IAccountService accountService, TokenStore tokenStore, NavigationManager nav)

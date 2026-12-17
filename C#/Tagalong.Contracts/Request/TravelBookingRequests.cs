@@ -31,6 +31,7 @@ public class CreateTravelBookingRequest
     public List<long> TravellerIds { get; set; } = [];
 }
 
+/// <summary>The new values of a travel booking.</summary>
 public class UpdateTravelBookingRequest : CreateTravelBookingRequest
 {
 }

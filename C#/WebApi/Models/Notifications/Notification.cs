@@ -2,6 +2,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Models.Notifications;
 
+/// <summary>One notification for one user.</summary>
 public record Notification(
     long Id,
     long UserId,

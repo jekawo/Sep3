@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** PostgreSQL implementation of TripDAO. */
 public class TripDAOImpl implements TripDAO
 {
     @Override
@@ -175,6 +176,7 @@ public class TripDAOImpl implements TripDAO
         }
     }
 
+    /** Reads trips and their members from a query. */
     private List<Trip.Builder> readTrips(PreparedStatement statement) throws SQLException
     {
         try (ResultSet rs = statement.executeQuery())
@@ -207,6 +209,7 @@ public class TripDAOImpl implements TripDAO
         return result;
     }
 
+    /** Reads the members of several trips in one query, grouped by trip. */
     private Map<Long, List<Member>> findMembers(Connection connection, List<Long> tripIds)
             throws SQLException
     {
@@ -370,6 +373,7 @@ public class TripDAOImpl implements TripDAO
         return builder;
     }
 
+    /** Parses a date, or returns null when none was given. */
     private Date toDate(String value)
     {
         if (value == null || value.isBlank())
@@ -379,6 +383,7 @@ public class TripDAOImpl implements TripDAO
         return Date.valueOf(LocalDate.parse(value));
     }
 
+    /** Protobuf strings cannot be null, so missing values become empty strings. */
     private String nullToEmpty(String value)
     {
         return value == null ? "" : value;

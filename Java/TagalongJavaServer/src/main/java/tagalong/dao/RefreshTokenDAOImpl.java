@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Optional;
 
+/** PostgreSQL implementation of RefreshTokenDAO. */
 public class RefreshTokenDAOImpl implements RefreshTokenDAO
 {
     @Override

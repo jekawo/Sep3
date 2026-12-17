@@ -1,4 +1,5 @@
 namespace Tagalong.Contracts.DTOs;
+/// <summary>The public details of a user.</summary>
 public class UserSummaryDto
 {
     public int Id { get; set; }

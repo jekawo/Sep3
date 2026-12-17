@@ -20,9 +20,12 @@ public interface IAccountKeyService
     /// <returns>Null if the code is wrong.</returns>
     Task<(UserKeys Keys, byte[] PrivateKey)?> OpenWithRecoveryCode(long userId, string recoveryCode);
 
+    /// <summary>Encrypts the private key with a key derived from the password, using a new salt.</summary>
     (string WrappedPrivateKey, string KeySalt) WrapWithPassword(UserKeys keys, byte[] privateKey, string password);
 
+    /// <summary>Encrypts the private key with a new recovery code and returns both.</summary>
     (string WrappedPrivateKey, string RecoveryCode) NewRecoveryCopy(UserKeys keys, byte[] privateKey);
 
+    /// <summary>Returns a user's stored keys.</summary>
     Task<UserKeys> Get(long userId);
 }

@@ -5,6 +5,7 @@ import tagalong.grpc.Notification;
 import java.sql.SQLException;
 import java.util.List;
 
+/** Storage of in-app notifications. */
 public interface NotificationDAO {
     /** One row per user, in one transaction. Returns them in the order of userIds. */
     List<Notification> createForUsers(
@@ -26,6 +27,7 @@ public interface NotificationDAO {
         int limit
     ) throws SQLException;
 
+    /** Counts a user's unread notifications. */
     long countUnread(long userId) throws SQLException;
 
     /** False when the notification does not exist or belongs to another user. */

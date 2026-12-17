@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** PostgreSQL implementation of StayBookingDAO. */
 public class StayBookingDAOImpl implements StayBookingDAO
 {
   private static final String SELECT_BOOKING =
@@ -224,6 +225,7 @@ public class StayBookingDAOImpl implements StayBookingDAO
     }
   }
 
+  /** Links the guests to a booking. */
   private void insertGuests(Connection connection, long bookingId,
       List<Long> guestIds) throws SQLException
   {
@@ -243,6 +245,7 @@ public class StayBookingDAOImpl implements StayBookingDAO
     }
   }
 
+  /** Builds a stay, without guests, from the current row. */
   private StayBooking.Builder toBuilder(ResultSet rs) throws SQLException
   {
     StayBooking.Builder builder = StayBooking.newBuilder()
@@ -268,6 +271,7 @@ public class StayBookingDAOImpl implements StayBookingDAO
     return builder;
   }
 
+  /** Reads the guests of one stay. */
   private List<StayGuest> findGuests(Connection connection, long bookingId)
       throws SQLException
   {
@@ -292,6 +296,7 @@ public class StayBookingDAOImpl implements StayBookingDAO
     }
   }
 
+  /** Reads the guests of all a trip's stays in one query, grouped by stay. */
   private Map<Long, List<StayGuest>> findGuestsForTrip(
       Connection connection, long tripId) throws SQLException
   {
@@ -324,11 +329,13 @@ public class StayBookingDAOImpl implements StayBookingDAO
     }
   }
 
+  /** Stores blank text as NULL. */
   private static String blankToNull(String text)
   {
     return text == null || text.isBlank() ? null : text.trim();
   }
 
+  /** Protobuf strings cannot be null, so missing values become empty strings. */
   private static String nullToEmpty(String text)
   {
     return text == null ? "" : text;

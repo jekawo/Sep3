@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for adding a travel booking.</summary>
 public partial class AddTravel : ComponentBase
 {
     public AddTravel(ITravelBookingService travelService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav, IFileClientService fileService)

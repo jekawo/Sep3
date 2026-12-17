@@ -6,6 +6,7 @@ using TypedSignalR.Client;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Start page, including the SignalR demo.</summary>
 public partial class Home
 {
     private HubConnection? hubConnection;

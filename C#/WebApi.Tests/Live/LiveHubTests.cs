@@ -7,6 +7,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Live;
 
+/// <summary>Tests for LiveHub.</summary>
 public class LiveHubTests
 {
     private sealed class FakeTrips : ITripGateway

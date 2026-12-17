@@ -5,6 +5,7 @@ using WebApi.Extensions;
 
 namespace WebApi.Tests.Extensions;
 
+/// <summary>Tests for EmergencyContactValidation.</summary>
 public class EmergencyContactValidationTests
 {
     private static AddEmergencyContactRequest ValidRequest() =>

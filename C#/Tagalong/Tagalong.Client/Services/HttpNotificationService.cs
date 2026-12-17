@@ -6,8 +6,10 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Notifications through the WebApi.</summary>
 public class HttpNotificationService(HttpClient client, TokenStore tokenStore) : INotificationService
 {
+    /// <inheritdoc />
     public async Task<List<NotificationDto>> GetNotificationsAsync(bool unreadOnly = false)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -18,6 +20,7 @@ public class HttpNotificationService(HttpClient client, TokenStore tokenStore) :
         return await response.Content.ReadFromJsonAsync<List<NotificationDto>>() ?? [];
     }
 
+    /// <inheritdoc />
     public async Task<long> GetUnreadCountAsync()
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -30,6 +33,7 @@ public class HttpNotificationService(HttpClient client, TokenStore tokenStore) :
         return count?.Count ?? 0;
     }
 
+    /// <inheritdoc />
     public async Task MarkReadAsync(long notificationId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -38,6 +42,7 @@ public class HttpNotificationService(HttpClient client, TokenStore tokenStore) :
         response.EnsureSuccessStatusCode();
     }
 
+    /// <inheritdoc />
     public async Task MarkAllReadAsync()
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(

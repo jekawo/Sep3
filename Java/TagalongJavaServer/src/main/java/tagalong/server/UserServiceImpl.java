@@ -18,6 +18,7 @@ import tagalong.dao.UserDAO;
 import java.sql.SQLException;
 import java.util.Optional;
 
+/** gRPC service for user accounts. */
 public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
     private static final String UNIQUE_VIOLATION = "23505";
 
@@ -205,6 +206,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
         return value != null && value.isBlank();
     }
 
+    /** Returns the user, or NOT_FOUND. */
     private void respond(Optional<UserCredentials> credentials,
             StreamObserver<UserCredentials> responseObserver) {
         credentials.ifPresentOrElse(
@@ -217,6 +219,7 @@ public class UserServiceImpl extends UserServiceGrpc.UserServiceImplBase {
                         .asRuntimeException()));
     }
 
+    /** An INTERNAL error for a database failure. */
     private io.grpc.StatusRuntimeException internalError(SQLException e) {
         e.printStackTrace();
         return Status.INTERNAL.withDescription("Database error").asRuntimeException();

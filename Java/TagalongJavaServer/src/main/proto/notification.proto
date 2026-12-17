@@ -9,6 +9,7 @@ option csharp_namespace = "Tagalong.Grpc";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
+// In-app notifications.
 service NotificationService {
   // Stores one notification per recipient and returns them in the order of the recipients.
   rpc CreateNotifications(CreateNotificationsRequest) returns (CreateNotificationsResponse);
@@ -16,11 +17,13 @@ service NotificationService {
   // Newest first. A user only ever sees their own.
   rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
 
+  // Counts unread notifications.
   rpc CountUnread(CountUnreadRequest) returns (CountUnreadResponse);
 
   // NOT_FOUND when the notification does not exist or belongs to someone else.
   rpc MarkRead(MarkReadRequest) returns (google.protobuf.Empty);
 
+  // Marks all of a user's notifications as read.
   rpc MarkAllRead(MarkAllReadRequest) returns (MarkAllReadResponse);
 
   // Marks a user's notifications of one type as read, found by what they refer to. Used when the
@@ -28,6 +31,7 @@ service NotificationService {
   rpc MarkReadMatching(MarkReadMatchingRequest) returns (MarkAllReadResponse);
 }
 
+// One notification for one user.
 message Notification {
   int64 id = 1;
   int64 user_id = 2;
@@ -53,6 +57,7 @@ message Notification {
   string invite_status = 15;
 }
 
+// Input for CreateNotifications.
 message CreateNotificationsRequest {
   repeated int64 user_ids = 1;
   string type = 2;
@@ -67,10 +72,12 @@ message CreateNotificationsRequest {
   bool mark_read = 8;
 }
 
+// Reply to CreateNotifications.
 message CreateNotificationsResponse {
   repeated Notification notifications = 1;
 }
 
+// Input for ListNotifications.
 message ListNotificationsRequest {
   int64 user_id = 1;
   bool unread_only = 2;
@@ -80,27 +87,33 @@ message ListNotificationsRequest {
   string type = 4;
 }
 
+// Reply to ListNotifications.
 message ListNotificationsResponse {
   repeated Notification notifications = 1;
 }
 
+// Input for CountUnread.
 message CountUnreadRequest {
   int64 user_id = 1;
 }
 
+// Reply to CountUnread.
 message CountUnreadResponse {
   int64 count = 1;
 }
 
+// Input for MarkRead.
 message MarkReadRequest {
   int64 user_id = 1;
   int64 notification_id = 2;
 }
 
+// Input for MarkAllRead.
 message MarkAllReadRequest {
   int64 user_id = 1;
 }
 
+// Input for MarkReadMatching.
 message MarkReadMatchingRequest {
   int64 user_id = 1;
   string type = 2;
@@ -109,6 +122,7 @@ message MarkReadMatchingRequest {
   int64 trip_id = 4;
 }
 
+// Reply to MarkAllRead.
 message MarkAllReadResponse {
   int64 updated = 1;
 }

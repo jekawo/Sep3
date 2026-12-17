@@ -19,6 +19,7 @@ public sealed class NotificationState(
     /// <summary>Raised when the count changed, and when the notifications changed (the list should be fetched again).</summary>
     public event Action? OnChange;
 
+    /// <summary>Starts following the unread count.</summary>
     public async Task StartAsync()
     {
         if (started)
@@ -81,5 +82,6 @@ public sealed class NotificationState(
         started = false;
     }
 
+    /// <inheritdoc />
     public void Dispose() => Stop();
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A circle with a person's initials.</summary>
 public partial class Avatar : ComponentBase
 {
     [Parameter, EditorRequired] public string Name { get; set; } = "";

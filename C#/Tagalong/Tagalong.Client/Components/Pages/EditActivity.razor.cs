@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for changing an activity.</summary>
 public partial class EditActivity : ComponentBase
 {
     public EditActivity(IActivityService activityService, NavigationManager navigation)

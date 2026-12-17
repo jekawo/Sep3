@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** PostgreSQL implementation of UserDAO. */
 public class UserDAOImpl implements UserDAO {
     @Override
     public User create(String email, String username, String name, String passwordHash, String passwordSalt,
@@ -211,6 +212,7 @@ public class UserDAOImpl implements UserDAO {
         }
     }
 
+    /** Reads the first user of a query together with the password hash. */
     private Optional<UserCredentials> readCredentials(PreparedStatement statement) throws SQLException {
         try (ResultSet rs = statement.executeQuery()) {
             if (rs.next()) {
@@ -224,6 +226,7 @@ public class UserDAOImpl implements UserDAO {
         }
     }
 
+    /** Builds a User from the current row. */
     private User toUser(ResultSet rs) throws SQLException {
         User.Builder user = User.newBuilder()
                 .setId(rs.getLong("id"))

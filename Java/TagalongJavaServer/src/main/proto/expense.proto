@@ -7,26 +7,35 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+// Shared expenses of a trip.
 service ExpenseService {
+  // Adds an expense.
   rpc CreateExpense(CreateExpenseRequest) returns (Expense);
+  // Lists a trip's expenses.
   rpc ListExpenses(ListExpensesRequest) returns (ListExpensesResponse);
+  // Returns one expense.
   rpc GetExpense(GetExpenseRequest) returns (Expense);
+  // Changes an expense.
   rpc UpdateExpense(UpdateExpenseRequest) returns (Expense);
+  // Removes an expense.
   rpc DeleteExpense(DeleteExpenseRequest) returns (google.protobuf.Empty);
 }
 
+// How an expense is divided.
 enum SplitType {
   SPLIT_TYPE_UNSPECIFIED = 0;
   SPLIT_TYPE_TOTAL = 1;
   SPLIT_TYPE_PER_PERSON = 2;
 }
 
+// A person an expense is split with and what they owe.
 message ExpenseParticipant{
   int64 user_id = 1;
   string name = 2;
   double share = 3;
 }
 
+// Money someone paid during a trip.
 message Expense{
   int64 id = 1;
   int64 trip_id = 2;
@@ -65,26 +74,31 @@ message CreateExpenseRequest{
   repeated ParticipantShare shares = 8;
 }
 
+// What one participant owes of an expense.
 message ParticipantShare {
   int64 user_id = 1;
   // What this person owes, in kroner with 2 decimals.
   double share = 2;
 }
 
+// Input for ListExpenses.
 message ListExpensesRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
 }
 
+// Reply to ListExpenses.
 message ListExpensesResponse {
   repeated Expense expenses = 1;
 }
 
+// Input for GetExpense.
 message GetExpenseRequest  {
   int64 requesting_user_id = 1;
   int64 expense_id = 2;
 }
 
+// Input for UpdateExpense.
 message UpdateExpenseRequest  {
   int64 requesting_user_id = 1;
   int64 expense_id = 2;
@@ -96,6 +110,7 @@ message UpdateExpenseRequest  {
   repeated ParticipantShare shares = 8;
 }
 
+// Input for DeleteExpense.
 message DeleteExpenseRequest {
   int64 requesting_user_id = 1;
   int64 expense_id = 2;

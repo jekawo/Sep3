@@ -3,6 +3,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for InviteCard.</summary>
 public partial class InviteCardExamples : ComponentBase
 {
     private List<PendingInviteResponse> invites = new();

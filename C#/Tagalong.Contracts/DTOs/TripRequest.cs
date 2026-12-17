@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 namespace Tagalong.Contracts.DTOs;
 
+/// <summary>The fields entered when creating or editing a trip.</summary>
 public class TripRequest
 {
     [Required]

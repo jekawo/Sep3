@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One expense line inside a participant's balance.</summary>
 public partial class BalanceExpenseLine : ComponentBase
 {
     /// <summary>What the expense was for, e.g. "Dinner at Mustafa's".</summary>

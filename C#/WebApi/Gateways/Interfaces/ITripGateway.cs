@@ -2,11 +2,13 @@ using WebApi.Models.Trips;
 
 namespace WebApi.Gateways.Interfaces;
 
+/// <summary>Access to trips and memberships in the data server.</summary>
 public interface ITripGateway
 {
     /// <summary>Creates the trip with the creator as its first member.</summary>
     Task<Trip> Create(TripCreation trip);
 
+    /// <summary>Lists the trips the user is a member of.</summary>
     Task<IReadOnlyList<Trip>> GetForUser(long userId);
 
     /// <summary>The trip's members. Fails with an RpcException when the user is not a member.</summary>

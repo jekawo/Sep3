@@ -4,6 +4,7 @@ using Tagalong.Client.Helpers;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>The user's budget compared with what is spent and planned.</summary>
 public partial class PersonalBudget : ComponentBase
 {
     /// <summary>The user's personal budget for the trip.</summary>

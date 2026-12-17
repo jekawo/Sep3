@@ -11,6 +11,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Tests.Controllers;
 
+/// <summary>Tests for EmergencyContactsController.</summary>
 public class EmergencyContactsControllerTests
 {
     private sealed class FakeService : IEmergencyContactService

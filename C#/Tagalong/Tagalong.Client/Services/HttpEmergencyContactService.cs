@@ -8,11 +8,13 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Emergency contacts through the WebApi.</summary>
 public class HttpEmergencyContactService(
     HttpClient client,
     TokenStore tokenStore,
     ApiCache cache) : IEmergencyContactService
 {
+    /// <inheritdoc />
     public Task<TripEmergencyContactsResponse> GetByTripAsync(long tripId) =>
         cache.GetOrAddAsync(ApiCache.Key(tripId, LiveScope.Contacts), () => FetchByTripAsync(tripId));
 
@@ -33,6 +35,7 @@ public class HttpEmergencyContactService(
                    "Could not load emergency contacts.");
     }
 
+    /// <inheritdoc />
     public async Task<EmergencyContactDto> AddEmergencyContactAsync(
         AddEmergencyContactRequest request)
     {
@@ -53,6 +56,7 @@ public class HttpEmergencyContactService(
                    "Could not add emergency contact.");
     }
 
+    /// <inheritdoc />
     public async Task<EmergencyContactDto> UpdateEmergencyContactAsync(
         string currentPhone, UpdateEmergencyContactRequest request)
     {
@@ -73,6 +77,7 @@ public class HttpEmergencyContactService(
                    "Could not update emergency contact.");
     }
 
+    /// <inheritdoc />
     public async Task DeleteEmergencyContactAsync(string phone)
     {
         using HttpResponseMessage response =
@@ -84,6 +89,7 @@ public class HttpEmergencyContactService(
         cache.InvalidateEveryTrip(LiveScope.Contacts);
     }
 
+    /// <inheritdoc />
     public async Task<List<EmergencyContactDto>> GetMineAsync()
     {
         using HttpResponseMessage response =

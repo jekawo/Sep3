@@ -6,12 +6,15 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Creates, opens and hands out the key that protects a trip's files.</summary>
 public class TripKeyService(IKeyGateway keys, ICurrentUserKey currentUser, ServerKey serverKey) : ITripKeyService
 {
     private const string LinkPurpose = "tagalong/invite-key";
 
+    /// <summary>The authenticated data that ties a key copy to its trip and owner.</summary>
     public static string Context(long tripId, long userId) => $"trip-key|{tripId}|{userId}";
 
+    /// <inheritdoc />
     public async Task<byte[]> GetKey(long userId, long tripId)
     {
         if (await keys.GetTripKey(tripId, userId) is { } own)
@@ -39,6 +42,7 @@ public class TripKeyService(IKeyGateway keys, ICurrentUserKey currentUser, Serve
             : throw new InvalidOperationException($"User {userId} has no key for trip {tripId}.");
     }
 
+    /// <inheritdoc />
     public async Task ShareWith(long userId, long tripId, IReadOnlyCollection<long> recipientIds)
     {
         var tripKey = await GetKey(userId, tripId);
@@ -56,10 +60,12 @@ public class TripKeyService(IKeyGateway keys, ICurrentUserKey currentUser, Serve
         }
     }
 
+    /// <inheritdoc />
     public async Task<string> WrapForLink(long userId, long tripId, string token) =>
         Convert.ToBase64String(FileCrypto.Seal(
             FileCrypto.KeyFromSecret(token, LinkPurpose), await GetKey(userId, tripId), LinkContext(tripId)));
 
+    /// <inheritdoc />
     public async Task<string> WrapForNewMember(long userId, long tripId, string token, string wrappedForLink)
     {
         var tripKey = FileCrypto.Open(FileCrypto.KeyFromSecret(token, LinkPurpose),

@@ -5,10 +5,12 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Stay bookings, stored by the data server.</summary>
 public class GrpcStayBookingGateway(
     Proto.StayBookingService.StayBookingServiceClient client)
     : IStayBookingGateway
 {
+    /// <inheritdoc />
     public async Task<StayBooking> Create(long userId,
         StayBookingCreation stay)
     {
@@ -17,6 +19,7 @@ public class GrpcStayBookingGateway(
         return created.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<StayBooking>> GetForTrip(
         long userId, long tripId)
     {
@@ -30,6 +33,7 @@ public class GrpcStayBookingGateway(
         return response.StayBookings.Select(stay => stay.ToModel()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<StayBooking> GetById(long userId, long stayId)
     {
         var request = new Proto.GetStayBookingRequest
@@ -42,6 +46,7 @@ public class GrpcStayBookingGateway(
         return response.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task<StayBooking> Update(long userId,
         StayBookingUpdate stay)
     {
@@ -50,6 +55,7 @@ public class GrpcStayBookingGateway(
         return response.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task Delete(long userId, long stayId)
     {
         var request = new Proto.DeleteStayBookingRequest

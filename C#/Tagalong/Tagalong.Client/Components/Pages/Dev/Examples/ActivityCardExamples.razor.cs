@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for ActivityCard.</summary>
 public partial class ActivityCardExamples : ComponentBase
 {
     private readonly UserSummaryDto me = new UserSummaryDto { Id = 5, Name = "Rumeysa Erdogan" };

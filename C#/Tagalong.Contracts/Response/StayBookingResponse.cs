@@ -1,5 +1,6 @@
 ﻿namespace Tagalong.Contracts.Response;
 
+/// <summary>An accommodation booking returned by the API.</summary>
 public record StayBookingResponse(
     long Id,
     long TripId,

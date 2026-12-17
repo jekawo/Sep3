@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
+/** Storage of travel bookings and their travellers. */
 public interface TravelBookingDAO
 {
   // The request must already be validated (date, kind, transport, travellers are trip members).
@@ -17,8 +18,10 @@ public interface TravelBookingDAO
   // change or delete it. The methods with a userId apply these rules in SQL.
   TravelBooking create(CreateTravelBookingRequest request) throws SQLException;
 
+  /** Finds a booking the user has access to. */
   Optional<TravelBooking> findById(long bookingId, long userId) throws SQLException;
 
+  /** Lists a trip's travel bookings. */
   List<TravelBooking> findByTrip(long tripId, long userId) throws SQLException;
 
   // Empty when the booking doesn't exist or the user didn't create it.

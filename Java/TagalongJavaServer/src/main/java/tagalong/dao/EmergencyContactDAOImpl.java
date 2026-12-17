@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** PostgreSQL implementation of EmergencyContactDAO. */
 public class EmergencyContactDAOImpl implements EmergencyContactDAO
 {
     @Override

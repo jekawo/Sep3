@@ -3,6 +3,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for RevokedSessions.</summary>
 public class RevokedSessionsTests
 {
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider

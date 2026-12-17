@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for SplitParticipantRow.</summary>
 public partial class SplitParticipantRowExamples : ComponentBase
 {
     private const decimal Amount = 620m;

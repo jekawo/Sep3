@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Emergency numbers and the emergency contacts of everyone on a trip.</summary>
 public partial class Emergency : ComponentBase, IDisposable
 {
     public Emergency(LiveUpdateService live, IEmergencyContactService emergencyService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav)

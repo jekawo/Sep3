@@ -5,6 +5,7 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Tests.Extensions;
 
+/// <summary>Tests for MappingExtensions.</summary>
 public class MappingExtensionsTests
 {
     private static ActivityCreation FullActivity() => new(

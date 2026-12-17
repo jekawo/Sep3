@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Lists who is on a trip.</summary>
 public partial class TripParticipantsModal : ComponentBase
 {
     [Parameter] public List<UserSummaryDto> Participants { get; set; } = new();

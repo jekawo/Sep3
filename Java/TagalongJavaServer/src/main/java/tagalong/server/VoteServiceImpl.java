@@ -14,6 +14,7 @@ import tagalong.grpc.VoteValue;
 
 import java.sql.SQLException;
 
+/** gRPC service for activity votes. */
 public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
 {
     private final ActivityDAO activityDAO;
@@ -81,6 +82,7 @@ public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
         }
     }
 
+    /** Rejects callers who are not members of the activity's trip. */
     private void checkAccess(long activityId, long userId) throws SQLException
     {
         Activity activity = activityDAO.findById(activityId).orElse(null);
@@ -91,6 +93,7 @@ public class VoteServiceImpl extends VoteServiceGrpc.VoteServiceImplBase
         tripAccess.checkMember(activity.getTripId(), userId);
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();

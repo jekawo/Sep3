@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A row of options where one is selected.</summary>
 public partial class SegmentedControl : ComponentBase
 {
     /// <summary>Text of the left option (index 0).</summary>

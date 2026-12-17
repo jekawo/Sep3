@@ -7,6 +7,7 @@ namespace Tagalong.Contracts;
 /// </summary>
 public static class EditRules
 {
+    /// <summary>Whether the user may edit something: it is theirs, or its owner has deleted their account.</summary>
     public static bool CanEdit(long userId, long ownerId, bool ownerDeleted) =>
         userId == ownerId || ownerDeleted;
 

@@ -3,6 +3,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Creates a new recovery code after asking for the password.</summary>
 public partial class RecoveryCodeDialog : ComponentBase
 {
     public RecoveryCodeDialog(IAccountService accountService)

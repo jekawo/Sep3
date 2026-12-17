@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A dialog over the page that closes on Escape.</summary>
 public partial class Modal : ComponentBase
 {
     /// <summary>true = the modal is open.</summary>

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** PostgreSQL implementation of TravelBookingDAO. */
 public class TravelBookingDAOImpl implements TravelBookingDAO
 {
   private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
@@ -243,6 +244,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** Builds a booking, without travellers, from the current row. */
   private TravelBooking.Builder toBuilder(ResultSet rs) throws SQLException
   {
     return TravelBooking.newBuilder()
@@ -263,6 +265,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
         .setCreatedByDeleted(rs.getBoolean("created_by_deleted"));
   }
 
+  /** Reads the travellers of one booking. */
   private List<Traveller> findTravellers(Connection connection, long bookingId)
       throws SQLException
   {
@@ -285,6 +288,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** Reads the travellers of all a trip's bookings in one query, grouped by booking. */
   private Map<Long, List<Traveller>> findTravellersForTrip(Connection connection, long tripId)
       throws SQLException
   {
@@ -312,6 +316,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** The booking kind as stored in the database. */
   private String toDbKind(TravelKind travelKind)
   {
     switch (travelKind)
@@ -332,6 +337,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** The booking kind read from the database. */
   private TravelKind fromDbKind(String travelKind)
   {
     switch (travelKind)
@@ -352,6 +358,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** The transport type as stored in the database. */
   private String toDbTransport(TransportType transportType)
   {
     switch (transportType)
@@ -392,6 +399,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** The transport type read from the database. */
   private TransportType fromDbTransport(String transportType)
   {
     switch (transportType)
@@ -432,6 +440,7 @@ public class TravelBookingDAOImpl implements TravelBookingDAO
     }
   }
 
+  /** Parses a time, or returns null when none was given. */
   private LocalTime parseTime(String value)
   {
     return value.isBlank() ? null : LocalTime.parse(value);

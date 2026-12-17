@@ -7,11 +7,13 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Stores notifications and tells the recipients' open clients that they changed.</summary>
 public class NotificationService(
     INotificationGateway notifications,
     ITripNotifier notifier,
     ILogger<NotificationService> logger) : INotificationService
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<NotificationDto>> GetForUser(
         long userId, bool unreadOnly, string? type, int limit)
     {
@@ -21,13 +23,17 @@ public class NotificationService(
         return found.Select(ToDto).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<UnreadCountResponse> CountUnread(long userId) =>
         new(await notifications.CountUnread(userId));
 
+    /// <inheritdoc />
     public Task MarkRead(long userId, long notificationId) => notifications.MarkRead(userId, notificationId);
 
+    /// <inheritdoc />
     public Task<long> MarkAllRead(long userId) => notifications.MarkAllRead(userId);
 
+    /// <inheritdoc />
     public async Task Notify(
         IEnumerable<long> userIds, string type, string title, string? message = null, long? tripId = null,
         long? actorId = null, long? referenceId = null, bool alreadyRead = false)
@@ -55,6 +61,7 @@ public class NotificationService(
         }
     }
 
+    /// <inheritdoc />
     public async Task MarkInviteHandled(long userId, long inviteId, long? tripId = null)
     {
         try

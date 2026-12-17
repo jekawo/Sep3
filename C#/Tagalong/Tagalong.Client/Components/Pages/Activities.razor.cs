@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>A trip's activities, ordered by votes.</summary>
 public partial class Activities : ComponentBase, IDisposable
 {
     public Activities(LiveUpdateService live, IActivityService activityService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav)

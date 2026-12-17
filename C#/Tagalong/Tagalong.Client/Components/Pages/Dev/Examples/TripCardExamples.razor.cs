@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for TripCard.</summary>
 public partial class TripCardExamples : ComponentBase
 {
     private int? selectedId = 1;

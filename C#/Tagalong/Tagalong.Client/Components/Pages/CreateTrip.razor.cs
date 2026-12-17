@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for creating a trip.</summary>
 public partial class CreateTrip : ComponentBase
 {
     public CreateTrip(NavigationManager navigation, ITripService tripService)

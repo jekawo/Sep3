@@ -9,6 +9,7 @@ public class CreateInviteLinkRequest
     public int? ValidDays { get; set; }
 }
 
+/// <summary>The token of the invite link to accept.</summary>
 public class AcceptInviteLinkRequest
 {
     public string Token { get; set; } = string.Empty;

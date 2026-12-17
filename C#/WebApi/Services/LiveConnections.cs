@@ -8,6 +8,7 @@ namespace WebApi.Services;
 /// </summary>
 public class LiveConnections
 {
+    /// <summary>One open connection: its user and the trip groups it has joined.</summary>
     private sealed class Connection(long userId)
     {
         public long UserId { get; } = userId;
@@ -17,19 +18,26 @@ public class LiveConnections
 
     private readonly ConcurrentDictionary<string, Connection> connections = new();
 
+    /// <summary>Registers a new connection for a user.</summary>
     public void Add(long userId, string connectionId) => connections[connectionId] = new Connection(userId);
 
+    /// <summary>Forgets a closed connection.</summary>
     public void Remove(string connectionId) => connections.TryRemove(connectionId, out _);
 
+    /// <summary>Whether the connection is still registered.</summary>
     public bool Contains(string connectionId) => connections.ContainsKey(connectionId);
 
+    /// <summary>Records that a connection joined a trip's group.</summary>
     public void Joined(string connectionId, long tripId) => Change(connectionId, trips => trips.Add(tripId));
 
+    /// <summary>Records that a connection left a trip's group.</summary>
     public void Left(string connectionId, long tripId) => Change(connectionId, trips => trips.Remove(tripId));
 
+    /// <summary>The ids of all of a user's open connections.</summary>
     public IReadOnlyList<string> Of(long userId) =>
         connections.Where(pair => pair.Value.UserId == userId).Select(pair => pair.Key).ToList();
 
+    /// <summary>The trips whose groups the connection has joined.</summary>
     public IReadOnlyList<long> TripsOf(string connectionId)
     {
         if (!connections.TryGetValue(connectionId, out var connection))

@@ -8,23 +8,30 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+// Users' emergency contacts.
 service EmergencyContactService {
+  // Adds a contact for a user.
   rpc AddEmergencyContact(AddEmergencyContactRequest)
       returns (EmergencyContact);
 
+  // The contacts of everyone on a trip.
   rpc GetTripEmergencyContacts(GetTripEmergencyContactsRequest)
       returns (GetTripEmergencyContactsResponse);
 
+  // The user's own contacts.
   rpc GetMyEmergencyContacts(GetMyEmergencyContactsRequest)
       returns (GetMyEmergencyContactsResponse);
 
+  // Changes a contact.
   rpc UpdateEmergencyContact(UpdateEmergencyContactRequest)
       returns (EmergencyContact);
 
+  // Removes a contact.
   rpc DeleteEmergencyContact(DeleteEmergencyContactRequest)
       returns (google.protobuf.Empty);
 }
 
+// A person to call in an emergency.
 message EmergencyContact {
   int64 user_id = 1;
   string name = 2;
@@ -32,6 +39,7 @@ message EmergencyContact {
   string relation = 4;
 }
 
+// Input for AddEmergencyContact.
 message AddEmergencyContactRequest {
   int64 requesting_user_id = 1;
   string name = 2;
@@ -39,26 +47,31 @@ message AddEmergencyContactRequest {
   string relation = 4;
 }
 
+// Input for GetTripEmergencyContacts.
 message GetTripEmergencyContactsRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
 }
 
+// A trip member with their contacts.
 message ParticipantEmergencyContacts {
   int64 user_id = 1;
   string username = 2;
   repeated EmergencyContact contacts = 3;
 }
 
+// Reply to GetTripEmergencyContacts.
 message GetTripEmergencyContactsResponse {
   int64 trip_id = 1;
   repeated ParticipantEmergencyContacts participants = 2;
 }
 
+// Input for GetMyEmergencyContacts.
 message GetMyEmergencyContactsRequest {
   int64 requesting_user_id = 1;
 }
 
+// Reply to GetMyEmergencyContacts.
 message GetMyEmergencyContactsResponse {
   repeated EmergencyContact contacts = 1;
 }
@@ -72,6 +85,7 @@ message UpdateEmergencyContactRequest {
   string relation = 5;
 }
 
+// Input for DeleteEmergencyContact.
 message DeleteEmergencyContactRequest {
   int64 requesting_user_id = 1;
   string phone = 2;

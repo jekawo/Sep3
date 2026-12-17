@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Picks whether a participant shares an expense and shows their part.</summary>
 public partial class SplitParticipantRow : ComponentBase
 {
     /// <summary>The person's name.</summary>

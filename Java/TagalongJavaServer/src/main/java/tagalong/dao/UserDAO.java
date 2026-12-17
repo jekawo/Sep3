@@ -8,13 +8,16 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
+/** Storage of user accounts. */
 public interface UserDAO {
     // The keys are saved in the same statement, so there is never an account without them.
     User create(String email, String username, String name, String passwordHash, String passwordSalt,
         UserKeys keys) throws SQLException;
 
+    /** Finds a user by id. */
     Optional<User> findById(long id) throws SQLException;
 
+    /** Finds a user with the password hash, for checking a password. */
     Optional<UserCredentials> findCredentialsById(long id) throws SQLException;
 
     // Matches either the username or the email, ignoring case.

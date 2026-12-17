@@ -8,6 +8,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Keeps the login session in the browser and renews the access token when it is about to expire.</summary>
 public class TokenStore
 {
     private const string StorageKey = "tagalong.session";
@@ -41,6 +42,7 @@ public class TokenStore
         this.authStateProvider = authStateProvider;
     }
 
+    /// <summary>Loads a saved session from the browser. Safe to call more than once.</summary>
     public async Task InitializeAsync()
     {
         await tokenLock.WaitAsync();
@@ -80,6 +82,7 @@ public class TokenStore
         }
     }
 
+    /// <summary>Saves the tokens after a login.</summary>
     public async Task SetTokensAsync(LoginResponse login)
     {
         await tokenLock.WaitAsync();
@@ -94,6 +97,9 @@ public class TokenStore
         }
     }
 
+    /// <summary>
+    /// Returns an access token that is still valid, refreshing it first if needed. Null when logged out.
+    /// </summary>
     public async Task<string?> GetValidAccessTokenAsync()
     {
         await tokenLock.WaitAsync();
@@ -168,6 +174,7 @@ public class TokenStore
         authStateProvider.SetAuthenticatedUser(claims);
     }
 
+    /// <summary>Removes the session from the browser.</summary>
     public async Task ClearTokensAsync()
     {
         await tokenLock.WaitAsync();
@@ -194,6 +201,7 @@ public class TokenStore
             "sessionStorage.removeItem", StorageKey);
     }
 
+    /// <summary>Ends the session on the server and removes it here.</summary>
     public async Task LogoutAsync()
     {
         await tokenLock.WaitAsync();

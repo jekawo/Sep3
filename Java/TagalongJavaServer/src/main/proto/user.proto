@@ -6,15 +6,23 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+// User accounts.
 service UserService {
+  // Stores a new user.
   rpc CreateUser(CreateUserRequest) returns (User);
+  // Returns a user.
   rpc GetUserById(GetUserByIdRequest) returns (User);
+  // Returns a user with the password hash.
   rpc GetCredentialsById(GetUserByIdRequest) returns (UserCredentials);
+  // Finds a user by username or email, with the password hash.
   rpc GetCredentialsByLogin(GetCredentialsByLoginRequest) returns (UserCredentials);
+  // Changes an account.
   rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResult);
+  // Deletes an account.
   rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResult);
 }
 
+// A user account without secrets.
 message User {
   int64  id       = 1;
   string email    = 2;
@@ -23,12 +31,14 @@ message User {
   optional string name = 4;
 }
 
+// A user together with what is needed to check the password.
 message UserCredentials {
   User   user          = 1;
   string password_hash = 2;
   string password_salt = 3;
 }
 
+// Input for CreateUser.
 message CreateUserRequest {
   string email         = 1;
   string username      = 2;
@@ -42,6 +52,7 @@ message CreateUserRequest {
   string recovery_wrapped_private_key = 9;
 }
 
+// Input for GetUserById.
 message GetUserByIdRequest {
   int64 id = 1;
 }
@@ -51,6 +62,7 @@ message GetCredentialsByLoginRequest {
   string username_or_email = 1;
 }
 
+// Input for UpdateUser.
 message UpdateUserRequest {
   int64           userId   = 1;
   optional string email    = 2;
@@ -65,10 +77,12 @@ message UpdateUserRequest {
   optional string recovery_wrapped_private_key = 9;
 }
 
+// Whether the change could be made.
 message UpdateUserResult {
   bool updated = 1;
 }
 
+// Input for DeleteUser.
 message DeleteUserRequest {
   int64 user_id = 1;
 }

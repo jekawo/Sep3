@@ -6,6 +6,9 @@ namespace WebApi.Helpers;
 /// </summary>
 public record ServerKey(byte[] Value)
 {
+    /// <summary>
+    /// Reads and checks the server key from configuration. Throws if it is missing or has the wrong size.
+    /// </summary>
     public static ServerKey From(IConfiguration configuration)
     {
         var encoded = configuration[Constants.FileServerKey];

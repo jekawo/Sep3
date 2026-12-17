@@ -6,9 +6,11 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Refresh token hashes, stored by the data server.</summary>
 public class GrpcRefreshTokenGateway(Proto.RefreshTokenService.RefreshTokenServiceClient client)
     : IRefreshTokenGateway
 {
+    /// <inheritdoc />
     public async Task Create(StoredRefreshToken token) =>
         await client.CreateRefreshTokenAsync(new Proto.CreateRefreshTokenRequest
         {
@@ -19,6 +21,7 @@ public class GrpcRefreshTokenGateway(Proto.RefreshTokenService.RefreshTokenServi
             WrappedPrivateKey = token.WrappedPrivateKey
         });
 
+    /// <inheritdoc />
     public async Task<StoredRefreshToken?> GetByHash(string tokenHash)
     {
         try
@@ -34,11 +37,14 @@ public class GrpcRefreshTokenGateway(Proto.RefreshTokenService.RefreshTokenServi
         }
     }
 
+    /// <inheritdoc />
     public async Task<bool> TryMarkAsUsed(string tokenHash) =>
         (await client.MarkRefreshTokenUsedAsync(Hash(tokenHash))).Marked;
 
+    /// <inheritdoc />
     public async Task Delete(string tokenHash) => await client.DeleteRefreshTokenAsync(Hash(tokenHash));
 
+    /// <inheritdoc />
     public async Task DeleteAllForUser(long userId) =>
         await client.DeleteRefreshTokensForUserAsync(
             new Proto.DeleteRefreshTokensForUserRequest { UserId = userId });

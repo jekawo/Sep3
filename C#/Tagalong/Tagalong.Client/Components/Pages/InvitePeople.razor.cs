@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Invite people by username or email, or share a link.</summary>
 public partial class InvitePeople : ComponentBase
 {
     public InvitePeople(ITripService tripService, IInviteService inviteService, NavigationManager nav, IJSRuntime jS)

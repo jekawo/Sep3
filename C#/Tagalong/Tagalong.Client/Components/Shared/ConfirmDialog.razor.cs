@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Asks the user to confirm an action.</summary>
 public partial class ConfirmDialog : ComponentBase
 {
     /// <summary>true = the dialog is open.</summary>

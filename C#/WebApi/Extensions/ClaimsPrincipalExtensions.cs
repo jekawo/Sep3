@@ -2,6 +2,7 @@
 
 namespace WebApi.Extensions;
 
+/// <summary>Reads the caller's identity from a validated token.</summary>
 public static class ClaimsPrincipalExtensions
 {
     // The "this" keyword makes this an extension method, so controllers can write User.GetUserId().

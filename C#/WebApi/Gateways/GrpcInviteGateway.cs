@@ -5,8 +5,10 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Invite links and direct invites, stored by the data server.</summary>
 public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) : IInviteGateway
 {
+    /// <inheritdoc />
     public async Task<InviteLink> CreateLink(long userId, InviteLinkCreation link)
     {
         var response = await client.CreateInviteLinkAsync(new Proto.CreateInviteLinkRequest
@@ -21,9 +23,11 @@ public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) :
         return response.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task<InviteLink> GetLink(string tokenHash) =>
         (await client.GetInviteLinkAsync(new Proto.GetInviteLinkRequest { Token = tokenHash })).ToModel();
 
+    /// <inheritdoc />
     public async Task<Trip> AcceptLink(long userId, string tokenHash, string wrappedTripKey) =>
         (await client.AcceptInviteLinkAsync(new Proto.AcceptInviteLinkRequest
         {
@@ -33,6 +37,7 @@ public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) :
         }))
         .ToModel();
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DirectInvite>> CreateDirect(long userId, DirectInviteCreation invites)
     {
         var request = new Proto.CreateDirectInvitesRequest
@@ -49,6 +54,7 @@ public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) :
         return response.Invites.Select(invite => invite.ToModel()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PendingInvite>> GetPending(long userId)
     {
         var response = await client.ListPendingInvitesAsync(
@@ -57,9 +63,11 @@ public class GrpcInviteGateway(Proto.InviteService.InviteServiceClient client) :
         return response.Invites.Select(invite => invite.ToModel()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<Trip> AcceptDirect(long userId, long inviteId) =>
         (await client.AcceptDirectInviteAsync(Answer(userId, inviteId))).ToModel();
 
+    /// <inheritdoc />
     public async Task DeclineDirect(long userId, long inviteId) =>
         await client.DeclineDirectInviteAsync(Answer(userId, inviteId));
 

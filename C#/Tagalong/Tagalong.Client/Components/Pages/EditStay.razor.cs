@@ -8,6 +8,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for changing an accommodation booking and its files.</summary>
 public partial class EditStay : ComponentBase
 {
     public EditStay(IStayBookingService stayBookingService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav, IFileClientService fileService)

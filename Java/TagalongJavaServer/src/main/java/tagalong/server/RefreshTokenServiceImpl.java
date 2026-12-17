@@ -15,6 +15,7 @@ import tagalong.grpc.RefreshTokenServiceGrpc;
 import java.sql.SQLException;
 import java.time.Instant;
 
+/** gRPC service for refresh tokens. */
 public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshTokenServiceImplBase
 {
     private static final String FOREIGN_KEY_VIOLATION = "23503";
@@ -130,12 +131,14 @@ public class RefreshTokenServiceImpl extends RefreshTokenServiceGrpc.RefreshToke
         }
     }
 
+    /** Completes a call that returns nothing. */
     private void done(StreamObserver<Empty> responseObserver)
     {
         responseObserver.onNext(Empty.getDefaultInstance());
         responseObserver.onCompleted();
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();

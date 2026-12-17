@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** PostgreSQL implementation of ActivityDAO. */
 public class ActivityDAOImpl implements ActivityDAO
 {
   private static final String SELECT =
@@ -114,6 +115,7 @@ public class ActivityDAOImpl implements ActivityDAO
     }
   }
 
+  /** Builds an Activity from the current row. */
   private Activity toActivity(ResultSet rs) throws SQLException
   {
     Instant createdAt = rs.getTimestamp("created_at").toInstant();
@@ -144,11 +146,13 @@ public class ActivityDAOImpl implements ActivityDAO
     return builder.build();
   }
 
+  /** Parses a time, or returns null when none was given. */
   private LocalTime parseTime(String value)
   {
     return value.isBlank() ? null : LocalTime.parse(value);
   }
 
+  /** Protobuf strings cannot be null, so missing values become empty strings. */
   private String nullToEmpty(String value)
   {
     return value == null ? "" : value;

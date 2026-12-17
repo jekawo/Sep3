@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** gRPC service for invite links and direct invites, including the rules for who may be invited. */
 public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 {
     private static final String FOREIGN_KEY_VIOLATION = "23503";
@@ -288,6 +289,7 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
 
     // ---- Shared
 
+    /** Sends one response and completes the call. */
     private <T> void respond(StreamObserver<T> responseObserver, T response)
     {
         responseObserver.onNext(response);
@@ -368,11 +370,13 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
         return List.copyOf(people.values());
     }
 
+    /** An ALREADY_EXISTS error with the message. */
     private StatusRuntimeException alreadyExists(String message)
     {
         return Status.ALREADY_EXISTS.withDescription(message).asRuntimeException();
     }
 
+    /** Rejects an invite that has expired. */
     private void checkNotExpired(long expiresAtSeconds)
     {
         if (expiresAtSeconds < Instant.now().getEpochSecond())
@@ -383,21 +387,25 @@ public class InviteServiceImpl extends InviteServiceGrpc.InviteServiceImplBase
         }
     }
 
+    /** Rejects callers who are not members of the trip. */
     private void checkMember(long tripId, long userId) throws SQLException
     {
         new TripAccess(tripDAO).checkMember(tripId, userId);
     }
 
+    /** A NOT_FOUND error for an unknown invite. */
     private StatusRuntimeException unknownInvite()
     {
         return Status.NOT_FOUND.withDescription("The invitation does not exist").asRuntimeException();
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message)
     {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();

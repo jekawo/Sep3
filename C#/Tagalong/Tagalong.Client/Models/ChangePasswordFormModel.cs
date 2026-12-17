@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Tagalong.Client.Models;
 
+/// <summary>The fields of the change password form.</summary>
 public class ChangePasswordFormModel
 {
     [Required(ErrorMessage = "Enter your current password.")]

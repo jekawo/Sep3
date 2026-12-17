@@ -22,6 +22,7 @@ record ConnectionSettings(String jdbcUrl, String user, String password)
   private static final Pattern URI_FORM =
       Pattern.compile("^postgres(?:ql)?://([^:@/?#]+)(?::([^@/?#]*))?@([^@/?#]+/[^@]+)$");
 
+  /** Reads the settings from the environment variables. */
   static ConnectionSettings fromEnvironment() throws SQLException
   {
     String connectionString = System.getenv("DB_CONNECTION_STRING");
@@ -38,6 +39,7 @@ record ConnectionSettings(String jdbcUrl, String user, String password)
     return new ConnectionSettings(url, System.getenv("DB_USER"), System.getenv("DB_PASSWORD"));
   }
 
+  /** Parses a postgresql:// or jdbc: connection string. */
   static ConnectionSettings parse(String connectionString) throws SQLException
   {
     // A JDBC url is used as it is. JDBC reads the user and password from its query parameters.

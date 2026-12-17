@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** PostgreSQL implementation of KeyDAO. */
 public class KeyDAOImpl implements KeyDAO
 {
     // Also used by the invite link DAO, which saves a copy in the same transaction as the membership.
@@ -189,6 +190,7 @@ public class KeyDAOImpl implements KeyDAO
         }
     }
 
+    /** Inserts the copies, replacing any that exist. */
     private static void upsert(Connection connection, List<TripKey> keys) throws SQLException
     {
         try (PreparedStatement statement = connection.prepareStatement(UPSERT))
@@ -205,6 +207,7 @@ public class KeyDAOImpl implements KeyDAO
         }
     }
 
+    /** Runs a trip key query with numeric parameters. */
     private static List<TripKey> query(String sql, long... parameters) throws SQLException
     {
         try (Connection connection = DatabaseConnection.getConnection();

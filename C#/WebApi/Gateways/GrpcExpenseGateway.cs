@@ -5,6 +5,7 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Expenses and their shares, stored by the data server.</summary>
 public class GrpcExpenseGateway(
     Proto.ExpenseService.ExpenseServiceClient client) : IExpenseGateway
 {
@@ -12,6 +13,7 @@ public class GrpcExpenseGateway(
         Create(long userId, ExpenseCreation expense) =>
         (await client.CreateExpenseAsync(expense.ToProto(userId))).ToModel();
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TripExpense>> GetForTrip(long userId,
         long tripId)
     {
@@ -22,6 +24,7 @@ public class GrpcExpenseGateway(
         return response.Expenses.Select(expense => expense.ToModel()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<TripExpense> GetById(long userId, long expenseId)
     {
         var request = new Proto.GetExpenseRequest
@@ -33,6 +36,7 @@ public class GrpcExpenseGateway(
         return response.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task<TripExpense> Update(long userId, ExpenseUpdate expense)
     {
         var request = expense.ToProto(userId);
@@ -40,6 +44,7 @@ public class GrpcExpenseGateway(
         return response.ToModel();
     }
     
+    /// <inheritdoc />
     public async Task Delete(long userId, long expenseId)
     {
         var request = new Proto.DeleteExpenseRequest

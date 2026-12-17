@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace WebApi.Tests.Live;
 
+/// <summary>Tests for SelectedTripState.</summary>
 public class SelectedTripStateTests
 {
     private static TripDto Trip(int id, int startDay) =>

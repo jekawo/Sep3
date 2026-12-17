@@ -8,6 +8,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for adding a shared expense.</summary>
 public partial class AddExpense : ComponentBase
 {
     public AddExpense(IExpenseService expenseService, ITripService tripService, SelectedTripState state, CurrentUser currentUser, NavigationManager navigation)

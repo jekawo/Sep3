@@ -15,6 +15,7 @@ namespace WebApi.Controllers;
 [ApiController]
 public class InvitesController(IInviteService inviteService, ITripNotifier notifier) : ControllerBase
 {
+    /// <summary>Creates an invite link for a trip.</summary>
     [HttpPost("links")]
     public async Task<IActionResult> CreateInviteLink([FromBody] CreateInviteLinkRequest request)
     {
@@ -46,6 +47,7 @@ public class InvitesController(IInviteService inviteService, ITripNotifier notif
         return Ok(trip);
     }
 
+    /// <summary>Invites people directly by username or email.</summary>
     [HttpPost("direct")]
     public async Task<IActionResult> CreateDirectInvites([FromBody] CreateDirectInviteRequest request)
     {

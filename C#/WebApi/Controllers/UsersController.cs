@@ -24,6 +24,7 @@ public class UsersController(
     ITripNotifier notifier,
     IAccountKeyService accountKeys) : ControllerBase
 {
+    /// <summary>Registers a user. The response holds the recovery code, which is shown only once.</summary>
     [HttpPost]
     public async Task<IActionResult> CreateUser([FromBody] CreateUserRequest request)
     {
@@ -39,6 +40,7 @@ public class UsersController(
             : this.Failure(result);
     }
 
+    /// <summary>Returns the logged-in user.</summary>
     [HttpGet("me")]
     [Authorize]
     public async Task<IActionResult> GetMe()
@@ -48,6 +50,7 @@ public class UsersController(
         return user is null ? NotFound() : Ok(user.ToResponse());
     }
 
+    /// <summary>Updates the caller's own account. Requires the password.</summary>
     [HttpPut]
     [Authorize]
     public async Task<IActionResult> UpdateUser([FromBody] UpdateUserRequest request)
@@ -63,6 +66,7 @@ public class UsersController(
         return result.Succeeded ? NoContent() : this.Failure(result);
     }
 
+    /// <summary>Deletes the caller's account and ends their live connections.</summary>
     [HttpDelete]
     [Authorize]
     public async Task<IActionResult> DeleteUser([FromBody] DeleteUserRequest request)
@@ -91,6 +95,7 @@ public class UsersController(
         return NoContent();
     }
 
+    /// <summary>Checks the credentials and returns an access token and a refresh token.</summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -132,6 +137,7 @@ public class UsersController(
         return recoveryCode is null ? Unauthorized() : Ok(new RecoveryCodeResponse(recoveryCode));
     }
 
+    /// <summary>Replaces the caller's recovery code. Requires the password.</summary>
     [HttpPost("recovery-code")]
     [Authorize]
     public async Task<IActionResult> NewRecoveryCode([FromBody] NewRecoveryCodeRequest request)
@@ -146,6 +152,7 @@ public class UsersController(
         return result.Succeeded ? Ok(new RecoveryCodeResponse(result.Value!)) : this.Failure(result);
     }
 
+    /// <summary>Lists the direct invites waiting for the caller.</summary>
     [HttpGet("invites/pending")]
     [Authorize]
     public async Task<IActionResult> GetPendingInvites()
@@ -153,6 +160,7 @@ public class UsersController(
         return Ok(await inviteService.GetPending(User.GetUserId()));
     }
 
+    /// <summary>Accepts a direct invite, which makes the caller a member of the trip.</summary>
     [HttpPost("invites/{inviteId:long}/accept")]
     [Authorize]
     public async Task<IActionResult> AcceptInvite(long inviteId)
@@ -167,6 +175,7 @@ public class UsersController(
         return Ok(trip);
     }
 
+    /// <summary>Declines a direct invite.</summary>
     [HttpPost("invites/{inviteId:long}/decline")]
     [Authorize]
     public async Task<IActionResult> DeclineInvite(long inviteId)
@@ -194,6 +203,7 @@ public class UsersController(
         return login is null ? Unauthorized() : Ok(login);
     }
 
+    /// <summary>Ends the session of the refresh token and the user's live connections.</summary>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest request)
     {

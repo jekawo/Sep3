@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Changes which trip the page shows.</summary>
 public partial class TripSwitcher : ComponentBase
 {
     /// <summary>All the user's trips, in the order to show them (soonest first).</summary>

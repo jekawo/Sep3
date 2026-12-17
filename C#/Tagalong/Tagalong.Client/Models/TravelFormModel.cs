@@ -58,6 +58,7 @@ public class TravelFormModel
     /// <summary>Only call this after the form is valid.</summary>
     public CreateTravelBookingRequest ToRequest() => Fill(new CreateTravelBookingRequest());
 
+    /// <summary>The request that saves the form as changes to a travel booking.</summary>
     public UpdateTravelBookingRequest ToUpdateRequest() => Fill(new UpdateTravelBookingRequest());
 
     private T Fill<T>(T request) where T : CreateTravelBookingRequest

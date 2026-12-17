@@ -6,8 +6,10 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Creates and opens users' key pairs, which protect their copies of the trip keys.</summary>
 public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccountKeyService
 {
+    /// <inheritdoc />
     public (UserKeys Keys, string RecoveryCode) Create(string password)
     {
         var pair = FileCrypto.NewKeyPair();
@@ -20,6 +22,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
             code);
     }
 
+    /// <inheritdoc />
     public async Task<UnlockedKey> Unlock(long userId, string password)
     {
         var stored = await keys.GetUserKeys(userId);
@@ -44,6 +47,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
         return new UnlockedKey(privateKey, recoveryCode);
     }
 
+    /// <inheritdoc />
     public async Task<byte[]?> OpenWithPassword(long userId, string password)
     {
         var stored = await keys.GetUserKeys(userId);
@@ -51,6 +55,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
         return stored.Exist ? Open(stored, password) : null;
     }
 
+    /// <inheritdoc />
     public async Task<(UserKeys Keys, byte[] PrivateKey)?> OpenWithRecoveryCode(long userId, string recoveryCode)
     {
         var stored = await keys.GetUserKeys(userId);
@@ -71,6 +76,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
         }
     }
 
+    /// <inheritdoc />
     public (string WrappedPrivateKey, string KeySalt) WrapWithPassword(UserKeys userKeys, byte[] privateKey,
         string password)
     {
@@ -80,6 +86,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
         return (Convert.ToBase64String(wrapped), Convert.ToBase64String(salt));
     }
 
+    /// <inheritdoc />
     public (string WrappedPrivateKey, string RecoveryCode) NewRecoveryCopy(UserKeys userKeys, byte[] privateKey)
     {
         var code = FileCrypto.NewRecoveryCode();
@@ -88,6 +95,7 @@ public class AccountKeyService(IKeyGateway keys, ServerKey serverKey) : IAccount
         return (Convert.ToBase64String(wrapped), code);
     }
 
+    /// <inheritdoc />
     public Task<UserKeys> Get(long userId) => keys.GetUserKeys(userId);
 
     private static byte[] Open(UserKeys userKeys, string password) => FileCrypto.Open(

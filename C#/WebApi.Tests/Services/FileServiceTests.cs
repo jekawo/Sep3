@@ -13,6 +13,7 @@ using WebApi.Helpers;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for FileService.</summary>
 public class FileServiceTests : IDisposable
 {
     private readonly string storagePath =

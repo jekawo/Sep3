@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Registers the client's services, used by both the browser and the server host.</summary>
 public static class ServiceCollectionExtensions
 {
     private static readonly Uri DefaultApiBaseAddress =

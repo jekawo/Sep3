@@ -7,6 +7,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for EmergencyContactService.</summary>
 public class EmergencyContactServiceTests
 {
     private sealed class FakeGateway : IEmergencyContactGateway

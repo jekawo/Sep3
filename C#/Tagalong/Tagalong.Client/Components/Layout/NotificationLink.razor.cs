@@ -3,6 +3,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>Link to the notifications page with a badge for unread ones.</summary>
 public partial class NotificationLink : ComponentBase, IDisposable
 {
     public NotificationLink(NotificationState State)

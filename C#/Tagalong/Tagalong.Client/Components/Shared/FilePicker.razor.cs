@@ -8,6 +8,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Chooses files to attach and checks them before upload.</summary>
 public partial class FilePicker : ComponentBase
 {
     public FilePicker(IFileClientService fileService, IJSRuntime jS)

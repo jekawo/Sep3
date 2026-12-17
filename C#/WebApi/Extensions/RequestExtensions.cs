@@ -30,6 +30,7 @@ public static class RequestExtensions
     // classes stay free of server logic. The compiler picks the Validate matching the request type.
     extension(CreateUserRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Name, nameof(request.Name), "Name is required.");
@@ -52,6 +53,7 @@ public static class RequestExtensions
 
     extension(UpdateUserRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.PreviousPassword, nameof(request.PreviousPassword),
@@ -76,6 +78,7 @@ public static class RequestExtensions
 
     extension(RecoverAccountRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.UsernameOrEmail, nameof(request.UsernameOrEmail),
@@ -93,6 +96,7 @@ public static class RequestExtensions
 
     extension(NewRecoveryCodeRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Password, nameof(request.Password), "Password is required.");
@@ -103,6 +107,7 @@ public static class RequestExtensions
 
     extension(LoginRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.UsernameOrEmail, nameof(request.UsernameOrEmail),
@@ -115,6 +120,7 @@ public static class RequestExtensions
 
     extension(RefreshTokenRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.RefreshToken, nameof(request.RefreshToken), "Refresh token is required.");
@@ -125,6 +131,7 @@ public static class RequestExtensions
 
     extension(DeleteUserRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Password, nameof(request.Password), "Password is required.");
@@ -135,6 +142,7 @@ public static class RequestExtensions
 
     extension(CreateTripRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
@@ -153,6 +161,7 @@ public static class RequestExtensions
 
     extension(UpdateTripRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
@@ -169,6 +178,7 @@ public static class RequestExtensions
 
     extension(SetBudgetRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             RequireNotNegative(modelState, request.Budget, nameof(request.Budget));
@@ -179,6 +189,7 @@ public static class RequestExtensions
 
     extension(CreateActivityRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
@@ -192,6 +203,7 @@ public static class RequestExtensions
 
     extension(UpdateActivityRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Title, nameof(request.Title), "Title is required.");
@@ -207,6 +219,7 @@ public static class RequestExtensions
     // and the participants are on the trip, since that needs the trip's members.
     extension(CreateExpenseRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Title, nameof(request.Title), "Description is required.");
@@ -254,6 +267,7 @@ public static class RequestExtensions
     // Also covers UpdateTravelBookingRequest, which inherits from it. The limits match the form.
     extension(CreateTravelBookingRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             // IsDefined also catches numbers that are not a kind or transport, such as 7.
@@ -293,6 +307,7 @@ public static class RequestExtensions
 
     extension(CreateInviteLinkRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             RequireTripId(modelState, request.TripId, nameof(request.TripId));
@@ -304,6 +319,7 @@ public static class RequestExtensions
 
     extension(AcceptInviteLinkRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             Require(modelState, request.Token, nameof(request.Token), "Invite token is required.");
@@ -314,6 +330,7 @@ public static class RequestExtensions
 
     extension(CreateDirectInviteRequest request)
     {
+        /// <summary>Checks the request and records each problem in the model state.</summary>
         public bool Validate(ModelStateDictionary modelState)
         {
             RequireTripId(modelState, request.TripId, nameof(request.TripId));

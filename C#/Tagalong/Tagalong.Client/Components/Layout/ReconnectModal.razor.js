@@ -8,6 +8,7 @@ retryButton.addEventListener("click", retry);
 const resumeButton = document.getElementById("components-resume-button");
 resumeButton.addEventListener("click", resume);
 
+// Shows or hides the dialog as the connection state changes.
 function handleReconnectStateChanged(event) {
     if (event.detail.state === "show") {
         reconnectModal.showModal();
@@ -20,6 +21,7 @@ function handleReconnectStateChanged(event) {
     }
 }
 
+// Tries to reconnect, and reloads the page if the server has dropped the session.
 async function retry() {
     document.removeEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
 
@@ -45,6 +47,7 @@ async function retry() {
     }
 }
 
+// Resumes a paused session.
 async function resume() {
     try {
         const successful = await Blazor.resumeCircuit();
@@ -56,6 +59,7 @@ async function resume() {
     }
 }
 
+// Retries when the user returns to the tab.
 async function retryWhenDocumentBecomesVisible() {
     if (document.visibilityState === "visible") {
         await retry();

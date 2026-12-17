@@ -21,6 +21,7 @@ import java.sql.SQLException;
 import java.util.LinkedHashSet;
 import java.util.List;
 
+/** gRPC service for in-app notifications. */
 public class NotificationServiceImpl extends NotificationServiceGrpc.NotificationServiceImplBase {
 
     private static final String FOREIGN_KEY_VIOLATION = "23503";
@@ -192,6 +193,7 @@ public class NotificationServiceImpl extends NotificationServiceGrpc.Notificatio
         }
     }
 
+    /** Reports a database failure to the caller. */
     private void databaseError(SQLException e, StreamObserver<?> responseObserver) {
         e.printStackTrace();
         responseObserver.onError(Status.INTERNAL
@@ -199,6 +201,7 @@ public class NotificationServiceImpl extends NotificationServiceGrpc.Notificatio
                 .asRuntimeException());
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message) {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }

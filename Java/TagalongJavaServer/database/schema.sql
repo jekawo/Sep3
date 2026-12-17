@@ -1,3 +1,4 @@
+-- User accounts and their wrapped keys.
 CREATE TABLE IF NOT EXISTS users (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username      TEXT NOT NULL,
@@ -19,6 +20,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email));
 
+-- Login sessions. Only the token's hash is stored.
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     token_hash TEXT PRIMARY KEY,
     user_id    BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS emergency_contacts (
     PRIMARY KEY (user_id, phone)
 );
 
+-- Group trips.
 CREATE TABLE IF NOT EXISTS trips (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     title       TEXT NOT NULL,
@@ -48,6 +51,7 @@ CREATE TABLE IF NOT EXISTS trips (
     created_by  BIGINT NOT NULL REFERENCES users (id)
 );
 
+-- Who is on which trip, with each member's personal budget.
 CREATE TABLE IF NOT EXISTS trip_members (
     trip_id   BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
     user_id   BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -55,6 +59,7 @@ CREATE TABLE IF NOT EXISTS trip_members (
     PRIMARY KEY (trip_id, user_id)
 );
 
+-- Activities suggested for a trip.
 CREATE TABLE IF NOT EXISTS activities (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id          BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -71,6 +76,7 @@ CREATE TABLE IF NOT EXISTS activities (
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- One vote per user per activity.
 CREATE TABLE IF NOT EXISTS votes (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     activity_id BIGINT NOT NULL REFERENCES activities (id) ON DELETE CASCADE,
@@ -79,6 +85,7 @@ CREATE TABLE IF NOT EXISTS votes (
     UNIQUE (activity_id, user_id)
 );
 
+-- Shareable invite links.
 CREATE TABLE IF NOT EXISTS trip_invite_links (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -88,6 +95,7 @@ CREATE TABLE IF NOT EXISTS trip_invite_links (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Invites addressed to one username or email.
 CREATE TABLE IF NOT EXISTS trip_direct_invites (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id    BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -124,6 +132,7 @@ CREATE TABLE IF NOT EXISTS expense_participants (
     PRIMARY KEY (expense_id, user_id)
 );
 
+-- Transport bookings and agreements.
 CREATE TABLE IF NOT EXISTS travel_bookings (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -142,12 +151,14 @@ CREATE TABLE IF NOT EXISTS travel_bookings (
     updated_at      TIMESTAMPTZ
 );
 
+-- Who travels on each travel booking.
 CREATE TABLE IF NOT EXISTS travel_booking_travellers (
     booking_id      BIGINT NOT NULL REFERENCES travel_bookings (id) ON DELETE CASCADE,
     user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     PRIMARY KEY (booking_id, user_id)
 );
 
+-- Accommodation bookings.
 CREATE TABLE IF NOT EXISTS stay_bookings (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     trip_id         BIGINT NOT NULL REFERENCES trips (id) ON DELETE CASCADE,
@@ -164,12 +175,14 @@ CREATE TABLE IF NOT EXISTS stay_bookings (
     CHECK (check_out > check_in)
 );
 
+-- Who stays on each stay booking.
 CREATE TABLE IF NOT EXISTS stay_booking_guests (
     booking_id      BIGINT NOT NULL REFERENCES stay_bookings (id) ON DELETE CASCADE,
     user_id         BIGINT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     PRIMARY KEY (booking_id, user_id)
 );
 
+-- Metadata of the encrypted files on bookings.
 CREATE TABLE IF NOT EXISTS booking_attachments (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     stay_booking_id BIGINT REFERENCES stay_bookings (id) ON DELETE CASCADE,

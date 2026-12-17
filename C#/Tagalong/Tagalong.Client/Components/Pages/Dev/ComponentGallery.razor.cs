@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Tagalong.Client.Components.Pages.Dev;
 
+/// <summary>Development page that shows the shared components with example data.</summary>
 public partial class ComponentGallery : ComponentBase
 {
     public ComponentGallery(IServiceProvider services)

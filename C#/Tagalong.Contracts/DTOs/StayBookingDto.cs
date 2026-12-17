@@ -1,5 +1,6 @@
 ﻿namespace Tagalong.Contracts.DTOs;
 
+/// <summary>An accommodation booking as shown by the client.</summary>
 public class StayBookingDto
 {
     public int Id { get; set; }

@@ -8,13 +8,17 @@ namespace WebApi.Gateways.Interfaces;
 /// </summary>
 public interface IExpenseGateway
 {
+    /// <summary>Stores a new expense with its shares.</summary>
     Task<TripExpense> Create(long userId, ExpenseCreation expense);
 
     /// <summary>Newest first.</summary>
     Task<IReadOnlyList<TripExpense>> GetForTrip(long userId, long tripId);
+    /// <summary>Returns one expense.</summary>
     Task<TripExpense> GetById(long userId, long expenseId);
 
+    /// <summary>Replaces an expense and its shares.</summary>
     Task<TripExpense> Update(long userId, ExpenseUpdate expense);
 
+    /// <summary>Deletes an expense.</summary>
     Task Delete(long userId, long expenseId);
 }

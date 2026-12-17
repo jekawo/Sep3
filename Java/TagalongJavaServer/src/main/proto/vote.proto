@@ -6,23 +6,29 @@ option java_multiple_files = true;
 option java_package = "tagalong.grpc";
 option csharp_namespace = "Tagalong.Grpc";
 
+// Votes on activities.
 service VoteService {
+  // Sets a user's vote on an activity.
   rpc SetVote(SetVoteRequest) returns (ActivityVotes);
+  // Removes a user's vote.
   rpc RemoveVote(RemoveVoteRequest) returns (ActivityVotes);
 }
 
+// Up or down.
 enum VoteValue {
   VOTE_VALUE_UNSPECIFIED = 0;
   VOTE_VALUE_UP = 1;
   VOTE_VALUE_DOWN = 2;
 }
 
+// One user's vote.
 message VoteInfo {
   int64 user_id = 1;
   string username = 2;
   VoteValue value = 3;
 }
 
+// The votes of one activity.
 message ActivityVotes {
   int64 activity_id = 1;
   int32 upvotes = 2;
@@ -32,12 +38,14 @@ message ActivityVotes {
   VoteValue my_vote = 6;
 }
 
+// Input for SetVote.
 message SetVoteRequest {
   int64 user_id = 1;
   int64 activity_id = 2;
   VoteValue value = 3;
 }
 
+// Input for RemoveVote.
 message RemoveVoteRequest {
   int64 user_id = 1;
   int64 activity_id = 2;

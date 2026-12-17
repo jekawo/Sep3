@@ -1,5 +1,6 @@
 namespace Tagalong.Contracts.Response;
 
+/// <summary>The tokens and user details returned after logging in.</summary>
 public class LoginResponse
 {
     public required string Token { get; set; }

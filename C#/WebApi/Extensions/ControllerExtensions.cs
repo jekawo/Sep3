@@ -3,6 +3,7 @@ using WebApi.Services;
 
 namespace WebApi.Extensions;
 
+/// <summary>Turns failed service results into HTTP error responses.</summary>
 public static class ControllerExtensions
 {
     extension(ControllerBase controller)

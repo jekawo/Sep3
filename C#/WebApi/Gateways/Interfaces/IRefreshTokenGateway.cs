@@ -2,9 +2,12 @@ using WebApi.Models.User;
 
 namespace WebApi.Gateways.Interfaces;
 
+/// <summary>Access to refresh tokens in the data server.</summary>
 public interface IRefreshTokenGateway
 {
+    /// <summary>Stores a new refresh token.</summary>
     Task Create(StoredRefreshToken token);
+    /// <summary>Finds a refresh token by its hash.</summary>
     Task<StoredRefreshToken?> GetByHash(string tokenHash);
 
     /// <summary>
@@ -13,6 +16,8 @@ public interface IRefreshTokenGateway
     /// </summary>
     Task<bool> TryMarkAsUsed(string tokenHash);
 
+    /// <summary>Deletes one refresh token.</summary>
     Task Delete(string tokenHash);
+    /// <summary>Deletes all of a user's refresh tokens.</summary>
     Task DeleteAllForUser(long userId);
 }

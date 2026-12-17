@@ -6,8 +6,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
+/** Checks the fields of an activity. */
 public class ActivityValidator
 {
+  /** Requires a title of a reasonable length. */
   public static void validateTitle(String title)
   {
     if (title.isBlank())
@@ -16,6 +18,7 @@ public class ActivityValidator
     }
   }
 
+  /** Rejects a negative price. */
   public static void validatePrice(boolean hasPrice, double price)
   {
     if (hasPrice && (!Double.isFinite(price) || price < 0))
@@ -25,6 +28,7 @@ public class ActivityValidator
     }
   }
 
+  /** Checks that the date and times are valid and in order. */
   public static void validateDateAndTime(String date,
       String startTime,
       String endTime)
@@ -52,6 +56,7 @@ public class ActivityValidator
     }
   }
 
+  /** Checks that a link is a web address. */
   public static void validateLink(String link)
   {
     if (link.isBlank())
@@ -82,6 +87,7 @@ public class ActivityValidator
     }
   }
 
+  /** Parses a time, or fails with a readable message. */
   private static LocalTime parseTime(String value)
   {
     return value.isBlank() ? null : LocalTime.parse(value);

@@ -3,6 +3,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>The frame around every page. Starts live updates once the user is logged in.</summary>
 public partial class MainLayout : LayoutComponentBase, IDisposable
 {
     public MainLayout(NavigationManager nav, NotificationState notifications, LiveUpdateService updateService, TokenStore tokens)

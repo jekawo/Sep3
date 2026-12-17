@@ -14,6 +14,7 @@ public class GrpcFileGateway(
     Proto.BookingAttachmentService.BookingAttachmentServiceClient client)
     : IFileGateway
 {
+    /// <inheritdoc />
     public async Task<long> CheckUploadAccess(
         long userId,
         long bookingId,
@@ -30,6 +31,7 @@ public class GrpcFileGateway(
         return response.TripId;
     }
 
+    /// <inheritdoc />
     public async Task<BookingAttachment> Create(
         long userId,
         long bookingId,
@@ -52,6 +54,7 @@ public class GrpcFileGateway(
         return response.ToModel();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BookingAttachment>> GetForBooking(
         long userId,
         long bookingId,
@@ -70,6 +73,7 @@ public class GrpcFileGateway(
             .ToList();
     }
 
+    /// <inheritdoc />
     public async Task<BookingAttachment> GetById(
         long userId,
         long bookingId,

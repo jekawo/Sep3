@@ -28,6 +28,7 @@ public final class DatabaseConnection
   {
   }
 
+  /** A connection from the pool. Close it to hand it back. */
   public static Connection getConnection() throws SQLException
   {
     return dataSource().getConnection();

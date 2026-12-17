@@ -4,6 +4,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Live;
 
+/// <summary>Tests for TripNotifier.</summary>
 public class TripNotifierTests
 {
     private readonly SentLog log = new();

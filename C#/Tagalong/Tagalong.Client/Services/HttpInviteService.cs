@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Invites through the WebApi.</summary>
 public class HttpInviteService : IInviteService
 {
     private readonly HttpClient client;
@@ -21,6 +22,7 @@ public class HttpInviteService : IInviteService
     }
 
   
+    /// <inheritdoc />
     public async Task<List<PendingInviteResponse>> GetPendingInvitesAsync()
     {
         using HttpResponseMessage response =
@@ -37,6 +39,7 @@ public class HttpInviteService : IInviteService
     }
 
 
+    /// <inheritdoc />
     public async Task DeclineAsync(long inviteId)
     {
         using HttpResponseMessage response =
@@ -46,6 +49,7 @@ public class HttpInviteService : IInviteService
             $"/api/users/invites/{inviteId}/decline");
     }
 
+    /// <inheritdoc />
     public async Task<List<DirectInviteResponse>> CreateDirectInviteAsync(
         CreateDirectInviteRequest request)
     {
@@ -63,6 +67,7 @@ public class HttpInviteService : IInviteService
         return invites ?? throw new Exception(
             "Could not create direct invitation");
     }
+    /// <inheritdoc />
     public async Task<InviteLinkResponse> CreateInviteLinkAsync(
         CreateInviteLinkRequest request)
     {
@@ -81,6 +86,7 @@ public class HttpInviteService : IInviteService
             "Could not create invitation link.");
     }
 
+    /// <inheritdoc />
     public async Task<TripResponse> AcceptDirectInviteAsync(long inviteId)
     {
         using HttpResponseMessage response =
@@ -99,6 +105,7 @@ public class HttpInviteService : IInviteService
             "Could not accept invitation.");
     }
 
+    /// <inheritdoc />
     public async Task<TripResponse> AcceptInviteLinkAsync(
         AcceptInviteLinkRequest request)
     {

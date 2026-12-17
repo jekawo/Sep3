@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A contact with a button that calls them.</summary>
 public partial class ContactRow : ComponentBase
 {
     /// <summary>The contact's name.</summary>

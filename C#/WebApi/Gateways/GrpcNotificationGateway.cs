@@ -5,9 +5,11 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Notifications, stored by the data server.</summary>
 public class GrpcNotificationGateway(
     Proto.NotificationService.NotificationServiceClient client) : INotificationGateway
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Notification>> Create(NotificationCreation creation)
     {
         var request = new Proto.CreateNotificationsRequest
@@ -27,6 +29,7 @@ public class GrpcNotificationGateway(
         return response.Notifications.Select(ToModel).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<Notification>> GetForUser(
         long userId, bool unreadOnly, string? type, int limit)
     {
@@ -41,15 +44,19 @@ public class GrpcNotificationGateway(
         return response.Notifications.Select(ToModel).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<long> CountUnread(long userId) =>
         (await client.CountUnreadAsync(new Proto.CountUnreadRequest { UserId = userId })).Count;
 
+    /// <inheritdoc />
     public async Task MarkRead(long userId, long notificationId) =>
         await client.MarkReadAsync(new Proto.MarkReadRequest { UserId = userId, NotificationId = notificationId });
 
+    /// <inheritdoc />
     public async Task<long> MarkAllRead(long userId) =>
         (await client.MarkAllReadAsync(new Proto.MarkAllReadRequest { UserId = userId })).Updated;
 
+    /// <inheritdoc />
     public async Task<long> MarkReadMatching(long userId, string type, long? referenceId, long? tripId) =>
         (await client.MarkReadMatchingAsync(new Proto.MarkReadMatchingRequest
         {

@@ -1,5 +1,6 @@
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>Maps an address to the navigation section to highlight.</summary>
 public enum NavSection
 {
     Trips,

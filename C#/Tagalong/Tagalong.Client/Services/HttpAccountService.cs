@@ -6,8 +6,10 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>The logged-in user's account, through the WebApi.</summary>
 public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAccountService
 {
+    /// <inheritdoc />
     public async Task<UserResponse> GetMeAsync()
     {
         using HttpResponseMessage response =
@@ -17,12 +19,14 @@ public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAcc
         return user ?? throw new Exception("Could not load the account");
     }
 
+    /// <inheritdoc />
     public async Task UpdateAsync(UpdateUserRequest request)
     {
         using HttpResponseMessage response =
             await client.SendAuthorizedAsync(tokenStore, HttpMethod.Put, "/api/users", request);
     }
 
+    /// <inheritdoc />
     public async Task<string> NewRecoveryCodeAsync(string password)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -32,6 +36,7 @@ public class HttpAccountService(HttpClient client, TokenStore tokenStore) : IAcc
                ?? throw new Exception("The response had no recovery code");
     }
 
+    /// <inheritdoc />
     public async Task DeleteAsync(string password)
     {
         using HttpResponseMessage response =

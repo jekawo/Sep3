@@ -6,5 +6,6 @@ public interface IVoteGateway
     /// <summary>Upvoting twice still counts as one vote.</summary>
     Task Upvote(long userId, long activityId);
 
+    /// <summary>Removes the user's vote from an activity.</summary>
     Task Remove(long userId, long activityId);
 }

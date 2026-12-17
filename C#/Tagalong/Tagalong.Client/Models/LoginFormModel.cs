@@ -6,6 +6,7 @@ namespace Tagalong.Client.Models;
 /// Represents the login form input and its client-side validation rules.
 /// </summary>
 
+/// <summary>The fields of the login form.</summary>
 public class LoginFormModel
 {
     [Required(ErrorMessage = "Username is required.")]  

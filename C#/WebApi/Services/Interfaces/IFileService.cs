@@ -13,8 +13,10 @@ public interface IFileService
         long bookingId,
         AttachmentBookingType bookingType);
 
+    /// <summary>Removes the physical files. Failures are logged, not thrown.</summary>
     void DeleteStoredFiles(IEnumerable<string> storedFileNames);
 
+    /// <summary>Validates, encrypts and stores a file on a booking.</summary>
     Task<BookingAttachment> Upload(
         long userId,
         long bookingId,

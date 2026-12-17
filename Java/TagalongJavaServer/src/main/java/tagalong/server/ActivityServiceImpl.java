@@ -13,6 +13,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
+/** gRPC service for trip activities. Only members of the trip have access. */
 public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImplBase
 {
     private final ActivityDAO activityDAO;
@@ -263,6 +264,7 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
         }
     }
 
+    /** Adds the votes to an activity. */
     private ActivityWithVotes withVotes(Activity activity, long currentUserId)
             throws SQLException
     {
@@ -272,11 +274,13 @@ public class ActivityServiceImpl extends ActivityServiceGrpc.ActivityServiceImpl
                 .build();
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message)
     {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e)
     {
         e.printStackTrace();

@@ -4,6 +4,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Registration form, which then shows the recovery code.</summary>
 public partial class Register : ComponentBase
 {
     public Register(IAuthService authService, NavigationManager nav)

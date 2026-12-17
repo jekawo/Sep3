@@ -6,6 +6,7 @@ namespace WebApi.Infrastructure;
 /// <summary>Reports unfinished functionality as 501 Not Implemented instead of 500.</summary>
 public class NotImplementedExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
+    /// <summary>Answers 501 Not Implemented for features that are not built yet.</summary>
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
         CancellationToken cancellationToken)
     {

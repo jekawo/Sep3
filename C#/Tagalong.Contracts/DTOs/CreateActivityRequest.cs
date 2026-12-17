@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 
 namespace Tagalong.Contracts.DTOs;
+/// <summary>The fields of a new activity.</summary>
 public class CreateActivityRequest
 {
     [Required(ErrorMessage = "Activity name is required")]

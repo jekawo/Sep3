@@ -15,8 +15,10 @@ public interface IExpenseService
     /// <summary>Newest first.</summary>
     Task<IReadOnlyList<ExpenseResponse>> GetForTrip(long userId, long tripId);
     
+    /// <summary>Returns one expense with its shares.</summary>
     Task<ExpenseResponse> GetById(long userId, long expenseId);
 
+    /// <summary>Changes an expense and recalculates the shares, if the caller may edit it.</summary>
     Task<ServiceResult<ExpenseResponse>> Update(
         long userId, long expenseId, UpdateExpenseRequest request);
 

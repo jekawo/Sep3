@@ -4,6 +4,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A pending invite with accept and decline.</summary>
 public partial class InviteCard : ComponentBase
 {
     [Parameter, EditorRequired]

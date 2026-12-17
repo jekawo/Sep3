@@ -10,6 +10,7 @@ namespace WebApi.Extensions;
 /// </summary>
 public static class BookingAttachmentExtensions
 {
+    /// <summary>Maps to the gRPC message sent to the data server.</summary>
     public static Proto.AttachmentBookingType ToProto(
         this AttachmentBookingType bookingType)
     {
@@ -26,6 +27,7 @@ public static class BookingAttachmentExtensions
         };
     }
 
+    /// <summary>Maps the gRPC message to the WebApi's model.</summary>
     public static AttachmentBookingType ToModel(
         this Proto.AttachmentBookingType bookingType)
     {
@@ -42,6 +44,7 @@ public static class BookingAttachmentExtensions
         };
     }
 
+    /// <summary>Maps the gRPC message to the WebApi's model.</summary>
     public static BookingAttachment ToModel(
         this Proto.BookingAttachment attachment)
     {

@@ -8,6 +8,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>A trip's budget: the user's own overview and who owes what.</summary>
 public partial class Budget : ComponentBase, IDisposable
 {
     public Budget(LiveUpdateService live, IBudgetService budgetService, IExpenseService expenseService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav)

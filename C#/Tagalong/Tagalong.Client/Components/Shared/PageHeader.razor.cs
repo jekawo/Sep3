@@ -3,6 +3,7 @@ using Tagalong.Client.Helpers;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A page's title and back link.</summary>
 public partial class PageHeader : ComponentBase
 {
     [Parameter, EditorRequired] public string Title { get; set; } = "";

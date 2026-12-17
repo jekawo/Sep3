@@ -24,6 +24,7 @@ public class CachedTripService(HttpTripService api, CurrentUser me) : ITripServi
     private long loadedForUser;
     private DateTime loadedAt;
 
+    /// <inheritdoc />
     public async Task<List<TripDto>> GetMyTripsAsync(bool refresh = false)
     {
         await gate.WaitAsync();
@@ -47,6 +48,7 @@ public class CachedTripService(HttpTripService api, CurrentUser me) : ITripServi
         }
     }
 
+    /// <inheritdoc />
     public async Task<TripDto> CreateTripAsync(TripRequest request)
     {
         var trip = await api.CreateTripAsync(request);
@@ -54,6 +56,7 @@ public class CachedTripService(HttpTripService api, CurrentUser me) : ITripServi
         return trip;
     }
 
+    /// <inheritdoc />
     public async Task<TripDto> UpdateTripAsync(int tripId, TripRequest request)
     {
         var trip = await api.UpdateTripAsync(tripId, request);
@@ -61,6 +64,7 @@ public class CachedTripService(HttpTripService api, CurrentUser me) : ITripServi
         return trip;
     }
 
+    /// <inheritdoc />
     public async Task DeleteTripAsync(int tripId)
     {
         await api.DeleteTripAsync(tripId);

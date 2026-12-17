@@ -34,6 +34,7 @@ public class CreateExpenseRequest
     public List<long> ParticipantIds { get; set; } = [];
 }
 
+/// <summary>The new values of an expense.</summary>
 public class UpdateExpenseRequest : CreateExpenseRequest
 {
 }

@@ -5,10 +5,14 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Helpers;
 
+/// <summary>Sends requests to the WebApi with the logged-in user's token.</summary>
 public static class AuthorizationHelper
 {
     /// <summary>Sends a request with the logged-in user's token and throws on a failed response.</summary>
 
+    /// <summary>
+    /// Sends the request with a valid access token and throws an ApiException if the API reports an error.
+    /// </summary>
     public static async Task<HttpResponseMessage> SendAuthorizedAsync(
         this HttpClient client,
         TokenStore tokenStore,
@@ -78,8 +82,10 @@ public static class AuthorizationHelper
         }
     }
 
+    /// <summary>The part of a problem response that is shown to the user.</summary>
     private sealed record Problem(string? Detail);
 
+    /// <summary>Sets the Authorization header of the request.</summary>
     public static void AddBearerToken(
         HttpRequestMessage request,
         TokenStore tokenStore)

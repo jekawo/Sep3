@@ -3,6 +3,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Services;
 
+/// <summary>Pushes live updates to connected clients.</summary>
 public interface ITripNotifier
 {
     /// <summary>
@@ -39,6 +40,7 @@ public class TripNotifier(
 {
     public const string ConnectionIdHeader = "X-Connection-Id";
 
+    /// <inheritdoc />
     public Task Changed(long tripId, LiveScope scope)
     {
         var group = LiveHub.GroupName(tripId);
@@ -49,6 +51,7 @@ public class TripNotifier(
             : hub.Clients.GroupExcept(group, caller).DataChanged(tripId, scope);
     }
 
+    /// <inheritdoc />
     public async Task Boot(long tripId, long userId)
     {
         foreach (var connectionId in connections.Of(userId))
@@ -59,6 +62,7 @@ public class TripNotifier(
         }
     }
 
+    /// <inheritdoc />
     public Task UserChanged(long userId, UserScope scope)
     {
         var group = LiveHub.UserGroupName(userId);
@@ -69,6 +73,7 @@ public class TripNotifier(
             : hub.Clients.GroupExcept(group, caller).UserDataChanged(scope);
     }
 
+    /// <inheritdoc />
     public async Task Disconnect(long userId)
     {
         foreach (var connectionId in connections.Of(userId))

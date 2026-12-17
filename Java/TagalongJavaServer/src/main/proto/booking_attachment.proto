@@ -8,29 +8,37 @@ option csharp_namespace = "Tagalong.Grpc";
 
 import "google/protobuf/timestamp.proto";
 
+// Metadata of files attached to bookings. The files themselves are kept by the WebApi.
 service BookingAttachmentService {
+  // Whether the user may add files to a booking, and which trip it belongs to.
   rpc CheckUploadAccess(CheckUploadAccessRequest)
       returns (CheckUploadAccessResponse);
 
+  // Records an uploaded file.
   rpc CreateAttachment(CreateAttachmentRequest)
       returns (BookingAttachment);
 
+  // Lists the files of a booking.
   rpc ListAttachments(ListAttachmentsRequest)
       returns (ListAttachmentsResponse);
 
+  // Returns one file's metadata.
   rpc GetAttachment(GetAttachmentRequest)
       returns (BookingAttachment);
 
+  // Removes a file's metadata.
   rpc DeleteAttachment(DeleteAttachmentRequest)
       returns (DeleteAttachmentResponse);
 }
 
+// The kind of booking a file belongs to.
 enum AttachmentBookingType {
   ATTACHMENT_BOOKING_TYPE_UNSPECIFIED = 0;
   ATTACHMENT_BOOKING_TYPE_STAY = 1;
   ATTACHMENT_BOOKING_TYPE_TRAVEL = 2;
 }
 
+// The metadata of one stored file.
 message BookingAttachment {
   int64 id = 1;
   int64 booking_id = 2;
@@ -47,16 +55,19 @@ message BookingAttachment {
   string wrapped_file_key = 12;
 }
 
+// Reply to CheckUploadAccess.
 message CheckUploadAccessResponse {
   int64 trip_id = 1;
 }
 
+// Input for CheckUploadAccess.
 message CheckUploadAccessRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
   AttachmentBookingType booking_type = 3;
 }
 
+// Input for CreateAttachment.
 message CreateAttachmentRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
@@ -68,16 +79,19 @@ message CreateAttachmentRequest {
   string wrapped_file_key = 8;
 }
 
+// Input for ListAttachments.
 message ListAttachmentsRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
   AttachmentBookingType booking_type = 3;
 }
 
+// Reply to ListAttachments.
 message ListAttachmentsResponse {
   repeated BookingAttachment attachments = 1;
 }
 
+// Input for GetAttachment.
 message GetAttachmentRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
@@ -85,6 +99,7 @@ message GetAttachmentRequest {
   int64 attachment_id = 4;
 }
 
+// Input for DeleteAttachment.
 message DeleteAttachmentRequest {
   int64 requesting_user_id = 1;
   int64 booking_id = 2;
@@ -92,6 +107,7 @@ message DeleteAttachmentRequest {
   int64 attachment_id = 4;
 }
 
+// Reply to DeleteAttachment.
 message DeleteAttachmentResponse {
   string stored_file_name = 1;
 }

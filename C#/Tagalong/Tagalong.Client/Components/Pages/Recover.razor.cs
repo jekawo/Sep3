@@ -4,6 +4,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Resets a forgotten password with the recovery code.</summary>
 public partial class Recover : ComponentBase
 {
     public Recover(IAuthService authService, NavigationManager nav)

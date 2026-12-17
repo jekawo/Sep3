@@ -3,6 +3,7 @@ using WebApi.Extensions;
 
 namespace WebApi.Tests.Extensions;
 
+/// <summary>Tests for ClaimsPrincipalExtensions.</summary>
 public class ClaimsPrincipalExtensionsTests
 {
     private static ClaimsPrincipal PrincipalWith(params Claim[] claims) => new(new ClaimsIdentity(claims));

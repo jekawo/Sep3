@@ -10,6 +10,7 @@ import tagalong.grpc.PersonalBudgetSummaryRequest;
 
 import java.sql.SQLException;
 
+/** gRPC service for a member's budget figures. */
 public class BudgetServiceImpl extends BudgetServiceImplBase {
     private final BudgetDAO budgetDao;
     private final TripAccess tripAccess;
@@ -44,10 +45,12 @@ public class BudgetServiceImpl extends BudgetServiceImplBase {
         }
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message) {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }
 
+    /** An INTERNAL error for a database failure. */
     private StatusRuntimeException internalError(SQLException e) {
         e.printStackTrace();
         return Status.INTERNAL.withDescription("Database error").asRuntimeException();

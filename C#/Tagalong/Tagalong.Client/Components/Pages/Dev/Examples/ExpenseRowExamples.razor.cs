@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for ExpenseRow.</summary>
 public partial class ExpenseRowExamples : ComponentBase
 {
     private string? lastEdit;

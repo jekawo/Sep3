@@ -11,6 +11,7 @@ public static class KeyClaim
 {
     public const string Type = "fk";
 
+    /// <summary>Builds the token claim that carries the user's private key, encrypted with the server key.</summary>
     public static Claim Create(ServerKey serverKey, long userId, byte[] privateKey) =>
         new(Type, Convert.ToBase64String(FileCrypto.Seal(serverKey.Value, privateKey, Context(userId))));
 

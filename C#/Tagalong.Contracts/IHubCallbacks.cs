@@ -1,9 +1,12 @@
 namespace Tagalong.Contracts;
 
+/// <summary>The messages the server can send to connected clients.</summary>
 public interface IHubCallbacks
 {
+    /// <summary>A greeting from the SignalR demo.</summary>
     Task ReceiveGreeting(string name, string message);
 
+    /// <summary>Data in part of a trip changed and should be fetched again.</summary>
     Task DataChanged(long tripId, LiveScope scope);
 
     /// <summary>Something changed for this user on another device or by someone else, such as a new invite.</summary>

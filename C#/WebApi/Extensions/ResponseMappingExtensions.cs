@@ -17,6 +17,7 @@ public static class ResponseMappingExtensions
 
     extension(TripTravelBooking booking)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public TravelBookingDto ToResponse() => new()
         {
             Id = (int)booking.Id,
@@ -41,11 +42,13 @@ public static class ResponseMappingExtensions
 
     extension(Participant participant)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public UserSummaryResponse ToResponse() => new(participant.Id, participant.Name, participant.IsDeleted);
     }
 
     extension(Trip trip)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public TripResponse ToResponse() => new(
             trip.Id,
             trip.Title,
@@ -81,6 +84,7 @@ public static class ResponseMappingExtensions
 
     extension(TripExpense expense)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public ExpenseResponse ToResponse() => new(
             expense.Id,
             expense.TripId,
@@ -99,17 +103,20 @@ public static class ResponseMappingExtensions
 
     extension(InviteLink link)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public InviteLinkResponse ToResponse() => new(link.Id, link.TripId, link.Token, link.ExpiresAt);
     }
 
     extension(DirectInvite invite)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public DirectInviteResponse ToResponse() =>
             new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt);
     }
 
     extension(PendingInvite invite)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public PendingInviteResponse ToResponse() => new(
             invite.Id,
             invite.Trip.ToResponse(),
@@ -123,6 +130,7 @@ public static class ResponseMappingExtensions
     
     extension(StayBooking stay)
     {
+        /// <summary>Maps to the form returned to the client.</summary>
         public StayBookingResponse ToResponse() => new(
             stay.Id,
             stay.TripId,

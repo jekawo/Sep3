@@ -3,6 +3,7 @@ using System.Globalization;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A participant's balance, which can be expanded into its expenses.</summary>
 public partial class ParticipantBalanceRow : ComponentBase
 {
     /// <summary>The other person's name.</summary>

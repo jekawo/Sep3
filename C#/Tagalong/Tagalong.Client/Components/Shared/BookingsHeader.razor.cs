@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Page header that switches between stays and travel.</summary>
 public partial class BookingsHeader : ComponentBase
 {
     public BookingsHeader(SelectedTripState state, NavigationManager nav)

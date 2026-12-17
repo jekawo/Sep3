@@ -7,6 +7,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for adding an accommodation booking.</summary>
 public partial class AddStay : ComponentBase
 {
     public AddStay(IStayBookingService stayBookingService, ITripService tripService, SelectedTripState state, CurrentUser me, NavigationManager nav, IFileClientService fileService)

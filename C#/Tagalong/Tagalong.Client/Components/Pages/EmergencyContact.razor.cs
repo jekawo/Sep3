@@ -8,6 +8,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Where users manage their own emergency contacts.</summary>
 public partial class EmergencyContact : ComponentBase
 {
     public EmergencyContact(IEmergencyContactService emergencyContactService)

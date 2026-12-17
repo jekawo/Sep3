@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Upvote button with the vote count.</summary>
 public partial class VoteButton : ComponentBase
 {
     /// <summary>Total number of votes on the activity (including yours if you voted).</summary>

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Tagalong.Client.Models;
 
+/// <summary>The fields of the account form.</summary>
 public class AccountFormModel
 {
     [Required(ErrorMessage = "Name is required.")]

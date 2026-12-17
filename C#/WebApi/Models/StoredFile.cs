@@ -1,5 +1,6 @@
 namespace WebApi.Models;
 
+/// <summary>A file that has been written to disk, ready to be recorded in the data server.</summary>
 public class StoredFile
 {
     public string FileName { get; set; } = string.Empty;

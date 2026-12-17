@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>The user's trips and pending invites.</summary>
 public partial class MyTrips : ComponentBase, IDisposable
 {
     public MyTrips(CustomAuthStateProvider authStateProvider, ITripService tripService, IInviteService inviteService, SelectedTripState state, LiveUpdateService live)

@@ -179,6 +179,7 @@ public class TravelBookingServiceImpl
     }
   }
 
+  /** Rejects the request unless the user may change the booking. */
   private void checkCanEdit(TravelBooking booking, long userId)
       throws SQLException
   {
@@ -192,6 +193,7 @@ public class TravelBookingServiceImpl
     }
   }
 
+  /** An INTERNAL error for a database failure. */
   private StatusRuntimeException internalError(SQLException e)
   {
     e.printStackTrace();

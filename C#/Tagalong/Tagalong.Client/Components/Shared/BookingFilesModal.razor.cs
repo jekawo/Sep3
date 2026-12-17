@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Lists a booking's files and opens them.</summary>
 public partial class BookingFilesModal : ComponentBase
 {
     public BookingFilesModal(IFileClientService fileService, IJSRuntime jS)

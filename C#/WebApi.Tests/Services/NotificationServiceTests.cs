@@ -7,6 +7,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for NotificationService.</summary>
 public class NotificationServiceTests
 {
     private sealed class FakeGateway : INotificationGateway

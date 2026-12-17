@@ -4,9 +4,11 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Emergency contacts, stored by the data server.</summary>
 public class GrpcEmergencyContactGateway( 
     Proto.EmergencyContactService.EmergencyContactServiceClient client) : IEmergencyContactGateway
 {
+    /// <inheritdoc />
     public async Task<EmergencyContact> Add(long userId, string name, string phone, string? relation)
     {
         var response = await client.AddEmergencyContactAsync(new Proto.AddEmergencyContactRequest
@@ -24,6 +26,7 @@ public class GrpcEmergencyContactGateway(
             string.IsNullOrEmpty(response.Relation) ? null : response.Relation);
     }
 
+    /// <inheritdoc />
     public async Task<EmergencyContact> Update(
         long userId, string currentPhone, string name, string phone, string? relation)
     {
@@ -43,6 +46,7 @@ public class GrpcEmergencyContactGateway(
             string.IsNullOrEmpty(response.Relation) ? null : response.Relation);
     }
 
+    /// <inheritdoc />
     public async Task Delete(long userId, string phone)
     {
         await client.DeleteEmergencyContactAsync(new Proto.DeleteEmergencyContactRequest
@@ -52,6 +56,7 @@ public class GrpcEmergencyContactGateway(
         });
     }
 
+    /// <inheritdoc />
     public async Task<List<ParticipantEmergencyContacts>> GetByTrip(
         long tripId, long requestingUserId)
     {
@@ -78,6 +83,7 @@ public class GrpcEmergencyContactGateway(
             .ToList();
     }
 
+    /// <inheritdoc />
     public async Task<List<EmergencyContact>> GetByUser(long userId)
     {
         var response = await client.GetMyEmergencyContactsAsync(

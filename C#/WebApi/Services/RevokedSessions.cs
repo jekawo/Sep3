@@ -7,6 +7,7 @@ namespace WebApi.Services;
 // forgets it, and it only works while there is a single API server.
 public class RevokedSessions(IMemoryCache cache, TimeProvider time)
 {
+    /// <summary>Rejects all of the user's access tokens issued before now.</summary>
     public void Revoke(long userId)
     {
         // A token's issue time has whole seconds, so the logout time is rounded down to match.
@@ -17,6 +18,7 @@ public class RevokedSessions(IMemoryCache cache, TimeProvider time)
         cache.Set(Key(userId), revokedAt, Constants.AccessTokenLifetime + Constants.ClockSkew);
     }
 
+    /// <summary>Whether a token issued at the given time was revoked by a later logout.</summary>
     public bool IsRevoked(long userId, DateTime issuedAt) =>
         cache.TryGetValue(Key(userId), out DateTime revokedAt) && issuedAt < revokedAt;
 

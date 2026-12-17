@@ -184,6 +184,7 @@ public class ExpenseServiceImpl
     }
   }
 
+  /** Rejects the request unless the user may change the expense. */
   private void checkCanEdit(Expense expense, long userId)
       throws SQLException
   {
@@ -201,11 +202,13 @@ public class ExpenseServiceImpl
     }
   }
 
+  /** Converts an amount to a decimal with two places. */
   private BigDecimal toKroner(double amount)
   {
     return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
   }
 
+  /** An INTERNAL error for a database failure. */
   private StatusRuntimeException internalError(SQLException e)
   {
     e.printStackTrace();

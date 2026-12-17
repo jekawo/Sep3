@@ -7,6 +7,7 @@ using Tagalong.Contracts.Response;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Expenses through the WebApi, with cached reads.</summary>
 public class HttpExpenseService : IExpenseService
 {
     private readonly HttpClient client;
@@ -20,6 +21,7 @@ public class HttpExpenseService : IExpenseService
         this.cache = cache;
     }
     
+    /// <inheritdoc />
     public async Task<ExpenseResponse> CreateExpenseAsync(
         int tripId, CreateExpenseRequest request)
     {
@@ -34,6 +36,7 @@ public class HttpExpenseService : IExpenseService
         return expense ?? throw new Exception("Could not create expense");
     }
     
+    /// <inheritdoc />
     public async Task<List<ExpenseResponse>> GetExpensesAsync(int tripId)
     {
         return new List<ExpenseResponse>(await cache.GetOrAddAsync(
@@ -51,6 +54,7 @@ public class HttpExpenseService : IExpenseService
         return expenses ?? new List<ExpenseResponse>();
     }
     
+    /// <inheritdoc />
     public async Task<ExpenseResponse> GetExpenseByIdAsync(
         int tripId, long expenseId)
     {
@@ -64,6 +68,7 @@ public class HttpExpenseService : IExpenseService
         return expense ?? throw new Exception("Could not load expense");
     }
     
+    /// <inheritdoc />
     public async Task<ExpenseResponse> UpdateExpenseAsync(
         int tripId, long expenseId, UpdateExpenseRequest request)
     {
@@ -79,6 +84,7 @@ public class HttpExpenseService : IExpenseService
         return expense ?? throw new Exception("Could not update expense");
     }
     
+    /// <inheritdoc />
     public async Task DeleteExpenseAsync(int tripId, long expenseId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(

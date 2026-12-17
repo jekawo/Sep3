@@ -8,6 +8,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
+/// <summary>A trip's shared expenses.</summary>
 [Route("api/trips/{tripId:long}/expenses")]
 [Authorize]
 [ApiController]
@@ -16,6 +17,7 @@ public class ExpensesController(
     ITripNotifier notifier,
     INotificationService notifications) : ControllerBase
 {
+    /// <summary>Adds an expense, updates open pages and notifies those it was split with.</summary>
     [HttpPost]
     public async Task<IActionResult> AddExpense(long tripId, [FromBody] CreateExpenseRequest request)
     {
@@ -46,12 +48,14 @@ public class ExpensesController(
         return Created($"/api/trips/{tripId}/expenses", result.Value);
     }
 
+    /// <summary>Lists a trip's expenses.</summary>
     [HttpGet]
     public async Task<IActionResult> GetExpensesForTrip(long tripId)
     {
         return Ok(await expenseService.GetForTrip(User.GetUserId(), tripId));
     }
     
+    /// <summary>Returns one expense, or 404 if it belongs to another trip.</summary>
     [HttpGet("{expenseId:long}")]
     public async Task<IActionResult> GetExpense(long tripId, long expenseId)
     {
@@ -64,6 +68,7 @@ public class ExpensesController(
         return Ok(expense);
     }
     
+    /// <summary>Updates an expense of the trip in the route.</summary>
     [HttpPut("{expenseId:long}")]
     public async Task<IActionResult> UpdateExpense(
         long tripId, long expenseId, [FromBody] UpdateExpenseRequest request)
@@ -88,6 +93,7 @@ public class ExpensesController(
         return Ok(result.Value);
     }
     
+    /// <summary>Deletes an expense of the trip in the route.</summary>
     [HttpDelete("{expenseId:long}")]
     public async Task<IActionResult> DeleteExpense(long tripId, long expenseId)
     {

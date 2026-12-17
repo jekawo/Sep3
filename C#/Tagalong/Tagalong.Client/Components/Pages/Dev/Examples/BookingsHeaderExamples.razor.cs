@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for BookingsHeader.</summary>
 public partial class BookingsHeaderExamples : ComponentBase
 {
     private int tripId = 1;

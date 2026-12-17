@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for TravelCard.</summary>
 public partial class TravelCardExamples : ComponentBase
 {
     private static readonly UserSummaryDto me = new() { Id = 1, Name = "Katalina Haritova" };

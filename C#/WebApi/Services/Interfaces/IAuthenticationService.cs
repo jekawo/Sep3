@@ -3,9 +3,12 @@ using WebApi.Models.User;
 
 namespace WebApi.Services.Interfaces;
 
+/// <summary>Login sessions.</summary>
 public interface IAuthenticationService
 {
+    /// <summary>Creates the access and refresh tokens for a user who has proven who they are.</summary>
     /// <summary>Issues a new access token and refresh token for a user whose identity is already confirmed.</summary>
+    /// <summary>Exchanges a refresh token for new tokens. Null if it is unknown, expired or already used.</summary>
     /// <param name="privateKey">The user's opened private key, carried by both tokens.</param>
     Task<LoginResponse> CreateLogin(User user, byte[] privateKey);
 

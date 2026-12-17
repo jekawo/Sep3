@@ -9,12 +9,14 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Validates travel bookings and checks who may change them.</summary>
 public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGateway trips,
     IFileService fileService)
     : ITravelBookingService
 {
     private const string NotFoundMessage = "The travel does not exist.";
 
+    /// <inheritdoc />
     public async Task<ServiceResult<TravelBookingDto>> Add(long userId, long tripId,
         CreateTravelBookingRequest request)
     {
@@ -28,6 +30,7 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
         return booking.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TravelBookingDto>> GetForTrip(long userId, long tripId)
     {
         var bookings = await travelBookings.GetForTrip(userId, tripId);
@@ -35,6 +38,7 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
         return bookings.Select(booking => booking.ToResponse()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<TravelBookingDto>> GetById(long userId, long tripId, long bookingId)
     {
         var booking = await travelBookings.GetById(userId, bookingId);
@@ -48,6 +52,7 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
         return booking.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<TravelBookingDto>> Update(long userId, long tripId, long bookingId,
         UpdateTravelBookingRequest request)
     {
@@ -66,6 +71,7 @@ public class TravelBookingService(ITravelBookingGateway travelBookings, ITripGat
         return booking.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult> Delete(long userId, long tripId, long bookingId)
     {
         if (await CheckCanEdit(userId, tripId, bookingId) is { } failure)

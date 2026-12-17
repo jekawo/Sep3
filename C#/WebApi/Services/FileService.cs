@@ -7,6 +7,7 @@ using WebApi.Gateways.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Stores booking attachments encrypted on disk and their metadata in the data server.</summary>
 public class FileService(
     IConfiguration configuration,
     IWebHostEnvironment environment,
@@ -61,6 +62,7 @@ public class FileService(
             }
         };
     
+    /// <inheritdoc />
     public async Task<BookingAttachment> Upload(
         long userId,
         long bookingId,
@@ -367,6 +369,7 @@ public async Task Delete(
     DeleteStoredFile(storedFileName);
 }
 
+/// <inheritdoc />
 public async Task<IReadOnlyList<string>> GetStoredFileNames(
     long userId,
     long bookingId,
@@ -387,6 +390,7 @@ public async Task<IReadOnlyList<string>> GetStoredFileNames(
     }
 }
 
+/// <inheritdoc />
 public void DeleteStoredFiles(IEnumerable<string> storedFileNames)
 {
     foreach (string storedFileName in storedFileNames)

@@ -25,6 +25,7 @@ public class FileController(
     ILogger<FileController> logger)
     : ControllerBase
 {
+    /// <summary>Uploads a file to a stay or travel booking. The file is encrypted before it is stored.</summary>
     [HttpPost("{bookingType}/{bookingId:long}/upload")]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Upload(
@@ -54,6 +55,7 @@ public class FileController(
         }
     }
 
+    /// <summary>Lists the files of a booking.</summary>
     [HttpGet("{bookingType}/{bookingId:long}")]
     public async Task<IActionResult> GetForBooking(
         string bookingType,
@@ -76,6 +78,7 @@ public class FileController(
         }
     }
 
+    /// <summary>Decrypts a file and returns it. The response is never cached.</summary>
     [HttpGet("{bookingType}/{bookingId:long}/{attachmentId:long}/open")]
     public async Task<IActionResult> Open(
         string bookingType,
@@ -112,6 +115,7 @@ public class FileController(
         }
     }
     
+    /// <summary>Deletes a file from a booking.</summary>
     [HttpDelete("{bookingType}/{bookingId:long}/{attachmentId:long}")]
     public async Task<IActionResult> Delete(
         string bookingType,

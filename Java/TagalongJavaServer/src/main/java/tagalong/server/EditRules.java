@@ -8,6 +8,7 @@ final class EditRules
   {
   }
 
+  /** Whether the user may edit something: it is theirs, or its owner has deleted their account. */
   static boolean canEdit(long userId, long ownerId, boolean ownerDeleted)
   {
     return userId == ownerId || ownerDeleted;

@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>The budget summary through the WebApi, with cached reads.</summary>
 public class HttpBudgetService : IBudgetService
 {
     private readonly HttpClient client;
@@ -19,6 +20,7 @@ public class HttpBudgetService : IBudgetService
         this.cache = cache;
     }
 
+    /// <inheritdoc />
     public Task<BudgetSummaryDto> GetBudgetSummaryAsync(int tripId) =>
         cache.GetOrAddAsync(ApiCache.Key(tripId, LiveScope.Budget), () => FetchBudgetSummaryAsync(tripId));
 
@@ -33,6 +35,7 @@ public class HttpBudgetService : IBudgetService
         return summary ?? throw new Exception("Could not load the budget");
     }
 
+    /// <inheritdoc />
     public async Task SetBudgetAsync(int tripId, decimal? budget)
     {
         // Written in full: the DTOs namespace has request classes with the same names as these.

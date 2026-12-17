@@ -5,6 +5,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for changing or deleting a trip.</summary>
 public partial class EditTrip : ComponentBase
 {
     public EditTrip(ITripService tripService, CurrentUser me, SelectedTripState state, NavigationManager navigation)

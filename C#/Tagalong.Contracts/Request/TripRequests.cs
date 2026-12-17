@@ -1,5 +1,6 @@
 namespace Tagalong.Contracts.Request;
 
+/// <summary>A new trip.</summary>
 public class CreateTripRequest
 {
     public string Title { get; set; } = string.Empty;

@@ -2,6 +2,7 @@
 
 namespace WebApi.Helpers;
 
+/// <summary>Salted PBKDF2 password hashing.</summary>
 public class PasswordHasher
 {
     private const int SaltSize = 32;
@@ -11,6 +12,7 @@ public class PasswordHasher
     // Changing any of these values or the algorithm means existing password hashes no longer match.
     private const int Iterations = 600000;
 
+    /// <summary>Hashes a password with a new random salt.</summary>
     public static (byte[] Salt, byte[] Hash) Hash(string password)
     {
         // A random salt per password means two users with the same password get different hashes.
@@ -20,6 +22,7 @@ public class PasswordHasher
         return (salt, hash);
     }
 
+    /// <summary>Whether the password matches the stored salt and hash.</summary>
     public static bool Verify(string password, byte[] salt, byte[] expectedHash)
     {
         // A hash cannot be reversed, so we hash the attempt the same way and compare the results.

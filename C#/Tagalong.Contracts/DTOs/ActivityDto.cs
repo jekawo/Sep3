@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 namespace Tagalong.Contracts.DTOs;
+/// <summary>A trip activity with its votes, as shown by the client.</summary>
 public class ActivityDto
 {
     public int Id { get; set; }

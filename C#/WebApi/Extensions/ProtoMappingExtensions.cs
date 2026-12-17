@@ -20,6 +20,7 @@ public static class ProtoMappingExtensions
 
     extension(Proto.Trip trip)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public Trip ToModel() => new(
             trip.Id,
             trip.Title,
@@ -35,6 +36,7 @@ public static class ProtoMappingExtensions
 
     extension(TripUpdate trip)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.UpdateTripRequest ToProto(long userId)
         {
             var request = new Proto.UpdateTripRequest
@@ -58,6 +60,7 @@ public static class ProtoMappingExtensions
 
     extension(TripCreation trip)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.CreateTripRequest ToProto()
         {
             var request = new Proto.CreateTripRequest
@@ -81,6 +84,7 @@ public static class ProtoMappingExtensions
 
     extension(Proto.Activity activity)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public TripActivity ToModel() => new()
         {
             Id = activity.Id,
@@ -100,6 +104,7 @@ public static class ProtoMappingExtensions
 
     extension(Proto.ActivityWithVotes activity)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public TripActivity ToModel()
         {
             var model = activity.Activity.ToModel();
@@ -114,6 +119,7 @@ public static class ProtoMappingExtensions
 
     extension(ActivityCreation activity)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.CreateActivityRequest ToProto(long userId)
         {
             var request = new Proto.CreateActivityRequest
@@ -141,6 +147,7 @@ public static class ProtoMappingExtensions
 
     extension(Proto.Expense expense)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public TripExpense ToModel() => new(
             expense.Id,
             expense.TripId,
@@ -161,6 +168,7 @@ public static class ProtoMappingExtensions
 
     extension(ExpenseCreation expense)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.CreateExpenseRequest ToProto(long userId) => new()
         {
             RequestingUserId = userId,
@@ -181,6 +189,7 @@ public static class ProtoMappingExtensions
 
     extension(ExpenseUpdate expense)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.UpdateExpenseRequest ToProto(long userId) => new()
         {
             RequestingUserId = userId,
@@ -204,6 +213,7 @@ public static class ProtoMappingExtensions
 
     extension(StayBookingCreation stay)
 {
+    /// <summary>Maps to the gRPC message sent to the data server.</summary>
     public Proto.CreateStayBookingRequest ToProto(long userId)
     {
         var request = new Proto.CreateStayBookingRequest
@@ -230,6 +240,7 @@ public static class ProtoMappingExtensions
 
 extension(StayBookingUpdate stay)
 {
+    /// <summary>Maps to the gRPC message sent to the data server.</summary>
     public Proto.UpdateStayBookingRequest ToProto(long userId)
     {
         var request = new Proto.UpdateStayBookingRequest
@@ -256,6 +267,7 @@ extension(StayBookingUpdate stay)
 
 extension(Proto.StayBooking stay)
 {
+    /// <summary>Maps the gRPC message to the WebApi's model.</summary>
     public StayBooking ToModel() => new()
     {
         Id = stay.Id,
@@ -277,6 +289,7 @@ extension(Proto.StayBooking stay)
 }
     extension(TripActivity activity)
     {
+        /// <summary>Maps to the gRPC message sent to the data server.</summary>
         public Proto.UpdateActivityRequest ToProto(long userId)
         {
             var request = new Proto.UpdateActivityRequest
@@ -304,12 +317,14 @@ extension(Proto.StayBooking stay)
     extension(Proto.InviteLink link)
     {
         
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public InviteLink ToModel() =>
             new(link.Id, link.TripId, link.Token, link.ExpiresAt.ToDateTime(), link.WrappedTripKey);
     }
 
     extension(Proto.DirectInvite invite)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public DirectInvite ToModel() =>
             new(invite.Id, invite.TripId, invite.Recipient, invite.ExpiresAt.ToDateTime());
     }
@@ -317,6 +332,7 @@ extension(Proto.StayBooking stay)
     
     extension(Proto.PendingInvite invite)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public PendingInvite ToModel() => new(
             invite.Id,
             invite.Trip.ToModel(),
@@ -328,6 +344,7 @@ extension(Proto.StayBooking stay)
 
     extension(Proto.TravelBooking booking)
     {
+        /// <summary>Maps the gRPC message to the WebApi's model.</summary>
         public TripTravelBooking ToModel() => new(
             booking.Id,
             booking.TripId,
@@ -348,6 +365,7 @@ extension(Proto.StayBooking stay)
 
     extension(TravelBookingDetails details)
     {
+        /// <summary>Maps travel booking details to the request that creates the booking.</summary>
         public Proto.CreateTravelBookingRequest ToCreateProto(long userId, long tripId) => new()
         {
             RequestingUserId = userId,
@@ -365,6 +383,7 @@ extension(Proto.StayBooking stay)
             TravellerIds = { details.TravellerIds }
         };
 
+        /// <summary>Maps travel booking details to the request that updates the booking.</summary>
         public Proto.UpdateTravelBookingRequest ToUpdateProto(long userId, long bookingId) => new()
         {
             RequestingUserId = userId,

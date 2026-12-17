@@ -13,6 +13,7 @@ public class ApiCache
 
     private readonly ConcurrentDictionary<string, Lazy<Task<object>>> entries = new();
 
+    /// <summary>The cache key of one scope of a trip.</summary>
     public static string Key(long tripId, LiveScope scope) => $"trip:{tripId}:{scope}";
 
     public static string TripListKey => TripsKey;
@@ -67,6 +68,7 @@ public class ApiCache
         RemoveWithPrefix($"trip:{tripId}:");
     }
 
+    /// <summary>Drops the cached list of trips.</summary>
     public void InvalidateTrips() => entries.TryRemove(TripsKey, out _);
 
     /// <summary>Drops one scope in every trip, e.g. your own emergency contacts show up on all of them.</summary>
@@ -78,6 +80,7 @@ public class ApiCache
         }
     }
 
+    /// <summary>Drops everything.</summary>
     public void Clear() => entries.Clear();
 
     private void RemoveWithPrefix(string prefix)

@@ -24,11 +24,13 @@ service KeyService {
   rpc CreateTripKeys(CreateTripKeysRequest) returns (CreateTripKeysResponse);
   // PERMISSION_DENIED unless the requesting user has a copy for every trip.
   rpc SaveTripKeys(SaveTripKeysRequest) returns (google.protobuf.Empty);
+  // The copies that are still encrypted with the server key.
   rpc ListServerWrappedTripKeys(UserKeysRequest) returns (ListTripKeysResponse);
   // Only replaces a copy that is still marked server wrapped.
   rpc ReplaceServerWrappedTripKey(TripKey) returns (google.protobuf.Empty);
 }
 
+// A user's key pair in encrypted form.
 message UserKeys {
   string public_key = 1;
   string wrapped_private_key = 2;
@@ -36,15 +38,18 @@ message UserKeys {
   string recovery_wrapped_private_key = 4;
 }
 
+// Input for UserKeys.
 message UserKeysRequest {
   int64 user_id = 1;
 }
 
+// Input for SetUserKeys.
 message SetUserKeysRequest {
   int64 user_id = 1;
   UserKeys keys = 2;
 }
 
+// One user's encrypted copy of a trip's key.
 message TripKey {
   int64 trip_id = 1;
   int64 user_id = 2;
@@ -52,39 +57,47 @@ message TripKey {
   bool server_wrapped = 4;
 }
 
+// Input for TripKey.
 message TripKeyRequest {
   int64 trip_id = 1;
   int64 user_id = 2;
 }
 
+// Input for ListTripKeyRecipients.
 message ListTripKeyRecipientsRequest {
   int64 trip_id = 1;
 }
 
+// A user who should get a copy of a trip's key.
 message TripKeyRecipient {
   int64 user_id = 1;
   // Empty for a user without a key pair.
   string public_key = 2;
 }
 
+// Reply to ListTripKeyRecipients.
 message ListTripKeyRecipientsResponse {
   repeated TripKeyRecipient recipients = 1;
 }
 
+// Input for CreateTripKeys.
 message CreateTripKeysRequest {
   int64 trip_id = 1;
   repeated TripKey keys = 2;
 }
 
+// Reply to CreateTripKeys.
 message CreateTripKeysResponse {
   bool created = 1;
 }
 
+// Input for SaveTripKeys.
 message SaveTripKeysRequest {
   int64 requesting_user_id = 1;
   repeated TripKey keys = 2;
 }
 
+// Reply to ListTripKeys.
 message ListTripKeysResponse {
   repeated TripKey keys = 1;
 }

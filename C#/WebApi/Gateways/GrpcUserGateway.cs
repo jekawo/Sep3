@@ -6,15 +6,19 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>User accounts, stored by the data server.</summary>
 public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUserGateway
 {
+    /// <inheritdoc />
     public Task<User?> GetById(long id) => OrNull(async () =>
         await client.GetCredentialsByIdAsync(new Proto.GetUserByIdRequest { Id = id }));
 
+    /// <inheritdoc />
     public Task<User?> GetByLogin(string usernameOrEmail) => OrNull(async () =>
         await client.GetCredentialsByLoginAsync(
             new Proto.GetCredentialsByLoginRequest { UsernameOrEmail = usernameOrEmail }));
 
+    /// <inheritdoc />
     public async Task Create(UserCreation user) =>
         await client.CreateUserAsync(new Proto.CreateUserRequest
         {
@@ -29,6 +33,7 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
             RecoveryWrappedPrivateKey = user.Keys.RecoveryWrappedPrivateKey
         });
 
+    /// <inheritdoc />
     public async Task<bool> Update(UserUpdate update)
     {
         var request = new Proto.UpdateUserRequest { UserId = update.Id };
@@ -71,6 +76,7 @@ public class GrpcUserGateway(Proto.UserService.UserServiceClient client) : IUser
         return result.Updated;
     }
 
+    /// <inheritdoc />
     public async Task<UserDeletion?> Delete(long id)
     {
         try

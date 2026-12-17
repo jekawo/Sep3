@@ -4,6 +4,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Components;
 
+/// <summary>The router. Loads the saved session before pages are shown.</summary>
 public partial class Routes : ComponentBase
 {
     public Routes(TokenStore session)

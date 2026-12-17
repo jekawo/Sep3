@@ -5,6 +5,7 @@ import tagalong.dao.TripDAO;
 
 import java.sql.SQLException;
 
+/** Shared check that a user is a member of a trip. */
 public class TripAccess {
     private final TripDAO tripDAO;
 

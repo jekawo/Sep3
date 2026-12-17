@@ -95,6 +95,7 @@ public sealed class LiveUpdateService : IAsyncDisposable
         await hub.TriggerUpdate(tripId, scope);
     }
 
+    /// <summary>Closes the connection and clears the cache.</summary>
     public async Task StopAsync()
     {
         await gate.WaitAsync();
@@ -232,22 +233,29 @@ public sealed class LiveUpdateService : IAsyncDisposable
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync() => await StopAsync();
 
+    /// <summary>Passes the server's messages on to the service.</summary>
     private sealed class LiveCallbacks(
         Func<long, LiveScope, Task> onDataChanged,
         Func<UserScope, Task> onUserChanged,
         Func<long, Task> onRemoved,
         Func<Task> onSessionEnded) : IHubCallbacks
     {
+        /// <inheritdoc />
         public Task ReceiveGreeting(string name, string message) => Task.CompletedTask;
 
+        /// <inheritdoc />
         public Task DataChanged(long tripId, LiveScope scope) => onDataChanged(tripId, scope);
 
+        /// <inheritdoc />
         public Task UserDataChanged(UserScope scope) => onUserChanged(scope);
 
+        /// <inheritdoc />
         public Task RemovedFromTrip(long tripId) => onRemoved(tripId);
 
+        /// <inheritdoc />
         public Task SessionEnded() => onSessionEnded();
     }
 }

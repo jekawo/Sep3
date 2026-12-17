@@ -6,6 +6,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Accounts: registration, login, changes, recovery and deletion.</summary>
 public class UserService(
     IUserGateway users,
     IRefreshTokenGateway refreshTokens,
@@ -18,6 +19,7 @@ public class UserService(
     private const string UnknownUser = "The user does not exist.";
     private const string NothingToUpdate = "Send at least one of name, username, email or password.";
 
+    /// <inheritdoc />
     public async Task<ServiceResult<string>> Create(CreateUserRequest request)
     {
         // Two simultaneous registrations could both pass these checks,
@@ -43,6 +45,7 @@ public class UserService(
         return recoveryCode;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult> Update(long id, UpdateUserRequest request)
     {
         // Empty fields mean "unchanged", like everywhere else in this method.
@@ -125,6 +128,7 @@ public class UserService(
         return ServiceResult.Success();
     }
 
+    /// <inheritdoc />
     public async Task<string?> Recover(RecoverAccountRequest request)
     {
         var user = await users.GetByLogin(request.UsernameOrEmail);
@@ -145,6 +149,7 @@ public class UserService(
         return recoveryCode;
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<string>> NewRecoveryCode(long id, string password)
     {
         var user = await users.GetById(id);
@@ -167,8 +172,10 @@ public class UserService(
         return recoveryCode;
     }
 
+    /// <inheritdoc />
     public Task<User?> Get(long id) => users.GetById(id);
 
+    /// <inheritdoc />
     public async Task<ServiceResult<List<long>>> Delete(long id, string password)
     {
         var user = await users.GetById(id);
@@ -200,6 +207,7 @@ public class UserService(
         return deletion.TripIds;
     }
 
+    /// <inheritdoc />
     public async Task<User?> LoginByUsernameOrEmail(string usernameOrEmail, string password)
     {
         var user = await users.GetByLogin(usernameOrEmail);

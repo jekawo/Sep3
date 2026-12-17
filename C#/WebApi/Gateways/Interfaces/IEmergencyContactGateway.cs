@@ -2,6 +2,7 @@
 
 namespace WebApi.Gateways.Interfaces;
 
+/// <summary>Access to emergency contacts in the data server.</summary>
 public interface IEmergencyContactGateway
 {
     Task<EmergencyContact> Add(
@@ -12,6 +13,7 @@ public interface IEmergencyContactGateway
     Task<List<ParticipantEmergencyContacts>> GetByTrip(
         long tripId,
         long requestingUserId);
+    /// <summary>Lists a user's contacts.</summary>
     Task<List<EmergencyContact>> GetByUser(long userId);
     Task<EmergencyContact> Update(
         long userId,
@@ -19,5 +21,6 @@ public interface IEmergencyContactGateway
         string name,
         string phone,
         string? relation);
+    /// <summary>Deletes the user's contact with the given phone number.</summary>
     Task Delete(long userId, string phone);
 }

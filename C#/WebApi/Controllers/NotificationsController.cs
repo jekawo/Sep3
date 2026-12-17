@@ -5,6 +5,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
+/// <summary>The caller's in-app notifications.</summary>
 [Route("api/[controller]")]
 [Authorize]
 [ApiController]
@@ -26,6 +27,7 @@ public class NotificationsController(INotificationService notificationService) :
         return Ok(await notificationService.GetForUser(User.GetUserId(), unreadOnly, type, limit));
     }
 
+    /// <summary>Returns how many notifications are unread.</summary>
     [HttpGet("unread-count")]
     public async Task<IActionResult> GetUnreadCount()
     {
@@ -41,6 +43,7 @@ public class NotificationsController(INotificationService notificationService) :
         return NoContent();
     }
 
+    /// <summary>Marks all the caller's notifications as read.</summary>
     [HttpPost("read-all")]
     public async Task<IActionResult> MarkAllRead()
     {

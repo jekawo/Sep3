@@ -13,6 +13,7 @@ public record InviteLinkCreation(long TripId, string Token, int ValidDays, strin
 /// <param name="ExpiresAt">UTC.</param>
 public record DirectInvite(long Id, long TripId, string Recipient, DateTime ExpiresAt);
 
+/// <summary>The direct invites to create for a trip.</summary>
 public record DirectInviteCreation(long TripId, IReadOnlyList<string> Recipients, int ValidDays);
 
 /// <param name="Recipient">The email or username the invite was addressed to.</param>

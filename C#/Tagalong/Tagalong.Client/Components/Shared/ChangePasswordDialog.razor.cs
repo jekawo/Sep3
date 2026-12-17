@@ -5,6 +5,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Dialog for changing the password.</summary>
 public partial class ChangePasswordDialog : ComponentBase
 {
     public ChangePasswordDialog(IAccountService accountService)

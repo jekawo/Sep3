@@ -8,12 +8,14 @@ using Grpc.Core;
 
 namespace WebApi.Services;
 
+/// <summary>Trips and their members.</summary>
 public class TripService(
     ITripGateway trips,
     ITripKeyService tripKeys,
     IFileService files,
     ILogger<TripService> logger) : ITripService
 {
+    /// <inheritdoc />
     public async Task<TripResponse> Create(long userId, CreateTripRequest request)
     {
         var trip = await trips.Create(new TripCreation(
@@ -39,9 +41,11 @@ public class TripService(
         return trip.ToResponse();
     }
 
+    /// <inheritdoc />
     public Task SetBudget(long userId, long tripId, SetBudgetRequest request) =>
         trips.SetMemberBudget(userId, tripId, request.Budget);
 
+    /// <inheritdoc />
     public async Task<TripResponse> Update(long userId, long tripId, UpdateTripRequest request)
     {
         var trip = await trips.Update(userId, new TripUpdate(
@@ -55,6 +59,7 @@ public class TripService(
         return trip.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<TripResponse> Delete(long userId, long tripId)
     {
         // Looked up first, since the trip and its members are gone afterwards.
@@ -69,6 +74,7 @@ public class TripService(
         return trip!.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TripResponse>> GetTripsForUser(long userId, bool inactive)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -86,6 +92,7 @@ public class TripService(
             .ToList();
     }
     
+    /// <inheritdoc />
     public Task<IReadOnlyList<Participant>> GetMembers(long userId, long tripId) =>
         trips.GetMembers(userId, tripId);
 }

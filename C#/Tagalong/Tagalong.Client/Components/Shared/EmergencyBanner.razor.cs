@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>The emergency number, ready to call.</summary>
 public partial class EmergencyBanner : ComponentBase
 {
     /// <summary>The local emergency number, e.g. "112".</summary>

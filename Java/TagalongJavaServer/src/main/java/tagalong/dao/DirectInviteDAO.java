@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+/** Storage of direct invites. */
 public interface DirectInviteDAO
 {
     // The recipients are lower case emails or usernames, without duplicates.

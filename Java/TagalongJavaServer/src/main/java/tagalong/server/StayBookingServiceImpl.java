@@ -10,6 +10,7 @@ import tagalong.grpc.*;
 import java.sql.SQLException;
 import java.time.DateTimeException;
 
+/** gRPC service for accommodation bookings. */
 public class StayBookingServiceImpl
     extends StayBookingServiceGrpc.StayBookingServiceImplBase
 {
@@ -180,6 +181,7 @@ public class StayBookingServiceImpl
     }
   }
 
+  /** Rejects the request unless the user may change the booking. */
   private void checkCanEdit(StayBooking booking, long userId)
       throws SQLException
   {
@@ -193,6 +195,7 @@ public class StayBookingServiceImpl
     }
   }
 
+  /** An INTERNAL error for a database failure. */
   private StatusRuntimeException internalError(SQLException e)
   {
     e.printStackTrace();

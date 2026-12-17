@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+/** PostgreSQL implementation of ExpenseDAO. */
 public class ExpenseDAOImpl implements ExpenseDAO
 {
 
@@ -141,6 +142,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
     }
   }
 
+  /** Reads the shares of all a trip's expenses in one query, grouped by expense. */
   private Map<Long, List<ExpenseParticipant>> findParticipantsForTrip(
       Connection connection, long tripId) throws SQLException
   {
@@ -287,6 +289,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
     }
   }
 
+  /** The split type as stored in the database. */
   private String toDbSplitType(SplitType splitType)
   {
     switch (splitType)
@@ -307,6 +310,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
     }
   }
 
+  /** Reads the shares of one expense. */
   private List<ExpenseParticipant> findParticipants(Connection connection,
       long expenseId) throws SQLException
   {
@@ -330,6 +334,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
     }
   }
 
+  /** Builds an expense, without participants, from the current row. */
   private Expense.Builder toExpenseBuilder(ResultSet rs) throws SQLException
   {
     Expense.Builder builder = Expense.newBuilder().setId(rs.getLong("id"))
@@ -345,6 +350,7 @@ public class ExpenseDAOImpl implements ExpenseDAO
     return builder;
   }
 
+  /** The split type read from the database. */
   private SplitType fromDbSplitType(String splitType)
   {
     switch (splitType)

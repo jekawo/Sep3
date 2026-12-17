@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for FilePicker.</summary>
 public partial class FilePickerExamples : ComponentBase
 {
     private readonly List<PendingFile> emptyPending = new();

@@ -3,6 +3,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>Link to the account page showing the user's avatar.</summary>
 public partial class AccountLink : ComponentBase
 {
     public AccountLink(IAccountService accountService)

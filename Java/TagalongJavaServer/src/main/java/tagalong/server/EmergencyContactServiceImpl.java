@@ -18,6 +18,7 @@ import tagalong.grpc.UpdateEmergencyContactRequest;
 import java.sql.SQLException;
 import java.util.regex.Pattern;
 
+/** gRPC service for emergency contacts. */
 public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.EmergencyContactServiceImplBase {
 
     private static final String FOREIGN_KEY_VIOLATION = "23503";
@@ -245,10 +246,12 @@ public class EmergencyContactServiceImpl extends EmergencyContactServiceGrpc.Eme
         return null;
     }
 
+    /** A NOT_FOUND error for a missing contact. */
     private StatusRuntimeException contactNotFound() {
         return Status.NOT_FOUND.withDescription("The emergency contact does not exist").asRuntimeException();
     }
 
+    /** An INVALID_ARGUMENT error with the message. */
     private StatusRuntimeException invalid(String message) {
         return Status.INVALID_ARGUMENT.withDescription(message).asRuntimeException();
     }

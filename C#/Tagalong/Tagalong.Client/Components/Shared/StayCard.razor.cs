@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One accommodation booking.</summary>
 public partial class StayCard : ComponentBase
 {
     [Parameter, EditorRequired] public StayBookingDto Stay { get; set; } = default!;

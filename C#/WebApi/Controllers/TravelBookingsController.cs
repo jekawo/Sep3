@@ -7,6 +7,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Controllers;
 
+/// <summary>A trip's transport bookings and agreements.</summary>
 [Route("api/trips/{tripId:long}/travel")]
 [Authorize]
 [ApiController]
@@ -14,6 +15,7 @@ public class TravelBookingsController(
     ITravelBookingService travelBookingService,
     INotificationService notifications) : ControllerBase
 {
+    /// <summary>Adds a travel booking and notifies the travellers.</summary>
     [HttpPost]
     public async Task<IActionResult> AddTravelBooking(long tripId,
         [FromBody] CreateTravelBookingRequest request)
@@ -45,6 +47,7 @@ public class TravelBookingsController(
             result.Value);
     }
 
+    /// <summary>Lists a trip's travel bookings.</summary>
     [HttpGet]
     public async Task<IActionResult> GetTravelBookingsForTrip(long tripId)
     {
@@ -52,6 +55,7 @@ public class TravelBookingsController(
             await travelBookingService.GetForTrip(User.GetUserId(), tripId));
     }
 
+    /// <summary>Returns one travel booking of a trip.</summary>
     [HttpGet("{bookingId:long}")]
     public async Task<IActionResult> GetTravelBooking(long tripId,
         long bookingId)
@@ -63,6 +67,7 @@ public class TravelBookingsController(
         return result.Succeeded ? Ok(result.Value) : this.Failure(result);
     }
 
+    /// <summary>Updates a travel booking and notifies about the change.</summary>
     [HttpPut("{bookingId:long}")]
     public async Task<IActionResult> UpdateTravelBooking(
         long tripId, long bookingId,
@@ -94,6 +99,7 @@ public class TravelBookingsController(
         return Ok(result.Value);
     }
 
+    /// <summary>Deletes a travel booking.</summary>
     [HttpDelete("{bookingId:long}")]
     public async Task<IActionResult> DeleteTravelBooking(long tripId,
         long bookingId)

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Pages.Dev.Examples;
 
+/// <summary>Component gallery examples for Modal.</summary>
 public partial class ModalExamples : ComponentBase
 {
     private bool showModal;

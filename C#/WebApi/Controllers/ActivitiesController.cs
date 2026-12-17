@@ -19,6 +19,7 @@ public class ActivitiesController(
     INotificationService notifications,
     ITripService trips) : ControllerBase
 {
+    /// <summary>Adds an activity to a trip, then tells the other members live and by notification.</summary>
     [HttpPost("trips/{tripId:long}/activities")]
     public async Task<IActionResult> AddActivity(long tripId,
         [FromBody] CreateActivityRequest request)
@@ -47,18 +48,21 @@ public class ActivitiesController(
             new { id = activity.Id }, activity);
     }
 
+    /// <summary>Lists a trip's activities.</summary>
     [HttpGet("trips/{tripId:long}/activities")]
     public async Task<IActionResult> GetActivitiesForTrip(long tripId)
     {
         return Ok(await activityService.GetForTrip(User.GetUserId(), tripId));
     }
 
+    /// <summary>Returns one activity.</summary>
     [HttpGet("activities/{id:long}")]
     public async Task<IActionResult> GetActivityById(long id)
     {
         return Ok(await activityService.GetById(User.GetUserId(), id));
     }
 
+    /// <summary>Updates an activity and tells open trip pages.</summary>
     [HttpPut("activities/{id:long}")]
     public async Task<IActionResult> UpdateActivity(long id,
         [FromBody] UpdateActivityRequest request)
@@ -91,6 +95,7 @@ public class ActivitiesController(
         return Ok(activity);
     }
 
+    /// <summary>Deletes an activity and tells open trip pages.</summary>
     [HttpDelete("activities/{id:long}")]
     public async Task<IActionResult> DeleteActivity(long id)
     {
@@ -121,6 +126,7 @@ public class ActivitiesController(
         return Ok(activity);
     }
 
+    /// <summary>Removes the caller's vote from an activity.</summary>
     [HttpDelete("activities/{id:long}/vote")]
     public async Task<IActionResult> RemoveVote(long id)
     {

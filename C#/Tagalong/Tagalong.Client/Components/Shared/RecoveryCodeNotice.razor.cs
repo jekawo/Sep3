@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>Shows a recovery code once, with a copy button and a warning.</summary>
 public partial class RecoveryCodeNotice : ComponentBase
 {
     public RecoveryCodeNotice(IJSRuntime jS)

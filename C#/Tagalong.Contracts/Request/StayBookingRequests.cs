@@ -2,6 +2,7 @@
 
 namespace Tagalong.Contracts.Request;
 
+/// <summary>A new accommodation booking.</summary>
 public class CreateStayBookingRequest
 {
     [Required]
@@ -19,6 +20,7 @@ public class CreateStayBookingRequest
     public List<long> GuestIds { get; set; } = new();
 }
 
+/// <summary>The new values of an accommodation booking.</summary>
 public class UpdateStayBookingRequest : CreateStayBookingRequest
 {
 }

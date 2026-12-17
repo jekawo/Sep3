@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** PostgreSQL implementation of DirectInviteDAO. */
 public class DirectInviteDAOImpl implements DirectInviteDAO
 {
     // True when the invite "d" is addressed to the email or username of the user "u".

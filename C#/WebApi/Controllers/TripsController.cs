@@ -8,6 +8,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Controllers;
 
+/// <summary>Creating, changing, deleting and listing trips.</summary>
 [Route("api/[controller]")]
 [Authorize]
 [ApiController]
@@ -16,6 +17,7 @@ public class TripsController(
     ITripNotifier notifier,
     INotificationService notifications) : ControllerBase
 {
+    /// <summary>Creates a trip with the caller as organizer.</summary>
     [HttpPost]
     public async Task<IActionResult> CreateTrip([FromBody] CreateTripRequest request)
     {
@@ -29,6 +31,7 @@ public class TripsController(
         return StatusCode(StatusCodes.Status201Created, trip);
     }
 
+    /// <summary>Updates a trip and refreshes it for everyone on it.</summary>
     [HttpPut("{tripId:long}")]
     public async Task<IActionResult> UpdateTrip(long tripId, [FromBody] UpdateTripRequest request)
     {
@@ -49,6 +52,7 @@ public class TripsController(
         return Ok(trip);
     }
 
+    /// <summary>Deletes a trip, removes its members from the live group and notifies them.</summary>
     [HttpDelete("{tripId:long}")]
     public async Task<IActionResult> DeleteTrip(long tripId)
     {
@@ -74,6 +78,7 @@ public class TripsController(
         return NoContent();
     }
 
+    /// <summary>Lists the caller's trips. With inactive set, the past ones.</summary>
     [HttpGet]
     public async Task<IActionResult> GetTripsForUser([FromQuery] bool inactive)
     {

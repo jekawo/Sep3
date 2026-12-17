@@ -3,9 +3,12 @@ using Tagalong.Contracts.Request;
 
 namespace WebApi.Services.Interfaces;
 
+/// <summary>Travel bookings.</summary>
 public interface ITravelBookingService
 {
+    /// <summary>Adds a travel booking to a trip.</summary>
     /// <summary>
+    /// <summary>Lists a trip's travel bookings.</summary>
     /// The request must already be validated. Fails as Invalid when a traveller is not on the trip.
     /// </summary>
     Task<ServiceResult<TravelBookingDto>> Add(long userId, long tripId, CreateTravelBookingRequest request);

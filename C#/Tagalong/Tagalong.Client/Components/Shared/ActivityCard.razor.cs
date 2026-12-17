@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One activity with its votes and actions.</summary>
 public partial class ActivityCard : ComponentBase
 {
     // ----- Parameters -----

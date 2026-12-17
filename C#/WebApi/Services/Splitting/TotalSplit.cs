@@ -5,6 +5,7 @@ namespace WebApi.Services.Splitting;
 /// <summary>The amount is the total and is shared equally.</summary>
 public class TotalSplit : ISplitStrategy
 {
+    /// <inheritdoc />
     public IReadOnlyDictionary<long, decimal> CalculateShares(CreateExpenseRequest request)
     {
         var participants = request.ParticipantIds;

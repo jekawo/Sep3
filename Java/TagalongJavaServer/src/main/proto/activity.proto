@@ -10,14 +10,21 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "vote.proto";
 
+// Trip activities.
 service ActivityService {
+  // Adds an activity to a trip.
   rpc CreateActivity(CreateActivityRequest) returns (Activity);
+  // Returns one activity.
   rpc GetActivity(GetActivityRequest) returns (ActivityWithVotes);
+  // Lists a trip's activities.
   rpc ListActivities(ListActivitiesRequest) returns (ListActivitiesResponse);
+  // Changes an activity.
   rpc UpdateActivity(UpdateActivityRequest) returns (Activity);
+  // Removes an activity.
   rpc DeleteActivity(DeleteActivityRequest) returns (google.protobuf.Empty);
 }
 
+// A planned or suggested activity.
 message Activity{
   int64 id = 1;
   int64 trip_id = 2;
@@ -38,11 +45,13 @@ message Activity{
   bool created_by_deleted = 15;
 }
 
+// An activity together with its votes.
 message ActivityWithVotes{
   Activity activity = 1;
   ActivityVotes votes = 2;
 }
 
+// Input for CreateActivity.
 message CreateActivityRequest{
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
@@ -57,25 +66,30 @@ message CreateActivityRequest{
   string category = 11;
 }
 
+// Input for GetActivity.
 message GetActivityRequest {
   int64 requesting_user_id = 1;
   int64 activity_id = 2;
 }
 
+// Input for DeleteActivity.
 message DeleteActivityRequest {
   int64 requesting_user_id = 1;
   int64 activity_id = 2;
 }
 
+// Input for ListActivities.
 message ListActivitiesRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
 }
 
+// Reply to ListActivities.
 message ListActivitiesResponse {
   repeated ActivityWithVotes activities = 1;
 }
 
+// Input for UpdateActivity.
 message UpdateActivityRequest {
   int64 requesting_user_id = 1;
   int64 activity_id = 2;

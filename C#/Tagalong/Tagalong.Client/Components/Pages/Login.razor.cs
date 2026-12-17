@@ -5,6 +5,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Login form.</summary>
 public partial class Login : ComponentBase
 {
     public Login(IAuthService authService, TokenStore tokenStore, NavigationManager nav)

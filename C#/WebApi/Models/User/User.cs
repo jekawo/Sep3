@@ -1,5 +1,6 @@
 namespace WebApi.Models.User;
 
+/// <summary>A user account as read from the data server.</summary>
 public class User
 {
     public long Id { get; set; }

@@ -36,6 +36,7 @@ public static class TravelFormatting
         return isMeetUpToSomewhere ? $"Meet {Time(departure)}" : Time(departure);
     }
 
+    /// <summary>Formats a time as hours and minutes.</summary>
     public static string Time(TimeOnly time) => time.ToString("HH:mm", Culture);
 
     /// <summary>"1 file", "3 files"</summary>

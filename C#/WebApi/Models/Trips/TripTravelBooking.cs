@@ -19,6 +19,7 @@ public record TripTravelBooking(
     Participant CreatedBy,
     IReadOnlyList<Participant> Travellers);
 
+/// <summary>The fields a user fills in for a travel booking.</summary>
 public record TravelBookingDetails(
     TravelKind Kind,
     TransportType Transport,

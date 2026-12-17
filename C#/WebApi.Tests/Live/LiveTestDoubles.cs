@@ -15,6 +15,7 @@ public sealed class SentLog
     public void Add(string target, string call) => Lines.Add($"{target}: {call}");
 }
 
+/// <summary>Test double that records which messages a connection was sent.</summary>
 public sealed class RecordingCallbacks(string target, SentLog log) : IHubCallbacks
 {
     public Task ReceiveGreeting(string name, string message)
@@ -70,6 +71,7 @@ public sealed class FakeClients(SentLog log) : IHubCallerClients<IHubCallbacks>
     public IHubCallbacks Users(IReadOnlyList<string> userIds) => To($"Users({Join(userIds)})");
 }
 
+/// <summary>Test double that keeps group membership in memory.</summary>
 public sealed class FakeGroups : IGroupManager
 {
     private readonly HashSet<(string Connection, string Group)> members = [];
@@ -89,6 +91,7 @@ public sealed class FakeGroups : IGroupManager
     }
 }
 
+/// <summary>Test double for sending messages from outside the hub.</summary>
 public sealed class FakeHubContext(FakeClients clients, FakeGroups groups) : IHubContext<LiveHub, IHubCallbacks>
 {
     public IHubClients<IHubCallbacks> Clients { get; } = new HubClientsAdapter(clients);
@@ -110,6 +113,7 @@ public sealed class FakeHubContext(FakeClients clients, FakeGroups groups) : IHu
     }
 }
 
+/// <summary>Test double for the connection calling the hub.</summary>
 public sealed class FakeCallerContext(string connectionId, long userId) : HubCallerContext
 {
     public override string ConnectionId => connectionId;

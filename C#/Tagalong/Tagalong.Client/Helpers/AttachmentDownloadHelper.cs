@@ -9,6 +9,7 @@ namespace Tagalong.Client.Helpers;
 /// </summary>
 public static class AttachmentDownloadHelper
 {
+    /// <summary>Fetches a file through the API and hands it to the browser to open.</summary>
     public static async Task DownloadAsync(
         IFileClientService fileService,
         IJSRuntime js,

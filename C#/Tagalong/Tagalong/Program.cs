@@ -3,8 +3,10 @@ using Tagalong.Components;
 
 namespace Tagalong;
 
+/// <summary>Entry point of the server that hosts the Blazor app.</summary>
 public class Program
 {
+    /// <summary>Registers the services and runs the web server.</summary>
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

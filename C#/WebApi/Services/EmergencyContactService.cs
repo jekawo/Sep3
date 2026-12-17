@@ -6,9 +6,11 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Emergency contacts of users and of the members of a trip.</summary>
 public class EmergencyContactService(
     IEmergencyContactGateway gateway) : IEmergencyContactService
 {
+    /// <inheritdoc />
     public async Task<EmergencyContactDto> Add(
         long userId, AddEmergencyContactRequest request)
     {
@@ -26,6 +28,7 @@ public class EmergencyContactService(
             contact.Relation);
     }
 
+    /// <inheritdoc />
     public async Task<EmergencyContactDto> Update(
         long userId, string currentPhone, UpdateEmergencyContactRequest request)
     {
@@ -44,9 +47,11 @@ public class EmergencyContactService(
             contact.Relation);
     }
 
+    /// <inheritdoc />
     public Task Delete(long userId, string phone) =>
         gateway.Delete(userId, phone);
 
+    /// <inheritdoc />
     public async Task<TripEmergencyContactsResponse> GetByTrip(
         long tripId, long requestingUserId)
     {
@@ -69,6 +74,7 @@ public class EmergencyContactService(
                 .ToList());
     }
 
+    /// <inheritdoc />
     public async Task<List<EmergencyContactDto>> GetMine(long userId)
     {
         var contacts = await gateway.GetByUser(userId);

@@ -7,6 +7,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Controllers;
 
+/// <summary>A trip's accommodation bookings.</summary>
 [Route("api/trips/{tripId:long}/stays")]
 [Authorize]
 [ApiController]
@@ -14,6 +15,7 @@ public class StayBookingsController(
     IStayBookingService stayBookingService,
     INotificationService notifications) : ControllerBase
 {
+    /// <summary>Adds a stay and notifies the guests.</summary>
     [HttpPost]
     public async Task<IActionResult> AddStay(
         long tripId, [FromBody] CreateStayBookingRequest request)
@@ -41,6 +43,7 @@ public class StayBookingsController(
             result.Value);
     }
 
+    /// <summary>Lists a trip's stays.</summary>
     [HttpGet]
     public async Task<IActionResult> GetStaysForTrip(long tripId)
     {
@@ -48,6 +51,7 @@ public class StayBookingsController(
             User.GetUserId(), tripId));
     }
 
+    /// <summary>Returns one stay of a trip.</summary>
     [HttpGet("{stayId:long}")]
     public async Task<IActionResult> GetStay(long tripId, long stayId)
     {
@@ -59,6 +63,7 @@ public class StayBookingsController(
             : this.Failure(result);
     }
 
+    /// <summary>Updates a stay and notifies about the change.</summary>
     [HttpPut("{stayId:long}")]
     public async Task<IActionResult> UpdateStay(
         long tripId, long stayId, [FromBody] UpdateStayBookingRequest request)
@@ -83,6 +88,7 @@ public class StayBookingsController(
         return Ok(result.Value);
     }
 
+    /// <summary>Deletes a stay.</summary>
     [HttpDelete("{stayId:long}")]
     public async Task<IActionResult> DeleteStay(long tripId, long stayId)
     {

@@ -3,6 +3,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Models;
 
+/// <summary>The fields of the expense form.</summary>
 public class ExpenseFormModel
 {
     [Required(ErrorMessage = "Enter a description.")]
@@ -38,6 +39,7 @@ public class ExpenseFormModel
         ParticipantIds = ParticipantIds.Select(id => (long)id).ToList()
     };
     
+    /// <summary>The request that saves the form as changes to an expense.</summary>
     public UpdateExpenseRequest ToUpdateRequest() => new()
     {
         Title = Title.Trim(),

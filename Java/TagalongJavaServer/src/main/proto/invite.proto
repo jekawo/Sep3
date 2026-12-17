@@ -10,8 +10,11 @@ import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "trip.proto";
 
+// Invite links and direct invites.
 service InviteService{
+  // Stores a new invite link.
   rpc CreateInviteLink(CreateInviteLinkRequest) returns (InviteLink);
+  // Joins a user to the trip of a link.
   rpc AcceptInviteLink(AcceptInviteLinkRequest) returns (Trip);
   // NOT_FOUND for an unknown token.
   rpc GetInviteLink(GetInviteLinkRequest) returns (InviteLink);
@@ -22,11 +25,15 @@ service InviteService{
   // Errors: NOT_FOUND when a recipient is nobody ("Person not found: ..."), ALREADY_EXISTS when
   // someone is already on the trip or has an open invite, FAILED_PRECONDITION when the trip has ended.
   rpc CreateDirectInvites(CreateDirectInvitesRequest) returns (CreateDirectInvitesResponse);
+  // The direct invites waiting for a user.
   rpc ListPendingInvites(ListPendingInvitesRequest) returns (ListPendingInvitesResponse);
+  // Accepts a direct invite.
   rpc AcceptDirectInvite(AnswerDirectInviteRequest) returns (Trip);
+  // Declines a direct invite.
   rpc DeclineDirectInvite(AnswerDirectInviteRequest) returns (google.protobuf.Empty);
 }
 
+// A shareable link into a trip.
 message InviteLink {
   int64 id = 1;
   int64 trip_id = 2;
@@ -36,10 +43,12 @@ message InviteLink {
   string wrapped_trip_key = 5;
 }
 
+// Input for GetInviteLink.
 message GetInviteLinkRequest {
   string token = 1;
 }
 
+// Input for CreateInviteLink.
 message CreateInviteLinkRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
@@ -49,6 +58,7 @@ message CreateInviteLinkRequest {
   string wrapped_trip_key = 5;
 }
 
+// Input for AcceptInviteLink.
 message AcceptInviteLinkRequest{
   int64 user_id = 1;
   string token = 2;
@@ -56,6 +66,7 @@ message AcceptInviteLinkRequest{
   string wrapped_trip_key = 3;
 }
 
+// An invite addressed to one username or email.
 message DirectInvite {
   int64 id = 1;
   int64 trip_id = 2;
@@ -63,6 +74,7 @@ message DirectInvite {
   google.protobuf.Timestamp expires_at = 4;
 }
 
+// Input for CreateDirectInvites.
 message CreateDirectInvitesRequest {
   int64 requesting_user_id = 1;
   int64 trip_id = 2;
@@ -70,10 +82,12 @@ message CreateDirectInvitesRequest {
   repeated string recipients = 4;
 }
 
+// Reply to CreateDirectInvites.
 message CreateDirectInvitesResponse {
   repeated DirectInvite invites = 1;
 }
 
+// A direct invite that has not been answered.
 message PendingInvite {
   int64 id = 1;
   Trip trip = 2;
@@ -84,14 +98,17 @@ message PendingInvite {
   google.protobuf.Timestamp expires_at = 7;
 }
 
+// Input for ListPendingInvites.
 message ListPendingInvitesRequest {
   int64 user_id = 1;
 }
 
+// Reply to ListPendingInvites.
 message ListPendingInvitesResponse {
   repeated PendingInvite invites = 1;
 }
 
+// Input for AnswerDirectInvite.
 message AnswerDirectInviteRequest {
   int64 user_id = 1;
   int64 invite_id = 2;

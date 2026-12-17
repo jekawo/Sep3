@@ -6,11 +6,14 @@ using Proto = Tagalong.Grpc;
 
 namespace WebApi.Gateways;
 
+/// <summary>Users' wrapped keys and trip key copies, stored by the data server.</summary>
 public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGateway
 {
+    /// <inheritdoc />
     public async Task<UserKeys> GetUserKeys(long userId) =>
         ToModel(await client.GetUserKeysAsync(new Proto.UserKeysRequest { UserId = userId }));
 
+    /// <inheritdoc />
     public async Task<UserKeys> SetUserKeysIfNone(long userId, UserKeys keys) =>
         ToModel(await client.SetUserKeysIfNoneAsync(new Proto.SetUserKeysRequest
         {
@@ -24,6 +27,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
             }
         }));
 
+    /// <inheritdoc />
     public async Task<TripKey?> GetTripKey(long tripId, long userId)
     {
         try
@@ -36,6 +40,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
         }
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TripKeyRecipient>> GetRecipients(long tripId)
     {
         var response = await client.ListTripKeyRecipientsAsync(
@@ -46,6 +51,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
             .ToList();
     }
 
+    /// <inheritdoc />
     public async Task<bool> CreateTripKeys(long tripId, IReadOnlyList<TripKey> keys)
     {
         var request = new Proto.CreateTripKeysRequest { TripId = tripId };
@@ -54,6 +60,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
         return (await client.CreateTripKeysAsync(request)).Created;
     }
 
+    /// <inheritdoc />
     public async Task SaveTripKeys(long requestingUserId, IReadOnlyList<TripKey> keys)
     {
         var request = new Proto.SaveTripKeysRequest { RequestingUserId = requestingUserId };
@@ -62,6 +69,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
         await client.SaveTripKeysAsync(request);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TripKey>> GetServerWrapped(long userId)
     {
         var response = await client.ListServerWrappedTripKeysAsync(new Proto.UserKeysRequest { UserId = userId });
@@ -69,6 +77,7 @@ public class GrpcKeyGateway(Proto.KeyService.KeyServiceClient client) : IKeyGate
         return response.Keys.Select(ToModel).ToList();
     }
 
+    /// <inheritdoc />
     public async Task ReplaceServerWrapped(TripKey key) =>
         await client.ReplaceServerWrappedTripKeyAsync(ToProto(key));
 

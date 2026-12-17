@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 
 namespace WebApi.Helpers;
 
+/// <summary>Creates the random token of an invite link.</summary>
 public static class InviteTokenGenerator
 {
     private const int TokenSize = 32;

@@ -8,6 +8,7 @@ namespace WebApi.Infrastructure;
 /// <summary>Turns errors from the data server into the matching HTTP response.</summary>
 public class RpcExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
+    /// <summary>Turns gRPC errors from the data server into problem responses with a matching status code.</summary>
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
         CancellationToken cancellationToken)
     {

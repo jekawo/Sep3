@@ -7,6 +7,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Travel bookings through the WebApi.</summary>
 public class HttpTravelBookingService : ITravelBookingService
 {
     private readonly HttpClient client;
@@ -21,6 +22,7 @@ public class HttpTravelBookingService : ITravelBookingService
     private static string TravelUrl(int tripId) => $"/api/trips/{tripId}/travel";
     private static string TravelUrl(int tripId, int bookingId) => $"/api/trips/{tripId}/travel/{bookingId}";
 
+    /// <inheritdoc />
     public async Task<List<TravelBookingDto>> GetTravelBookingsAsync(int tripId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -32,6 +34,7 @@ public class HttpTravelBookingService : ITravelBookingService
         return travelBookings ?? new List<TravelBookingDto>();
     }
 
+    /// <inheritdoc />
     public async Task<TravelBookingDto?> GetTravelBookingAsync(int tripId, int bookingId)
     {
         try
@@ -49,6 +52,7 @@ public class HttpTravelBookingService : ITravelBookingService
         }
     }
 
+    /// <inheritdoc />
     public async Task<TravelBookingDto> CreateTravelBookingAsync(int tripId, CreateTravelBookingRequest request)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -60,6 +64,7 @@ public class HttpTravelBookingService : ITravelBookingService
         return travelBooking ?? throw new Exception("Could not create travel");
     }
 
+    /// <inheritdoc />
     public async Task<TravelBookingDto> UpdateTravelBookingAsync(int tripId, int bookingId, UpdateTravelBookingRequest request)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -71,6 +76,7 @@ public class HttpTravelBookingService : ITravelBookingService
         return travelBooking ?? throw new Exception("Could not update travel");
     }
 
+    /// <inheritdoc />
     public async Task DeleteTravelBookingAsync(int tripId, int bookingId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(

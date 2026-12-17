@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>Form for suggesting a new activity.</summary>
 public partial class AddActivity : ComponentBase
 {
     public AddActivity(IActivityService activityService, NavigationManager navigation)

@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>The fields of a travel booking.</summary>
 public partial class TravelForm : ComponentBase
 {
     [Parameter, EditorRequired] public TravelFormModel Model { get; set; } = new();

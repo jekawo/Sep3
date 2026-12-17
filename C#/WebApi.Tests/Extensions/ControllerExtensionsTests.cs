@@ -5,6 +5,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Extensions;
 
+/// <summary>Tests for ControllerExtensions.</summary>
 public class ControllerExtensionsTests
 {
     // ControllerBase is abstract, so we need an empty subclass. The HttpContext is set up

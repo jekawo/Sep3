@@ -3,6 +3,7 @@ using Tagalong.Contracts.DTOs;
 namespace Tagalong.Client.Services;
 
 
+/// <summary>Which trip the user is looking at, shared between pages.</summary>
 public class SelectedTripState
 {
     public int? ManualTripId { get; private set; }
@@ -20,6 +21,7 @@ public class SelectedTripState
 
     public event Action? OnChange;
 
+    /// <summary>Records that the user chose a trip.</summary>
     public void Select(int tripId)
     {
         if (ManualTripId == tripId) return;
@@ -27,6 +29,7 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
 
+    /// <summary>Goes back to the default trip.</summary>
     public void Unselect()
     {
         if (ManualTripId is null) return;
@@ -34,6 +37,7 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
     
+    /// <summary>Forgets both the chosen and the default trip.</summary>
     public void Clear()
     {
         if (ManualTripId is null && DefaultTripId is null) return;
@@ -48,6 +52,7 @@ public class SelectedTripState
         if (ManualTripId == tripId) Unselect();
     }
 
+    /// <summary>Recalculates the default trip from the user's trips.</summary>
     public void UpdateTrips(IEnumerable<TripDto> trips)
     {
         var list = trips.ToList();
@@ -62,6 +67,7 @@ public class SelectedTripState
         OnChange?.Invoke();
     }
     
+    /// <summary>The trips in the order the trip switcher shows them.</summary>
     public List<TripDto> OrderForDisplay(IEnumerable<TripDto> trips)
     {
         var sorted = SortByDate(trips).ToList();

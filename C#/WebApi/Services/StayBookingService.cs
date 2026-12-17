@@ -9,11 +9,13 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Validates accommodation bookings and checks who may change them.</summary>
 public class StayBookingService(
     IStayBookingGateway stays,
     ITripGateway trips,
     IFileService fileService) : IStayBookingService
 {
+    /// <inheritdoc />
     public async Task<ServiceResult<StayBookingResponse>> Add(
         long userId, long tripId, CreateStayBookingRequest request)
     {
@@ -67,6 +69,7 @@ public class StayBookingService(
         return stay.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<StayBookingResponse>> GetForTrip(
         long userId, long tripId)
     {
@@ -75,6 +78,7 @@ public class StayBookingService(
         return tripStays.Select(stay => stay.ToResponse()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<StayBookingResponse>> GetById(
         long userId, long tripId, long stayId)
     {
@@ -89,6 +93,7 @@ public class StayBookingService(
         return stay.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult<StayBookingResponse>> Update(
         long userId, long tripId, long stayId, UpdateStayBookingRequest request)
     {
@@ -155,6 +160,7 @@ public class StayBookingService(
         return stay.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<ServiceResult> Delete(
         long userId, long tripId, long stayId)
     {

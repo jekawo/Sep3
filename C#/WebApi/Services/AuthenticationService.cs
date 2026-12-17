@@ -11,6 +11,9 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>
+/// Issues, renews and ends login sessions: short-lived access tokens and single-use refresh tokens.
+/// </summary>
 public class AuthenticationService(
     IConfiguration configuration,
     IUserGateway users,
@@ -25,6 +28,7 @@ public class AuthenticationService(
     // to get a new one without asking for the password again.
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(7);
 
+    /// <inheritdoc />
     public async Task<LoginResponse> CreateLogin(User user, byte[] privateKey)
     {
         // UTC, because token lifetimes are compared in UTC regardless of the server's time zone.
@@ -48,6 +52,7 @@ public class AuthenticationService(
         };
     }
 
+    /// <inheritdoc />
     public async Task<LoginResponse?> Refresh(string refreshToken)
     {
         var hash = RefreshTokenGenerator.Hash(refreshToken);
@@ -90,6 +95,7 @@ public class AuthenticationService(
         return user is null ? null : await CreateLogin(user, privateKey);
     }
 
+    /// <inheritdoc />
     public async Task<long?> Logout(string refreshToken)
     {
         var hash = RefreshTokenGenerator.Hash(refreshToken);

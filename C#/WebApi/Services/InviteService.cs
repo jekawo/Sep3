@@ -9,6 +9,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Invite links and direct invites. Every way into a trip also hands over the trip key.</summary>
 public class InviteService(
     IInviteGateway invites,
     IUserGateway users,
@@ -18,6 +19,7 @@ public class InviteService(
 {
     private const int DefaultValidDays = 7;
 
+    /// <inheritdoc />
     public async Task<InviteLinkResponse> CreateLink(long userId, CreateInviteLinkRequest request)
     {
         var token = InviteTokenGenerator.Generate();
@@ -32,6 +34,7 @@ public class InviteService(
         return link.ToResponse() with { Token = token };
     }
 
+    /// <inheritdoc />
     public async Task<TripResponse> AcceptLink(long userId, string token)
     {
         var hash = RefreshTokenGenerator.Hash(token);
@@ -47,6 +50,7 @@ public class InviteService(
         return trip;
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DirectInviteResponse>> CreateDirect(long userId,
         CreateDirectInviteRequest request)
     {
@@ -90,6 +94,7 @@ public class InviteService(
         return created.Select(invite => invite.ToResponse()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PendingInviteResponse>> GetPending(long userId)
     {
         var pending = await invites.GetPending(userId);
@@ -97,6 +102,7 @@ public class InviteService(
         return pending.Select(invite => invite.ToResponse()).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<TripResponse> AcceptDirect(long userId, long inviteId)
     {
         var trip = (await invites.AcceptDirect(userId, inviteId)).ToResponse();
@@ -113,6 +119,7 @@ public class InviteService(
         notifications.Notify([userId], NotificationType.TripJoined, "You joined a trip",
             tripId: tripId, actorId: userId, referenceId: tripId, alreadyRead: true);
 
+    /// <inheritdoc />
     public async Task DeclineDirect(long userId, long inviteId)
     {
         await invites.DeclineDirect(userId, inviteId);

@@ -9,8 +9,10 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/** Entry point of the data server. */
 public class TagalongServer
 {
+  /** Wires the DAOs and services together and serves gRPC. */
   public static void main(String[] args)
       throws IOException, InterruptedException
   {

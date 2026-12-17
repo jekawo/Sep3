@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Activities and votes through the WebApi, with cached reads.</summary>
 public class HttpActivityService : IActivityService
 {
     private readonly HttpClient client;
@@ -19,6 +20,7 @@ public class HttpActivityService : IActivityService
         this.cache = cache;
     }
 
+    /// <inheritdoc />
     public async Task<ActivityDto> CreateActivityAsync(
         int tripId, CreateActivityRequest request)
     {
@@ -33,6 +35,7 @@ public class HttpActivityService : IActivityService
         return activity ?? throw new Exception("Could not create activity");
     }
 
+    /// <inheritdoc />
     public async Task<List<ActivityDto>> GetActivitiesAsync(int tripId)
     {
         return new List<ActivityDto>(await cache.GetOrAddAsync(
@@ -50,6 +53,7 @@ public class HttpActivityService : IActivityService
         return activities ?? new List<ActivityDto>();
     }
 
+    /// <inheritdoc />
     public async Task<ActivityDto> GetActivityByIdAsync(int activityId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -61,6 +65,7 @@ public class HttpActivityService : IActivityService
         return activity ?? throw new Exception("Could not get activity");
     }
     
+    /// <inheritdoc />
     public async Task<ActivityDto> UpdateActivityAsync(
         int activityId, UpdateActivityRequest request)
     {
@@ -76,6 +81,7 @@ public class HttpActivityService : IActivityService
         return activity ?? throw new Exception("Could not update activity");
     }
 
+    /// <inheritdoc />
     public async Task DeleteActivityAsync(int tripId, int activityId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -84,6 +90,7 @@ public class HttpActivityService : IActivityService
         cache.Invalidate(tripId, LiveScope.Activities);
     }
     
+    /// <inheritdoc />
     public async Task<ActivityDto> VoteAsync(int activityId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(
@@ -98,6 +105,7 @@ public class HttpActivityService : IActivityService
         return activity ?? throw new Exception("Could not vote on activity");
     }
 
+    /// <inheritdoc />
     public async Task<ActivityDto> RemoveVoteAsync(int activityId)
     {
         using HttpResponseMessage response = await client.SendAuthorizedAsync(

@@ -6,6 +6,7 @@ namespace Tagalong.Client.Services.Interfaces;
 /// <summary>The logged-in user's own account.</summary>
 public interface IAccountService
 {
+    /// <summary>The logged-in user's details.</summary>
     Task<UserResponse> GetMeAsync();
 
     /// <summary>Only the fields that are set are changed. Throws HttpRequestException on a failed response.</summary>

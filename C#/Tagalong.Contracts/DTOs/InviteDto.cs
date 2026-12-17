@@ -1,4 +1,5 @@
 namespace Tagalong.Contracts.DTOs;
+/// <summary>An invite to a trip.</summary>
 public class InviteDto
 {
     public int Id { get; set; }

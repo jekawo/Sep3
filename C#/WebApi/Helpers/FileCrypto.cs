@@ -20,8 +20,10 @@ public static class FileCrypto
     private const int RecoveryCodeGroup = 4;
     private const byte FileVersion = 1;
 
+    /// <summary>A new random 256-bit key.</summary>
     public static byte[] NewKey() => RandomNumberGenerator.GetBytes(KeySize);
 
+    /// <summary>A new random salt for password key derivation.</summary>
     public static byte[] NewSalt() => RandomNumberGenerator.GetBytes(SaltSize);
 
     /// <summary>AES-GCM. The result is nonce, tag and ciphertext.</summary>
@@ -80,6 +82,7 @@ public static class FileCrypto
         KeyFromSecret(new string(code.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray()),
             "tagalong/recovery-key");
 
+    /// <summary>A new P-256 key pair: the public key and the private key.</summary>
     public static (byte[] PublicKey, byte[] PrivateKey) NewKeyPair()
     {
         using var keys = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
@@ -102,6 +105,7 @@ public static class FileCrypto
         return [(byte)ephemeralPublic.Length, .. ephemeralPublic, .. sealedKey];
     }
 
+    /// <summary>Opens a key wrapped for this private key.</summary>
     public static byte[] Unwrap(byte[] privateKey, byte[] wrapped, string context)
     {
         if (wrapped.Length == 0 || wrapped.Length <= wrapped[0] + 1)
@@ -118,9 +122,11 @@ public static class FileCrypto
         return Open(SharedKey(recipient, ephemeral.PublicKey), wrapped.AsSpan(1 + wrapped[0]), context);
     }
 
+    /// <summary>Encrypts a file into its on-disk format: a version byte followed by the sealed content.</summary>
     public static byte[] EncryptFile(byte[] fileKey, ReadOnlySpan<byte> content, string storedFileName) =>
         [FileVersion, .. Seal(fileKey, content, storedFileName)];
 
+    /// <summary>Reads the on-disk format back into the plain file content.</summary>
     public static byte[] DecryptFile(byte[] fileKey, byte[] stored, string storedFileName)
     {
         if (stored.Length == 0 || stored[0] != FileVersion)

@@ -4,6 +4,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>Navigation sidebar on wide screens.</summary>
 public partial class Sidebar : IDisposable
 {
     public Sidebar(NavigationManager nav, SelectedTripState state)

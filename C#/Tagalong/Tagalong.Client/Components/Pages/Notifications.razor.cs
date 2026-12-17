@@ -6,6 +6,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Pages;
 
+/// <summary>The user's notifications.</summary>
 public partial class Notifications : ComponentBase, IDisposable
 {
     public Notifications(INotificationService notificationService, NotificationState state, NavigationManager nav)

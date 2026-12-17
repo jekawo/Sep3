@@ -4,6 +4,7 @@ using Tagalong.Client.Services;
 
 namespace Tagalong.Client.Components.Layout;
 
+/// <summary>Navigation bar at the bottom on small screens.</summary>
 public partial class BottomNav : ComponentBase, IDisposable
 {
     public BottomNav(SelectedTripState tripState, NavigationManager nav)

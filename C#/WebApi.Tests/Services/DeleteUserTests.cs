@@ -6,6 +6,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for DeleteUser.</summary>
 public class DeleteUserTests
 {
     private sealed class FakeUsers : IUserGateway

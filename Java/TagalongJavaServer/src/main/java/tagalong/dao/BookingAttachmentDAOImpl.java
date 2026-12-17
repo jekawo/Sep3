@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** PostgreSQL implementation of BookingAttachmentDAO. Stay and travel bookings share the queries. */
 public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
 {
   private static final int MAX_FILES = 10;
@@ -26,6 +27,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
       JOIN users u ON u.id = a.uploaded_by
       """;
 
+  /** The table and column names of one kind of booking. */
   private record BookingTables(
       String bookingTable,
       String participantTable,
@@ -33,6 +35,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
   {
   }
 
+  /** The tables of a booking type. */
   private static BookingTables getTables(
       AttachmentBookingType bookingType)
   {
@@ -55,6 +58,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     };
   }
 
+  /** The SQL condition for seeing a booking: its creator or one of the people on it. */
   private String canSee(BookingTables tables)
   {
     return """
@@ -96,6 +100,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Whether the user created the booking and is still a member of the trip. */
   private boolean canUpload(
       Connection connection,
       BookingTables tables,
@@ -221,6 +226,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Locks the booking row so two uploads cannot both pass the file limit. */
   private void lockBooking(
       Connection connection,
       BookingTables tables,
@@ -249,6 +255,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Counts the files already on a booking. */
   private int countAttachments(
       Connection connection,
       BookingTables tables,
@@ -273,6 +280,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Inserts the metadata row and returns its id. */
   private long insertAttachment(
       Connection connection,
       BookingTables tables,
@@ -311,6 +319,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Whether the user may see the booking. */
   private boolean canReadBooking(
       Connection connection,
       BookingTables tables,
@@ -422,6 +431,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Reads one attachment row of a booking. */
   private Optional<BookingAttachment> findAttachment(
       Connection connection,
       BookingTables tables,
@@ -457,6 +467,7 @@ public class BookingAttachmentDAOImpl implements BookingAttachmentDAO
     }
   }
 
+  /** Builds a BookingAttachment from the current row. */
   private BookingAttachment toAttachment(
       ResultSet rs,
       BookingTables tables,

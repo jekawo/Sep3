@@ -2,6 +2,7 @@ using WebApi.Services;
 
 namespace WebApi.Tests.Live;
 
+/// <summary>Tests for LiveConnections.</summary>
 public class LiveConnectionsTests
 {
     [Fact]

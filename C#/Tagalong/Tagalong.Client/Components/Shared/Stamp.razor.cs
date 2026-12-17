@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A decorative coloured stamp.</summary>
 public partial class Stamp : ComponentBase
 {
     public enum StampColor { Pink, Cyan, Lime, Cherry }

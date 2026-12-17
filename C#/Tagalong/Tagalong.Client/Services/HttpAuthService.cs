@@ -4,6 +4,7 @@ using Tagalong.Client.Services.Interfaces;
 
 namespace Tagalong.Client.Services;
 
+/// <summary>Login, registration, recovery and logout through the WebApi.</summary>
 public class HttpAuthService : IAuthService
 {
     private readonly HttpClient client;
@@ -13,6 +14,7 @@ public class HttpAuthService : IAuthService
         this.client = client;
     }
 
+    /// <inheritdoc />
     public async Task<LoginResponse> LoginAsync(
         string username, string password)
     {
@@ -35,6 +37,7 @@ public class HttpAuthService : IAuthService
             "Could not log in");
     }
 
+    /// <inheritdoc />
     public async Task<string> RegisterAsync(
         string name, string username, string email, string password)
     {
@@ -55,6 +58,7 @@ public class HttpAuthService : IAuthService
         return await ReadRecoveryCodeAsync(response);
     }
 
+    /// <inheritdoc />
     public async Task<string> RecoverAsync(string usernameOrEmail, string recoveryCode, string newPassword)
     {
         var request = new
@@ -77,6 +81,7 @@ public class HttpAuthService : IAuthService
         (await response.Content.ReadFromJsonAsync<Tagalong.Contracts.Response.RecoveryCodeResponse>())?.RecoveryCode
         ?? throw new Exception("The response had no recovery code");
 
+    /// <inheritdoc />
     public async Task<LoginResponse> RefreshAsync(
         string refreshToken)
     {
@@ -98,6 +103,7 @@ public class HttpAuthService : IAuthService
             "Could not refresh tokens");
     }
 
+    /// <inheritdoc />
     public async Task LogoutAsync(string refreshToken)
     {
         var request = new

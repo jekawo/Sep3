@@ -5,8 +5,10 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Services;
 
+/// <summary>Maps the data server's personal budget summary to the client's format.</summary>
 public class BudgetService(IBudgetGateway budgetGateway) : IBudgetService
 {
+    /// <inheritdoc />
     public async Task<BudgetSummaryDto> GetBudgetSummaryAsync(long tripId, long userId)
     {
         var grpcResult = await budgetGateway.GetPersonalBudgetSummary(userId, tripId);

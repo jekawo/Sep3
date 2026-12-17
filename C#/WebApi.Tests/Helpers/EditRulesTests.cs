@@ -2,6 +2,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Tests.Helpers;
 
+/// <summary>Tests for EditRules.</summary>
 public class EditRulesTests
 {
     private const long Me = 1;

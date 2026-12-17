@@ -5,6 +5,7 @@ using Tagalong.Contracts.Request;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>The fields of an accommodation booking.</summary>
 public partial class StayForm : ComponentBase
 {
     [Parameter, EditorRequired]

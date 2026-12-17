@@ -4,6 +4,7 @@ using Tagalong.Contracts.DTOs;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A trip in the trip list.</summary>
 public partial class TripCard : ComponentBase
 {
     

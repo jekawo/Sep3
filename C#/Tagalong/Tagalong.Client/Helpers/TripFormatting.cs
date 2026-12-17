@@ -11,9 +11,11 @@ public static class TripFormatting
 
     /// "Berlin, Tyskland · 5 – 7 Dec 2026" – leaves out whatever is missing
    
+    /// <summary>The line under a trip's title: destination and dates.</summary>
     public static string Meta(TripDto trip) =>
         Meta(trip.Destination, trip.StartDate, trip.EndDate);
 
+    /// <summary>The line under a trip's title: destination and dates.</summary>
     public static string Meta(TripResponse trip) =>
         Meta(trip.Destination, trip.StartDate, trip.EndDate);
 

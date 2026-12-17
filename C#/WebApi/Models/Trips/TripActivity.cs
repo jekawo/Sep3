@@ -18,6 +18,7 @@ public class TripActivity
     public IReadOnlyList<Participant> Upvoters { get; set; } = [];
 }
 
+/// <summary>The values of a new activity.</summary>
 public record ActivityCreation(
     long TripId,
     string Title,

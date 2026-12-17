@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One expense in a list.</summary>
 public partial class ExpenseRow : ComponentBase
 {
     /// <summary>What the expense was for, e.g. "Dinner at Mustafa's".</summary>

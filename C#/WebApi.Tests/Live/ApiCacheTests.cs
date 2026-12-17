@@ -3,6 +3,7 @@ using Tagalong.Contracts;
 
 namespace WebApi.Tests.Live;
 
+/// <summary>Tests for ApiCache.</summary>
 public class ApiCacheTests
 {
     private readonly ApiCache cache = new();

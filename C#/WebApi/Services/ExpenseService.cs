@@ -24,6 +24,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
                 [SplitType.PerPerson] = new PerPersonSplit()
             };
 
+    /// <inheritdoc />
     public async Task<ServiceResult<ExpenseResponse>> Add(long userId,
         long tripId, CreateExpenseRequest request)
     {
@@ -72,6 +73,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
         return expense.ToResponse();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ExpenseResponse>> GetForTrip(long userId,
         long tripId)
     {
@@ -83,6 +85,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
     private static ServiceResult<ExpenseResponse> Invalid(string error) =>
         ServiceResult<ExpenseResponse>.Failure(ServiceResult.Invalid(error));
 
+    /// <inheritdoc />
     public async Task<ExpenseResponse> GetById(long userId, long expenseId)
     {
         var expense = await expenses.GetById(userId, expenseId);
@@ -90,6 +93,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
         return expense.ToResponse();
     }
     
+    /// <inheritdoc />
     public async Task<ServiceResult<ExpenseResponse>> Update(
         long userId, long expenseId, UpdateExpenseRequest request)
     {
@@ -138,6 +142,7 @@ public class ExpenseService(IExpenseGateway expenses, ITripGateway trips)
         return expense.ToResponse();
     }
     
+    /// <inheritdoc />
     public async Task<ServiceResult> Delete(long userId, long expenseId)
     {
         var existingExpense = await expenses.GetById(userId, expenseId);

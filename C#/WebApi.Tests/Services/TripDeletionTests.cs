@@ -14,6 +14,7 @@ using Xunit;
 
 namespace WebApi.Tests.Services;
 
+/// <summary>Tests for TripDeletion.</summary>
 public class TripDeletionTests
 {
     private sealed class FakeTrips : ITripGateway

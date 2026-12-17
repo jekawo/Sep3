@@ -80,6 +80,7 @@ public static class ExpenseBalances
             .ToList();
     }
 
+    /// <summary>Whether the user may edit the expense.</summary>
     public static bool CanEdit(ExpenseResponse expense, long me) => EditRules.CanEditExpense(
         me, expense.CreatedBy, expense.CreatedByDeleted,
         expense.Shares.Any(share => share.Participant.Id == expense.CreatedBy),

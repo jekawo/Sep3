@@ -12,6 +12,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+/** PostgreSQL implementation of NotificationDAO. */
 public class NotificationDAOImpl implements NotificationDAO
 {
     private static final String COLUMNS =
@@ -234,6 +235,7 @@ public class NotificationDAOImpl implements NotificationDAO
         }
     }
 
+    /** Binds a number, or NULL when it is zero. */
     private static void setNullable(PreparedStatement statement, int index, long value) throws SQLException
     {
         if (value > 0)
@@ -286,6 +288,7 @@ public class NotificationDAOImpl implements NotificationDAO
         return builder.build();
     }
 
+    /** Protobuf strings cannot be null, so missing values become empty strings. */
     private static String orEmpty(String value)
     {
         return value == null ? "" : value;

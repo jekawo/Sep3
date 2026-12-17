@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>One row in a settings list.</summary>
 public partial class SettingsRow : ComponentBase
 {
     /// <summary>e.g. "Change password".</summary>

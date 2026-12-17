@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 
 namespace Tagalong.Client.Components.Shared;
 
+/// <summary>A small coloured label.</summary>
 public partial class Badge : ComponentBase
 {
     public enum BadgeType { Info, Success, Warning, Danger, Accent }

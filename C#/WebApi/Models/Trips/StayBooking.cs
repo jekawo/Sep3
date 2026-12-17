@@ -1,5 +1,6 @@
 ﻿namespace WebApi.Models.Trips;
 
+/// <summary>An accommodation booking.</summary>
 public class StayBooking
 {
     public long Id { get; set; }
@@ -15,6 +16,7 @@ public class StayBooking
     public IReadOnlyList<Participant> Guests { get; set; } = [];
 }
 
+/// <summary>The values of a new stay.</summary>
 public record StayBookingCreation(
     long TripId,
     string Name,
@@ -27,6 +29,7 @@ public record StayBookingCreation(
     long CreatedBy,
     IReadOnlyList<long> GuestIds);
 
+/// <summary>The new values of an existing stay.</summary>
 public record StayBookingUpdate(
     long StayId,
     string Name,

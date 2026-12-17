@@ -9,6 +9,7 @@ using WebApi.Services.Interfaces;
 
 namespace WebApi.Tests.Controllers;
 
+/// <summary>Tests for NotificationsController.</summary>
 public class NotificationsControllerTests
 {
     private sealed class FakeService : INotificationService

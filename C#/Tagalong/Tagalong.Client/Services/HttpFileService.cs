@@ -20,6 +20,7 @@ public class HttpFileService(
         long bookingId)
         => $"/api/file/{bookingType}/{bookingId}";
 
+    /// <inheritdoc />
     public async Task<BookingAttachmentDto> UploadAsync(
         string bookingType,
         long bookingId,
@@ -78,6 +79,7 @@ public class HttpFileService(
                 "Could not upload attachment.");
     }
 
+    /// <inheritdoc />
     public async Task<List<BookingAttachmentDto>> GetForBookingAsync(
         string bookingType,
         long bookingId)
@@ -92,6 +94,7 @@ public class HttpFileService(
             ?? new List<BookingAttachmentDto>();
     }
 
+    /// <inheritdoc />
     public async Task<byte[]> OpenAsync(
         string bookingType,
         long bookingId,
