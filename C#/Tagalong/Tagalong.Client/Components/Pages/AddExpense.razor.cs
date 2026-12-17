@@ -118,9 +118,8 @@ public partial class AddExpense : ComponentBase
         }
     }
 
-    // The mockup shows whole kroner: 620 / 3 = "207 kr"
     private decimal? RoundedShare => EachShare is decimal share
-        ? Math.Round(share, 0, MidpointRounding.AwayFromZero)
+        ? Math.Round(share, 2, MidpointRounding.AwayFromZero)
         : null;
 
     private decimal? Total => form.SplitType == SplitType.Total

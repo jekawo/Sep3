@@ -112,7 +112,7 @@
                 {
                     <p class="split-summary">
                         @PeopleCount @(PeopleCount == 1 ? "person" : "people")
-                        · @RoundedShare!.Value.ToString("0", Culture) kr each
+                        · @RoundedShare!.Value.ToString("0.##", Culture) kr each
                         · @Total!.Value.ToString("0.##", Culture) kr total
                     </p>
                 }
